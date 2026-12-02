@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم الإدارة | منصة أبو راضي التعليمية</title>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-main: #0c131d;
+            --bg-card: #151f2e;
+            --bg-input: #101824;
+            --primary-blue: #0088ff;
+            --primary-blue-hover: #0073d8;
+            --accent-green: #45a049;
+            --accent-mint: #5ce69c;
+            --accent-red: #d9383a;
+            --accent-amber: #f59e0b;
+            --text-white: #ffffff;
+            --text-muted: #94a3b8;
+            --border-color: #243247;
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        body.light-mode {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --text-white: #0f172a;
+            --text-muted: #475569;
+            --border-color: #cbd5e1;
+            --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-white);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-blue);
+            border-radius: 10px;
+        }
+
+        /* ================= ADMIN LOGIN SCREEN (UID KEY:VALUE) ================= */
+        .admin-login-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: radial-gradient(circle at top right, rgba(0, 136, 255, 0.14), transparent 45%),
+                        radial-gradient(circle at bottom left, rgba(92, 230, 156, 0.1), transparent 45%);
+        }
+
+        .admin-login-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 38px 32px;
+            width: 100%;
+            max-width: 490px;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--primary-blue);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 22px;
+            box-shadow: 0 6px 16px rgba(0, 136, 255, 0.35);
+            position: relative;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 12px;
+            height: 12px;
+            background: var(--accent-mint);
+            border-radius: 50%;
+            border: 2px solid var(--bg-card);
+        }
+
+        .admin-tag {
+            background: rgba(92, 230, 156, 0.15);
+            color: var(--accent-mint);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-block;
+            margin-bottom: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+            text-align: right;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-muted);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i.field-icon {
+            position: absolute;
+            right: 15px;
+            color: var(--primary-blue);
+            font-size: 15px;
+        }
+
+        .form-control {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 42px 12px 14px;
+            color: var(--text-white);
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .form-control.ltr-input {
+            direction: ltr;
+            text-align: left;
+            font-family: monospace;
+            font-size: 14.5px;
+        }
+
+        .form-control.no-icon {
+            padding-right: 14px;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(0, 136, 255, 0.15);
+        }
+
+        .uid-sample-box {
+            background: var(--bg-input);
+            border: 1px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            text-align: right;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .uid-chip {
+            display: inline-block;
+            background: rgba(0, 136, 255, 0.15);
+            color: var(--primary-blue);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        .uid-chip:hover {
+            background: var(--primary-blue);
+            color: #fff;
+        }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: #ffffff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-blue-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0, 136, 255, 0.35);
+        }
+
+        .btn-mint {
+            background: var(--accent-mint);
+            color: #064e3b;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-mint:hover {
+            filter: brightness(1.06);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-white);
+            border: 1.5px solid var(--border-color);
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        /* ================= ADMIN SHELL LAYOUT ================= */
+        .admin-shell {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .admin-shell.active {
+            display: flex;
+        }
+
+        .sidebar {
+            width: 275px;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border-color);
+            padding: 24px 18px;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 100;
+            transition: var(--transition);
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 22px;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .nav-item {
+            padding: 13px 16px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .nav-item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-item:hover {
+            background: rgba(0, 136, 255, 0.1);
+            color: var(--text-white);
+        }
+
+        .nav-item.active {
+            background: var(--primary-blue);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(0, 136, 255, 0.3);
+        }
+
+        .nav-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .sidebar-footer {
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-logout {
+            background: rgba(217, 56, 58, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(217, 56, 58, 0.3);
+            padding: 11px;
+            border-radius: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn-logout:hover {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .topbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-white);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .topbar-search {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 320px;
+        }
+
+        .topbar-search input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-white);
+            width: 100%;
+            font-size: 13.5px;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .icon-btn:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        .admin-profile-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            padding: 5px 14px 5px 8px;
+            border-radius: 30px;
+        }
+
+        .admin-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 14px;
+        }
+
+        .page-container {
+            padding: 28px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .tab-view {
+            display: none;
+            animation: fadeIn 0.35s ease;
+        }
+
+        .tab-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 900;
+        }
+
+        .page-subtitle {
+            color: var(--text-muted);
+            font-size: 13.5px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 26px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .kpi-info span {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .kpi-info h3 {
+            font-size: 26px;
+            font-weight: 900;
+        }
+
+        .kpi-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .panel-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 24px;
+        }
+
+        .panel-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: right;
+            min-width: 720px;
+        }
+
+        table.data-table th {
+            background: var(--bg-input);
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 800;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        table.data-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+            font-weight: 600;
+            vertical-align: middle;
+        }
+
+        table.data-table tr:hover td {
+            background: rgba(0, 136, 255, 0.04);
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-block;
+        }
+
+        .status-active {
+            background: rgba(92, 230, 156, 0.16);
+            color: var(--accent-mint);
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.16);
+            color: var(--accent-amber);
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-view {
+            background: rgba(0, 136, 255, 0.15);
+            color: var(--primary-blue);
+        }
+
+        .btn-view:hover {
+            background: var(--primary-blue);
+            color: #fff;
+        }
+
+        .btn-delete {
+            background: rgba(217, 56, 58, 0.15);
+            color: #f87171;
+        }
+
+        .btn-delete:hover {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 24px;
+        }
+
+        .dropzone {
+            border: 2px dashed var(--primary-blue);
+            background: rgba(0, 136, 255, 0.05);
+            border-radius: 18px;
+            padding: 36px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 18px;
+        }
+
+        .dropzone:hover {
+            background: rgba(0, 136, 255, 0.12);
+            border-color: var(--accent-mint);
+        }
+
+        .dropzone i {
+            font-size: 46px;
+            color: var(--primary-blue);
+            margin-bottom: 12px;
+        }
+
+        .upload-progress-box {
+            display: none;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 18px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-main);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-bar-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-blue), var(--accent-mint));
+            transition: width 0.25s ease;
+        }
+
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .video-item-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .video-thumb {
+            width: 68px;
+            height: 48px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #0088ff, #0055aa);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        /* JSON Key:Value Preview Box */
+        .json-box {
+            background: #090e16;
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            padding: 14px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #5ce69c;
+            direction: ltr;
+            text-align: left;
+            overflow-x: auto;
+            margin-top: 16px;
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-backdrop.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 22px;
+            width: 100%;
+            max-width: 680px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px;
+            position: relative;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 18px;
+            left: 18px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--bg-input);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .student-header-card {
+            background: linear-gradient(135deg, #0077e6 0%, #0099ff 100%);
+            border-radius: 16px;
+            padding: 20px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .info-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .info-tile {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+
+        .info-tile small {
+            display: block;
+            color: var(--text-muted);
+            font-size: 11.5px;
+            margin-bottom: 3px;
+        }
+
+        .info-tile strong {
+            font-size: 14.5px;
+            font-weight: 800;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            background: #0f172a;
+            color: #fff;
+            border: 1px solid var(--accent-mint);
+            padding: 12px 22px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 14px;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        @media (max-width: 960px) {
+            .upload-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                position: fixed;
+                right: -290px;
+                top: 0;
+            }
+            .sidebar.open {
+                right: 0;
+            }
+            .mobile-menu-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .topbar-search {
+                width: 180px;
+            }
+            .form-row-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 1. ADMIN LOGIN VIEW (VIA UID KEY:VALUE) ================= -->
+    <section class="admin-login-wrapper" id="adminLoginScreen">
+        <div class="admin-login-card">
+            <div class="brand-badge">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <span style="font-size:26px; font-weight:900;">أبو راضي</span>
+            </div>
+            <div>
+                <span class="admin-tag"><i class="fa-solid fa-key"></i> مصادقة الأدمن عبر UID (Key : Value)</span>
+            </div>
+
+            <h2 style="font-size:23px; font-weight:900; margin-bottom:8px;">تسجيل دخول المشرف بالـ UID</h2>
+            <p style="color:var(--text-muted); font-size:13.5px; margin-bottom:20px;">
+                يتم التحقق من وجود معرف المستخدم (<code>UID</code>) داخل عقدة <code>admins</code> بقيمة <code>true</code>.
+            </p>
+
+            <form onsubmit="handleAdminLogin(event)">
+                <div class="form-group">
+                    <label class="form-label">البريد الإلكتروني (Email)</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-envelope field-icon"></i>
+                        <input type="email" class="form-control ltr-input" id="adminEmailInput" placeholder="example@domain.com" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">كلمة المرور (Password)</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock field-icon"></i>
+                        <input type="password" class="form-control ltr-input" id="adminPasswordInput" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; font-size:13px;">
+                    <span style="color:var(--text-muted);">هيكل البيانات: <code>admins[uid] === true</code></span>
+                    <a href="abu_radi_platform.html" style="color:var(--primary-blue); text-decoration:none; font-weight:700;">
+                        منصة الطلاب <i class="fa-solid fa-arrow-up-left-from-square"></i>
+                    </a>
+                </div>
+
+                <button type="submit" class="btn-primary" style="width:100%; padding:14px; font-size:16px;">
+                    <i class="fa-solid fa-shield-check"></i> تسجيل الدخول للوحة التحكم
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ================= 2. ADMIN DASHBOARD SHELL ================= -->
+    <div class="admin-shell" id="adminShell">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="adminSidebar">
+            <div class="sidebar-brand">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h3 style="font-size:20px; font-weight:900; line-height:1.1;">أبو راضي</h3>
+                    <small style="color:var(--accent-mint); font-weight:700;">لوحة تحكم الإدارة</small>
+                </div>
+            </div>
+
+            <ul class="sidebar-nav">
+                <li class="nav-item active" data-tab="videos" onclick="switchAdminTab('videos', this)">
+                    <div class="nav-item-left">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>رفع الفيديوهات</span>
+                    </div>
+                    <span class="nav-badge" id="videosCountBadge">3</span>
+                </li>
+
+                <li class="nav-item" data-tab="students" onclick="switchAdminTab('students', this)">
+                    <div class="nav-item-left">
+                        <i class="fa-solid fa-users"></i>
+                        <span>الطلبة وتفاصيلهم</span>
+                    </div>
+                    <span class="nav-badge" id="studentsCountBadge">5</span>
+                </li>
+
+                <li class="nav-item" data-tab="admins" onclick="switchAdminTab('admins', this)">
+                    <div class="nav-item-left">
+                        <i class="fa-solid fa-key"></i>
+                        <span>إدخال أدمن (UID)</span>
+                    </div>
+                    <span class="nav-badge" id="adminsCountBadge">3</span>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <a href="abu_radi_platform.html" class="btn-outline" style="text-decoration:none; justify-content:center;">
+                    <i class="fa-solid fa-globe"></i> معاينة واجهة الطلاب
+                </a>
+                <button class="btn-logout" onclick="logoutAdmin()">
+                    <i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="mobile-menu-btn" onclick="document.getElementById('adminSidebar').classList.toggle('open')">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="topbar-search">
+                        <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted);"></i>
+                        <input type="text" placeholder="بحث سريع في الطلاب أو المحاضرات..." onkeyup="globalQuickSearch(this.value)">
+                    </div>
+                </div>
+
+                <div class="topbar-left">
+                    <button class="icon-btn" onclick="toggleTheme()" title="تغيير المظهر">
+                        <i class="fa-solid fa-moon" id="themeIcon"></i>
+                    </button>
+                    <div class="admin-profile-pill">
+                        <div class="admin-avatar"><i class="fa-solid fa-user-shield"></i></div>
+                        <div style="line-height:1.2;">
+                            <strong style="font-size:12.5px; display:block; font-family:monospace;" id="loggedAdminUid">uid_aburadi_9981</strong>
+                            <small style="font-size:11px; color:var(--accent-mint);">admins[uid] : true</small>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Container -->
+            <main class="page-container">
+                <!-- Live KPI Summary -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-info">
+                            <span>إجمالي الطلاب المسجلين</span>
+                            <h3 id="kpiStudents">1,248</h3>
+                        </div>
+                        <div class="kpi-icon" style="background:rgba(0,136,255,0.15); color:var(--primary-blue);">
+                            <i class="fa-solid fa-user-graduate"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-info">
+                            <span>المحاضرات المرفوعة</span>
+                            <h3 id="kpiVideos">86</h3>
+                        </div>
+                        <div class="kpi-icon" style="background:rgba(92,230,156,0.15); color:var(--accent-mint);">
+                            <i class="fa-solid fa-film"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-info">
+                            <span>طلبات تفعيل معلقة</span>
+                            <h3 id="kpiPending">2</h3>
+                        </div>
+                        <div class="kpi-icon" style="background:rgba(245,158,11,0.15); color:var(--accent-amber);">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-info">
+                            <span>مفاتيح الأدمن (UIDs)</span>
+                            <h3 id="kpiAdmins">3</h3>
+                        </div>
+                        <div class="kpi-icon" style="background:rgba(168,85,247,0.15); color:#c084fc;">
+                            <i class="fa-solid fa-key"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TAB 1: UPLOAD VIDEOS ==================== -->
+                <section id="tab-videos" class="tab-view active">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">رفع وإدارة الفيديوهات التعليمية</h1>
+                            <p class="page-subtitle">قم برفع محاضرات جديدة، ربطها بالكورس والصف الدراسي، وإرفاق ملفات PDF والواجبات.</p>
+                        </div>
+                    </div>
+
+                    <div class="upload-grid">
+                        <!-- Upload Form Card -->
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i class="fa-solid fa-video" style="color:var(--primary-blue);"></i> إضافة محاضرة جديدة</h3>
+                            </div>
+
+                            <form onsubmit="handleVideoUpload(event)">
+                                <div class="dropzone" id="videoDropzone" onclick="document.getElementById('videoFileInput').click()">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    <h4 style="font-size:16px; font-weight:800; margin-bottom:6px;" id="selectedFileName">اسحب ملف الفيديو هنا أو اضغط للاختيار</h4>
+                                    <p style="font-size:12.5px; color:var(--text-muted);">يدعم صيغ MP4, MKV, MOV بجودة تصل إلى 4K (الحد الأقصى 2GB)</p>
+                                    <input type="file" id="videoFileInput" accept="video/*" style="display:none;" onchange="onVideoFileSelected(this)">
+                                </div>
+
+                                <div class="upload-progress-box" id="uploadProgressBox">
+                                    <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700;">
+                                        <span>جاري رفع ومعالجة الفيديو...</span>
+                                        <span id="uploadPercentText">0%</span>
+                                    </div>
+                                    <div class="progress-bar-bg">
+                                        <div class="progress-bar-fill" id="uploadProgressFill"></div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">عنوان المحاضرة</label>
+                                    <input type="text" class="form-control no-icon" id="videoTitleInput" placeholder="مثال: المحاضرة الأولى - شرح الباب الأول بالتفصيل" required>
+                                </div>
+
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label">الصف الدراسي</label>
+                                        <select class="form-control no-icon" id="videoGradeSelect">
+                                            <option value="الصف الثالث الثانوي">الصف الثالث الثانوي</option>
+                                            <option value="الصف الثاني الثانوي">الصف الثاني الثانوي</option>
+                                            <option value="الصف الأول الثانوي">الصف الأول الثانوي</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">الكورس / الباقة التابع لها</label>
+                                        <select class="form-control no-icon" id="videoCourseSelect">
+                                            <option value="الباقة المخفضة الثانية (3 شهور)">الباقة المخفضة الثانية (3 شهور)</option>
+                                            <option value="الشهر الرابع «نظام مرن»">الشهر الرابع «نظام مرن»</option>
+                                            <option value="الشهر الرابع «نظام إلزامي»">الشهر الرابع «نظام إلزامي»</option>
+                                            <option value="كورس المراجعة النهائية">كورس المراجعة النهائية</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label">مدة الفيديو (بالدقائق)</label>
+                                        <input type="text" class="form-control no-icon" id="videoDurationInput" placeholder="مثال: 65 دقيقة" value="55 دقيقة">
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">نوع الوصول</label>
+                                        <select class="form-control no-icon" id="videoAccessSelect">
+                                            <option value="للمشتركين فقط">للمشتركين في الكورس فقط</option>
+                                            <option value="محاضرة مجانية تجريبية">محاضرة مجانية تجريبية</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">وصف المحاضرة والمرفقات (PDF / الواجب)</label>
+                                    <textarea class="form-control no-icon" id="videoDescInput" rows="3" placeholder="اكتب ملخص محتوى المحاضرة أو رابط ملزمة الشرح..."></textarea>
+                                </div>
+
+                                <button type="submit" class="btn-primary" style="width:100%; padding:13px;">
+                                    <i class="fa-solid fa-upload"></i> نشر الفيديو على المنصة
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Uploaded Videos List -->
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i class="fa-solid fa-list-ul" style="color:var(--accent-mint);"></i> أحدث الفيديوهات المرفوعة</h3>
+                            </div>
+
+                            <div id="uploadedVideosList">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 2: STUDENTS & DETAILS ==================== -->
+                <section id="tab-students" class="tab-view">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">إدارة الطلبة وتفاصيل الحسابات</h1>
+                            <p class="page-subtitle">متابعة بيانات الطلاب، تفعيل الحسابات الجديدة، شحن المحفظة، وعرض سجل المشاهدات والاختبارات.</p>
+                        </div>
+
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <select class="form-control no-icon" style="width:auto;" onchange="filterStudentsByStatus(this.value)">
+                                <option value="all">جميع الحالات</option>
+                                <option value="active">حساب نشط</option>
+                                <option value="pending">قيد المراجعة</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>اسم الطالب</th>
+                                        <th>رقم الهاتف</th>
+                                        <th>الصف الدراسي</th>
+                                        <th>رصيد المحفظة</th>
+                                        <th>الكورسات</th>
+                                        <th>حالة الحساب</th>
+                                        <th>الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="studentsTableBody">
+                                    <!-- Rendered dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 3: ADD / MANAGE ADMINS (UID KEY : VALUE) ==================== -->
+                <section id="tab-admins" class="tab-view">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">إدخال أدمن جديد بنظام (UID Key : Value)</h1>
+                            <p class="page-subtitle">أضف معرف الـ <code>UID</code> الخاص بالمشرف داخل عقدة <code>admins</code> ومنحه صلاحية الدخول (<code>true</code>).</p>
+                        </div>
+                    </div>
+
+                    <div class="upload-grid">
+                        <!-- Add Admin Form -->
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i class="fa-solid fa-key" style="color:var(--primary-blue);"></i> إضافة مفتاح UID جديد</h3>
+                            </div>
+
+                            <form onsubmit="handleAddAdminUid(event)">
+                                <div class="form-group">
+                                    <label class="form-label">معرف المستخدم (Key : UID)</label>
+                                    <div class="input-wrapper">
+                                        <i class="fa-solid fa-fingerprint field-icon"></i>
+                                        <input type="text" class="form-control ltr-input" id="newAdminUidKey" placeholder="مثال: uid_ahmed_5521" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">حالة الصلاحية (Value : Boolean)</label>
+                                    <div class="input-wrapper">
+                                        <i class="fa-solid fa-toggle-on field-icon"></i>
+                                        <select class="form-control ltr-input" id="newAdminUidValue">
+                                            <option value="true">true (مُفعل - يمتلك صلاحية الدخول)</option>
+                                            <option value="false">false (مُعطل - محظور من الدخول)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn-mint" style="width:100%; justify-content:center; padding:13px; font-size:15px;">
+                                    <i class="fa-solid fa-plus-circle"></i> حفظ في قاعدة بيانات admins
+                                </button>
+                            </form>
+
+                            <!-- Live JSON Structure Preview -->
+                            <div style="margin-top:22px;">
+                                <span style="font-size:13px; font-weight:800; color:var(--text-muted);">
+                                    <i class="fa-solid fa-code" style="color:var(--primary-blue);"></i> المعاينة الحية لهيكل قاعدة البيانات (Realtime Database / JSON):
+                                </span>
+                                <pre class="json-box" id="adminsJsonPreview"></pre>
+                            </div>
+                        </div>
+
+                        <!-- Admins List Card -->
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i class="fa-solid fa-shield-halved" style="color:var(--accent-mint);"></i> مفاتيح الأدمن المسجلة (admins)</h3>
+                            </div>
+
+                            <div id="adminsListContainer">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: STUDENT FULL DETAILS ================= -->
+    <div class="modal-backdrop" id="studentDetailsModal">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeStudentModal()"><i class="fa-solid fa-xmark"></i></button>
+
+            <div class="student-header-card">
+                <div style="display:flex; align-items:center; gap:14px;">
+                    <div style="width:60px; height:60px; border-radius:16px; background:rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:28px;">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                    <div>
+                        <h3 id="modalStudentName" style="font-size:20px; font-weight:900;">اسم الطالب</h3>
+                        <p id="modalStudentCode" style="font-size:13px; opacity:0.9;">كود الطالب: #ST-1024</p>
+                    </div>
+                </div>
+                <div id="modalStudentStatusBadge"></div>
+            </div>
+
+            <div class="info-grid-3">
+                <div class="info-tile">
+                    <small>رقم الهاتف</small>
+                    <strong id="modalStudentPhone">01000000000</strong>
+                </div>
+                <div class="info-tile">
+                    <small>الرقم القومي</small>
+                    <strong id="modalStudentNationalId">30705120102345</strong>
+                </div>
+                <div class="info-tile">
+                    <small>الصف الدراسي</small>
+                    <strong id="modalStudentGrade">الصف الثالث الثانوي</strong>
+                </div>
+                <div class="info-tile">
+                    <small>رصيد المحفظة الحالي</small>
+                    <strong id="modalStudentWallet" style="color:var(--accent-mint);">250 جنيه</strong>
+                </div>
+                <div class="info-tile">
+                    <small>نسبة مشاهدة الفيديوهات</small>
+                    <strong id="modalStudentWatchPct" style="color:var(--primary-blue);">92%</strong>
+                </div>
+                <div class="info-tile">
+                    <small>متوسط درجات الاختبارات</small>
+                    <strong id="modalStudentExamAvg">88%</strong>
+                </div>
+            </div>
+
+            <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:14px; padding:16px; margin-bottom:20px;">
+                <h4 style="font-size:15px; font-weight:800; margin-bottom:10px;"><i class="fa-solid fa-book-open" style="color:var(--primary-blue);"></i> الكورسات المشترك بها الطالب:</h4>
+                <ul id="modalStudentCoursesList" style="list-style:none; display:flex; flex-direction:column; gap:8px; font-size:13.5px;"></ul>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
+                <button class="btn-mint" id="modalApproveBtn" onclick="approveCurrentStudent()">
+                    <i class="fa-solid fa-check"></i> تفعيل حساب الطالب
+                </button>
+                <button class="btn-primary" onclick="addGiftBalanceToStudent()">
+                    <i class="fa-solid fa-wallet"></i> إضافة 100 جنيه للمحفظة
+                </button>
+                <button class="btn-outline" onclick="closeStudentModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toastNotification"></div>
+
+    <!-- ================= JAVASCRIPT LOGIC ================= -->
+    <script>
+        let studentsCache = {};
+        let videosCache = [];
+        let adminsCache = {};
+        let currentStudentUid = null;
+
+        function switchAdminTab(tabName, el) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+            document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            document.getElementById('adminSidebar').classList.remove('open');
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            document.getElementById('themeIcon').className = isLight ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
+        async function handleAdminLogin(e) {
+    e.preventDefault();
+    const emailOrUid = document.getElementById('adminEmailInput').value.trim();
+    const password = document.getElementById('adminPasswordInput').value;
+
+    try {
+        // 1. تسجيل الدخول عبر Firebase Auth
+        const userCredential = await firebase.auth().signInWithEmailAndPassword(emailOrUid, password);
+        const uid = userCredential.user.uid;
+
+        // 2. جلب صلاحية الأدمن من Realtime Database بالطريقة الصحيحة (v10)
+        const dbRef = firebase.database().ref();
+        const snapshot = await dbRef.child(`admins/${uid}`).once('value');
+
+        const isAdmin = snapshot.exists() && (snapshot.val() === true || snapshot.val() === 'true');
+        if (isAdmin) {
+            currentLoggedUid = uid;
+            document.getElementById('loggedAdminUid').textContent = uid;
+            document.getElementById('adminLoginScreen').style.display = 'none';
+            document.getElementById('adminShell').classList.add('active');
+            renderAll();
+            showToast('تم تسجيل الدخول للوحة التحكم بنجاح ✓');
+        } else {
+            await firebase.auth().signOut();
+            showToast('عذراً، هذا الحساب ليس له صلاحيات مشرف (Admin)');
+        }
+    } catch (error) {
+        showToast('فشل تسجيل الدخول: تأكد من صحة البريد وكلمة المرور');
+        console.error("Login Error:", error);
+    }
+}
+
+        function logoutAdmin() {
+            if (typeof firebase !== 'undefined' && firebase.auth) {
+                firebase.auth().signOut().catch(console.error);
+            }
+            currentLoggedUid = null;
+            const adminShell = document.getElementById('adminShell');
+            const loginScreen = document.getElementById('adminLoginScreen');
+
+            if (adminShell) adminShell.classList.remove('active');
+            if (loginScreen) loginScreen.style.display = 'flex';
+            showToast('تم تسجيل الخروج من لوحة الإدارة');
+        }
+
+        // Tab Switching
+        function switchAdminTab(tabName, el) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            el.classList.add('active');
+
+            document.querySelectorAll('.tab-view').forEach(view => view.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+
+            document.getElementById('adminSidebar').classList.remove('open');
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            document.getElementById('themeIcon').className = isLight ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
+
+
+        // Video Upload Simulation
+        function onVideoFileSelected(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                document.getElementById('selectedFileName').innerHTML = `<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> تم اختيار: ${file.name}</span>`;
+            }
+        }
+
+        function handleVideoUpload(e) {
+            e.preventDefault();
+            const title = document.getElementById('videoTitleInput').value;
+            const grade = document.getElementById('videoGradeSelect').value;
+            const course = document.getElementById('videoCourseSelect').value;
+            const duration = document.getElementById('videoDurationInput').value || "45 دقيقة";
+            const access = document.getElementById('videoAccessSelect').value;
+
+            const dbRef = firebase.database().ref('videos');
+            const newVideoRef = dbRef.push();
+            await newVideoRef.set({
+                title,
+                grade,
+                course,
+                duration,
+                access
+            });
+
+            showToast('تم رفع الفيديو ونشره للطلاب بنجاح! 🎬');
+            e.target.reset();
+            document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";
+        }
+
+        async function deleteVideo(id) {
+            if (!confirm('حذف هذه المحاضرة؟')) return;
+            try {
+                await firebase.database().ref('videos').orderByChild('id').equalTo(id).once('value');
+                const dbRef = firebase.database().ref('videos');
+                const snapshot = await dbRef.orderByChild('id').equalTo(id).once('value');
+                snapshot.forEach(childSnap => {
+                    childSnap.ref.remove();
+                });
+                showToast('تم حذف المحاضرة');
+            } catch (err) { showToast('تعذر الحذف'); }
+        }
+
+        function renderVideos() {
+            const container = document.getElementById('uploadedVideosList');
+            container.innerHTML = '';
+            document.getElementById('videosCountBadge').textContent = videosCache.length;
+            document.getElementById('kpiVideos').textContent = 83 + videosCache.length;
+
+            videosCache.forEach(video => {
+                const div = document.createElement('div');
+                div.className = 'video-item-card';
+                div.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div class="video-thumb"><i class="fa-solid fa-play"></i></div>
+                        <div>
+                            <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${video.title}</h4>
+                            <div style="font-size:12px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
+                                <span><i class="fa-solid fa-graduation-cap" style="color:var(--primary-blue);"></i> ${video.grade}</span>
+                                <span><i class="fa-solid fa-folder-open"></i> ${video.course}</span>
+                                <span><i class="fa-regular fa-clock"></i> ${video.duration}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn-sm btn-delete" onclick="deleteVideo(${video._key})" title="حذف الفيديو">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+
+
+        let activeStudentModalId = null;
+
+        function renderStudents() {
+    const tbody = document.getElementById('studentsTableBody');
+    if (!tbody) return;
+    const entries = Object.entries(studentsCache);
+    if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">لا يوجد طلاب مسجلون بعد.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = entries.map(([uid, s]) => {
+        const p = s.profile || {};
+        const wallet = s.wallet || 0;
+        const enrolled = s.enrolledCourses ? Object.keys(s.enrolledCourses).length : 0;
+        const isActive = p.active !== false;
+        return `<tr>
+            <td><div style="font-weight:800;">${p.name || 'بدون اسم'}</div><small style="color:var(--text-muted);">${uid.substring(0,10)}...</small></td>
+            <td>${p.phone || '—'}</td>
+            <td>${p.grade || '—'}</td>
+            <td style="color:var(--accent-mint); font-weight:800;">${wallet} جنيه</td>
+            <td>${enrolled}</td>
+            <td>${isActive ? '<span class="status-badge status-active">نشط</span>' : '<span class="status-badge status-pending">قيد المراجعة</span>'}</td>
+            <td><div class="action-btns">
+                <button class="btn-sm btn-view" onclick="openStudentDetails('${uid}')"><i class="fa-solid fa-eye"></i> التفاصيل</button>
+                <button class="btn-sm btn-delete" onclick="deleteStudent('${uid}')"><i class="fa-solid fa-trash"></i></button>
+            </div></td>
+        </tr>`;
+    }).join('');
+    document.getElementById('studentsCountBadge').textContent = entries.length;
+    document.getElementById('kpiStudents').textContent = entries.length;
+    const pending = entries.filter(([, s]) => s.profile && s.profile.active === false).length;
+    document.getElementById('kpiPending').textContent = pending;
+}
+
+        function filterStudentsByStatus(val) {
+    const tbody = document.getElementById('studentsTableBody');
+    if (!tbody) return;
+    tbody.querySelectorAll('tr').forEach(tr => {
+        if (val === 'all') { tr.style.display = ''; return; }
+        const badge = tr.querySelector('.status-badge');
+        if (!badge) return;
+        const isActive = badge.classList.contains('status-active');
+        tr.style.display = ((val === 'active' && isActive) || (val === 'pending' && !isActive)) ? '' : 'none';
+    });
+}
+
+        function openStudentDetails(uid) {
+    const s = studentsCache[uid];
+    if (!s) return;
+    currentStudentUid = uid;
+    const p = s.profile || {};
+    document.getElementById('modalStudentName').textContent = p.name || '—';
+    document.getElementById('modalStudentCode').textContent = 'UID: ' + uid;
+    document.getElementById('modalStudentPhone').textContent = p.phone || '—';
+    document.getElementById('modalStudentNationalId').textContent = p.nationalId || '—';
+    document.getElementById('modalStudentGrade').textContent = p.grade || '—';
+    document.getElementById('modalStudentWallet').textContent = (s.wallet || 0) + ' جنيه';
+    document.getElementById('modalStudentWatchPct').textContent = (p.watchPct || 0) + '%';
+    document.getElementById('modalStudentExamAvg').textContent = (p.examAvg || 0) + '%';
+    const courses = s.enrolledCourses ? Object.keys(s.enrolledCourses).join(', ') : 'لا يوجد';
+    document.getElementById('modalStudentCoursesList').innerHTML = `<li>${courses}</li>`;
+    const isActive = p.active !== false;
+    document.getElementById('modalStudentStatusBadge').innerHTML =
+        `<span class="status-badge ${isActive ? 'status-active' : 'status-pending'}">${isActive ? 'نشط' : 'قيد المراجعة'}</span>`;
+    document.getElementById('modalApproveBtn').style.display = isActive ? 'none' : 'inline-flex';
+    document.getElementById('studentDetailsModal').classList.add('active');
+}
+
+        function closeStudentModal() {
+    document.getElementById('studentDetailsModal').classList.remove('active');
+    currentStudentUid = null;
+}
+
+        async function quickApproveStudent(id) {
+            try {
+                await firebase.database().ref(`students/${id}/profile/active`).set(true);
+                showToast('تم تفعيل حساب الطالب ✓');
+                renderStudents();
+            } catch (err) { showToast('تعذر التفعيل'); }
+        }
+
+        async function approveCurrentStudent() {
+    if (!currentStudentUid) return;
+    try {
+        await firebase.database().ref(`students/${currentStudentUid}/profile/active`).set(true);
+        showToast('تم تفعيل حساب الطالب ✓');
+        closeStudentModal();
+    } catch (err) { showToast('تعذر التفعيل'); }
+}
+
+        async function addGiftBalanceToStudent() {
+    if (!currentStudentUid) return;
+    const s = studentsCache[currentStudentUid];
+    const newBal = (s.wallet || 0) + 100;
+    try {
+        await firebase.database().ref(`students/${currentStudentUid}/wallet`).set(newBal);
+        showToast('تم إضافة 100 جنيه ✓');
+        closeStudentModal();
+    } catch (err) { showToast('تعذر الإضافة'); }
+}
+
+        // Admins Management (UID Key : Value)
+        async function handleAddAdminUid(e) {
+            e.preventDefault();
+            const uid = document.getElementById('newAdminUidKey').value.trim();
+            const val = document.getElementById('newAdminUidValue').value === 'true';
+            if (!uid) { showToast('أدخل UID صالح'); return; }
+            try {
+                await firebase.database().ref('admins/' + uid).set(val);
+                showToast('تم الحفظ في قاعدة البيانات ✓');
+                document.getElementById('newAdminUidKey').value = '';
+            } catch (err) { showToast('تعذر الحفظ'); }
+        }
+
+                async function deleteAdminUid(uid) {
+    if (!confirm('حذف صلاحية هذا المشرف؟')) return;
+    try {
+        await firebase.database().ref('admins/' + uid).remove();
+        showToast('تم حذف الصلاحية');
+    } catch (err) { showToast('تعذر الحذف'); }
+}
+
+        function renderAdmins() {
+    const box = document.getElementById('adminsListContainer');
+    const entries = Object.entries(adminsCache);
+    if (box) {
+        box.innerHTML = entries.length === 0
+            ? `<p style="text-align:center; color:var(--text-muted);">لا يوجد مشرفون.</p>`
+            : entries.map(([uid, val]) => `
+                <div class="video-item-card">
+                    <div style="font-family:monospace; direction:ltr; text-align:left;">
+                        <strong>${uid}</strong>
+                        <small style="display:block; color:var(--text-muted);">value: ${val === true ? 'true ✓' : 'false ✗'}</small>
+                    </div>
+                    <button class="btn-sm btn-delete" onclick="deleteAdminUid('${uid}')"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+    }
+    document.getElementById('adminsCountBadge').textContent = entries.length;
+    document.getElementById('kpiAdmins').textContent = entries.length;
+    document.getElementById('adminsJsonPreview').textContent = JSON.stringify({ admins: adminsCache }, null, 2);
+}
+
+        function globalQuickSearch(q) {
+    const tbody = document.getElementById('studentsTableBody');
+    if (!tbody || !q) return;
+    tbody.querySelectorAll('tr').forEach(tr => {
+        tr.style.display = tr.textContent.includes(q) ? '' : 'none';
+    });
+}
+
+        function showToast(msg) {
+            const t = document.getElementById('toastNotification');
+            t.textContent = msg;
+            t.style.display = 'block';
+            clearTimeout(window.adminToastTimer);
+            window.adminToastTimer = setTimeout(() => {
+                t.style.display = 'none';
+            }, 3000);
+        }
+
+        function renderAll() {
+    firebase.database().ref('students').on('value', snap => {
+        studentsCache = snap.val() || {};
+        renderStudents();
+    });
+    firebase.database().ref('admins').on('value', snap => {
+        adminsCache = snap.val() || {};
+        renderAdmins();
+    });
+    firebase.database().ref('videos').on('value', snap => {
+        const v = snap.val() || {};
+        videosCache = Object.entries(v).map(([k, val]) => ({ ...val, _key: k }));
+        renderVideos();
+    });
+}
+    </script>
+
+    <!-- Firebase SDK v10 Compat (required for firebase.auth, firebase.database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <script>
+        // إعداد وتهيئة فايربيس للإدارة لضمان عمل كائن firebase بكفاءة
+        const firebaseConfig = {
+            apiKey: "AIzaSyAizTqPH80zahbMOiLUi_-VlNMxwaA4Lc8",
+            authDomain: "chatapp-11788.firebaseapp.com",
+            databaseURL: "https://chatapp-11788-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "chatapp-11788",
+            storageBucket: "chatapp-11788.firebasestorage.app",
+            messagingSenderId: "473709663173",
+            appId: "1:473709663173:web:bf45b194889fd4999431ac"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+        // Connect to emulators if flag is set
+        if (window.__USE_EMULATOR__) {
+          firebase.auth().useEmulator('http://localhost:9099');
+          firebase.database().useEmulator('localhost', 9000);
+        }
+    </script>
+</body>
+</html>
