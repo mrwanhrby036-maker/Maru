@@ -1383,7 +1383,7 @@
             <input type="text" id="topbarSearchInput" placeholder="ابحث هنا عن محاضراتك..." onkeyup="filterCoursesBySearch(this.value)">
         </div>
 
-        <div class="avatar-circle" onclick="navigateTo('dashboard')" title="حسابي">
+        <div class="avatar-circle" onclick="navigateTo('account')" title="تفاصيل حسابي">
             <i class="fa-solid fa-user-graduate"></i>
         </div>
     </header>
@@ -1404,9 +1404,10 @@
 
         <ul class="sidebar-menu">
             <li onclick="navigateTo('home'); toggleSidebar(false);"><i class="fa-solid fa-house"></i> الرئيسية</li>
-            <li onclick="navigateTo('home'); scrollToCourses(); toggleSidebar(false);"><i class="fa-solid fa-book-open"></i> الكورسات</li>
+            <li onclick="navigateTo('home'); scrollToCourses(); toggleSidebar(false);"><i class="fa-solid fa-book-open"></i> الكورسات المتاحة</li>
+            <li onclick="navigateTo('my-courses'); toggleSidebar(false);"><i class="fa-solid fa-graduation-cap"></i> كورساتي المشترك فيها</li>
+            <li onclick="navigateTo('account'); toggleSidebar(false);"><i class="fa-solid fa-user-gear"></i> تفاصيل حسابي</li>
             <li onclick="showToast('قسم المنتدى التعليمي متاح قريباً!')"><i class="fa-solid fa-users"></i> المنتدى <span class="badge-soon">قريباً</span></li>
-            <li class="active-item" onclick="navigateTo('dashboard'); toggleSidebar(false);"><i class="fa-solid fa-user"></i> حسابي</li>
             <li onclick="showToast('لا توجد بثوث مباشرة مجدولة الآن')"><i class="fa-solid fa-video"></i> اللايفات المباشرة</li>
             <li onclick="toggleTheme()"><i class="fa-solid fa-moon"></i> الوضع الليلي / النهاري</li>
         </ul>
@@ -1680,26 +1681,62 @@
         </div>
     </section>
 
-    <!-- ================= 5. STUDENT DASHBOARD VIEW ================= -->
-    <section id="view-dashboard" class="view-section">
+    <!-- ================= 5. MY COURSES VIEW (كورساتي المشترك فيها) ================= -->
+    <section id="view-my-courses" class="view-section">
         <div class="dashboard-container">
             <!-- Quick Navigation Card -->
             <div class="quick-nav-card">
-                <div class="quick-nav-item active-white" onclick="navigateTo('home')">
-                    <span><i class="fa-solid fa-house" style="margin-left:10px;"></i> الصفحة الرئيسية والكورسات</span>
+                <div class="quick-nav-item" onclick="navigateTo('home')">
+                    <span><i class="fa-solid fa-house" style="margin-left:10px;"></i> الصفحة الرئيسية</span>
                     <i class="fa-solid fa-arrow-left"></i>
                 </div>
-                <div class="quick-nav-item" onclick="showToast('قسم الاختبارات الإلكترونية متاح قريباً')">
-                    <span><i class="fa-solid fa-file-pen" style="margin-left:10px;"></i> الاختبارات <span class="badge-soon">قريباً</span></span>
-                    <i class="fa-solid fa-chevron-down"></i>
+                <div class="quick-nav-item active-white" onclick="navigateTo('my-courses')">
+                    <span><i class="fa-solid fa-graduation-cap" style="margin-left:10px;"></i> كورساتي المشترك فيها</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </div>
+                <div class="quick-nav-item" onclick="navigateTo('account')">
+                    <span><i class="fa-solid fa-user-gear" style="margin-left:10px;"></i> تفاصيل حسابي</span>
+                    <i class="fa-solid fa-arrow-left"></i>
                 </div>
                 <div class="quick-nav-item" onclick="openChargeModal()">
                     <span><i class="fa-solid fa-wallet" style="margin-left:10px;"></i> المحفظة والدفع (شحن فوري / كود)</span>
                     <i class="fa-solid fa-plus-circle"></i>
                 </div>
-                <div class="quick-nav-item" onclick="showToast('تم عرض جدول محاضراتك المسجلة')">
-                    <span><i class="fa-solid fa-calendar-check" style="margin-left:10px;"></i> تفاصيل محاضراتي</span>
-                    <i class="fa-solid fa-chevron-left"></i>
+            </div>
+
+            <div class="section-header" style="margin-top:20px;">
+                <h2 class="section-title">كورساتي المشترك فيها</h2>
+                <button class="btn-solid-blue" onclick="scrollToCourses()" style="font-size:14px; padding:8px 18px;">
+                    <i class="fa-solid fa-plus"></i> تصفح كورسات جديدة
+                </button>
+            </div>
+
+            <div class="courses-grid" id="myCoursesGrid">
+                <!-- Subscribed courses rendered dynamically -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= 6. ACCOUNT DETAILS VIEW (تفاصيل حسابي) ================= -->
+    <section id="view-account" class="view-section">
+        <div class="dashboard-container">
+            <!-- Quick Navigation Card -->
+            <div class="quick-nav-card">
+                <div class="quick-nav-item" onclick="navigateTo('home')">
+                    <span><i class="fa-solid fa-house" style="margin-left:10px;"></i> الصفحة الرئيسية</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </div>
+                <div class="quick-nav-item" onclick="navigateTo('my-courses')">
+                    <span><i class="fa-solid fa-graduation-cap" style="margin-left:10px;"></i> كورساتي المشترك فيها</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </div>
+                <div class="quick-nav-item active-white" onclick="navigateTo('account')">
+                    <span><i class="fa-solid fa-user-gear" style="margin-left:10px;"></i> تفاصيل حسابي</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </div>
+                <div class="quick-nav-item" onclick="openChargeModal()">
+                    <span><i class="fa-solid fa-wallet" style="margin-left:10px;"></i> المحفظة والدفع (شحن فوري / كود)</span>
+                    <i class="fa-solid fa-plus-circle"></i>
                 </div>
             </div>
 
@@ -2044,11 +2081,70 @@
         }
         window.renderCourses = renderCourses;
 
+        // Render Enrolled Courses for 'my-courses' view
+        function renderEnrolledCourses() {
+            const grid = document.getElementById('myCoursesGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const enrolledList = coursesData.filter(c => c && enrolledCourses.includes(c.id));
+
+            if (!enrolledList || enrolledList.length === 0) {
+                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:40px;">ليس لديك أي كورسات مشتركة حالياً. تصفح الكورسات المتاحة واشترك الآن!</p>`;
+                return;
+            }
+
+            enrolledList.forEach(course => {
+                const card = document.createElement('div');
+                card.className = 'course-card';
+                card.innerHTML = `
+                    <div class="course-banner ${escapeHtml(course.bannerClass) || 'banner-green'}">
+                        <span class="badge-grade">${escapeHtml(course.gradeLabel)}</span>
+                        <div class="banner-content">
+                            <h3>${escapeHtml(course.bannerHeading)}</h3>
+                            <span class="banner-tag">${escapeHtml(course.bannerSub)}</span>
+                        </div>
+                        <div class="instructor-avatar-graphic">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                            <span>أ/ أبو راضي</span>
+                        </div>
+                    </div>
+                    <div class="course-body">
+                        <div class="course-title-row">
+                            <h4 class="course-title">${escapeHtml(course.title)}</h4>
+                            <span class="grade-pill" style="background:var(--accent-mint); color:#044e32;">مُشترك ✓</span>
+                        </div>
+                        <div class="course-meta">
+                            <span class="price-tag" style="color:var(--accent-mint);">مشترك بالفعل</span>
+                            <div class="dates-info">
+                                <div><i class="fa-regular fa-calendar"></i> ${escapeHtml(course.startDate)}</div>
+                                <div><i class="fa-regular fa-clock"></i> ${escapeHtml(course.endDate)}</div>
+                            </div>
+                        </div>
+                        <p class="course-desc">
+                            ${escapeHtml((course.desc || '').substring(0, 85))}...
+                        </p>
+                        <div class="course-actions">
+                            <button class="btn-solid-blue course-enter-btn" style="width:100%;">
+                                <i class="fa-solid fa-play"></i> الدخول لمشاهدة المحاضرات
+                            </button>
+                        </div>
+                    </div>
+                `;
+                card.querySelector('.course-enter-btn').addEventListener('click', () => enterCourse(course.id));
+                grid.appendChild(card);
+            });
+        }
+        window.renderEnrolledCourses = renderEnrolledCourses;
+
         // Navigation
         function navigateTo(viewName) {
             document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
             const target = document.getElementById(`view-${viewName}`);
             if (target) target.classList.add('active');
+            if (viewName === 'my-courses') {
+                renderEnrolledCourses();
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         window.navigateTo = navigateTo;
@@ -2260,19 +2356,20 @@ async function handleRegister(e) {
 window.handleRegister = handleRegister;
 
         function loginSuccess(studentUid, name, grade, phone, balance, enrolled, watchPct, examAvg) {
-    currentUser = { uid: studentUid, name, grade, phone };
-    walletBalance = balance;
-    enrolledCourses = enrolled;
+            currentUser = { uid: studentUid, name, grade, phone };
+            walletBalance = balance;
+            enrolledCourses = enrolled;
 
-    document.getElementById('guestNavbar').style.display = 'none';
-    document.getElementById('studentTopbar').classList.add('active');
-    document.getElementById('motivationBanner').classList.add('active');
-    document.getElementById('studentDisplayName').textContent = name;
-    document.getElementById('studentDisplayGrade').textContent = grade;
-    updateBalanceUI();
-    updateAcademicStatsUI(watchPct, examAvg);
-    navigateTo('dashboard');
-}
+            document.getElementById('guestNavbar').style.display = 'none';
+            document.getElementById('studentTopbar').classList.add('active');
+            document.getElementById('motivationBanner').classList.add('active');
+            document.getElementById('studentDisplayName').textContent = name;
+            document.getElementById('studentDisplayGrade').textContent = grade;
+            updateBalanceUI();
+            updateAcademicStatsUI(watchPct, examAvg);
+            renderEnrolledCourses();
+            navigateTo('my-courses');
+        }
 
         // Renders the student's real watch-percentage / exam-average (from their
         // profile) on the dashboard donuts. Falls back to 0% rather than fake
@@ -2364,28 +2461,29 @@ window.handleRegister = handleRegister;
         window.startSubscription = startSubscription;
 
         async function confirmSubscription() {
-    if (!document.getElementById('agreeTermsCheck').checked) {
-        showToast('يرجى الموافقة على الشروط والأحكام firstly');
-        return;
-    }
-    if (!selectedCourse) {
-        showToast('لم يتم تحديد kurs، يرجى اختيار kurs أولاً');
-        return;
-    }
-    try {
-        await push(ref(db, `students/${currentUser.uid}/purchaseRequests`), {
-            courseId: selectedCourse.id,
-            price: selectedCourse.price,
-            requestedAt: Date.now()
-        });
-        showToast('تم إرسال طلب الاشتراك، بانتظار اعتماد الإدارة');
-        navigateTo('dashboard');
-    } catch (error) {
-        console.error('Subscription request failed:', error.code);
-        showToast('تعذر إرسال طلب الاشتراك، حاول مرة أخرى');
-    }
-}
-window.confirmSubscription = confirmSubscription;
+            if (!document.getElementById('agreeTermsCheck').checked) {
+                showToast('يرجى الموافقة على الشروط والأحكام أولاً');
+                return;
+            }
+            if (!selectedCourse) {
+                showToast('لم يتم تحديد كورس، يرجى اختيار كورس أولاً');
+                return;
+            }
+            try {
+                await push(ref(db, `students/${currentUser.uid}/purchaseRequests`), {
+                    courseId: selectedCourse.id,
+                    price: selectedCourse.price,
+                    requestedAt: Date.now()
+                });
+                showToast('تم إرسال طلب الاشتراك، بانتظار اعتماد الإدارة');
+                renderEnrolledCourses();
+                navigateTo('my-courses');
+            } catch (error) {
+                console.error('Subscription request failed:', error.code);
+                showToast('تعذر إرسال طلب الاشتراك، حاول مرة أخرى');
+            }
+        }
+        window.confirmSubscription = confirmSubscription;
 
         // Wallet & Notes with Firebase Realtime Database Sync
         function updateBalanceUI() {

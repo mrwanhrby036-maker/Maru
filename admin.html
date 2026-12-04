@@ -1161,6 +1161,19 @@
                                 </div>
 
                                 <div class="form-group">
+                                    <label class="form-label">خدمة استضافة الفيديو</label>
+                                    <select class="form-control no-icon" id="videoHostSelect" onchange="toggleGumletUrlInput(this.value)">
+                                        <option value="firebase">Firebase Realtime Database (محلي)</option>
+                                        <option value="gumlet">Gumlet Cloud Hosting</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group" id="gumletUrlGroup" style="display:none;">
+                                    <label class="form-label">رابط فيديو Gumlet (الرابط المنسوخ من موقع Gumlet)</label>
+                                    <input type="url" class="form-control no-icon" id="videoGumletUrlInput" placeholder="https://play.gumlet.io/embed/...">
+                                </div>
+
+                                <div class="form-group">
                                     <label class="form-label">وصف المحاضرة والمرفقات (PDF / الواجب)</label>
                                     <textarea class="form-control no-icon" id="videoDescInput" rows="3" placeholder="اكتب ملخص محتوى المحاضرة أو رابط ملزمة الشرح..."></textarea>
                                 </div>
@@ -1451,11 +1464,18 @@
 
 
 
-        // Video Upload Simulation
+        // Video Upload & Gumlet Integration
         function onVideoFileSelected(input) {
             if (input.files && input.files[0]) {
                 const file = input.files[0];
                 document.getElementById('selectedFileName').innerHTML = `<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> تم اختيار: ${file.name}</span>`;
+            }
+        }
+
+        function toggleGumletUrlInput(host) {
+            const group = document.getElementById('gumletUrlGroup');
+            if (group) {
+                group.style.display = (host === 'gumlet') ? 'block' : 'none';
             }
         }
 
@@ -1482,13 +1502,35 @@
             if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.originalText = submitBtn.textContent; submitBtn.textContent = 'جاري الرفع...'; }
 
             try {
-                const dbRef = firebase.database().ref('videos');
-                const newVideoRef = dbRef.push();
-                await newVideoRef.set({ title, grade, course, duration, access });
+                const hostSelect = document.getElementById('videoHostSelect');
+                const host = hostSelect ? hostSelect.value : 'firebase';
 
-                showToast('تم رفع الفيديو ونشره للطلاب بنجاح! 🎬');
+                const dbRef = firebase.database().ref('videos');
+
+                if (host === 'gumlet') {
+                    const gumletUrlInput = document.getElementById('videoGumletUrlInput');
+                    const gumletUrl = gumletUrlInput ? gumletUrlInput.value.trim() : '';
+                    if (!gumletUrl) {
+                        showToast('يرجى إدخال رابط فيديو Gumlet المنسوخ من الموقع');
+                        return;
+                    }
+                    const newVideoRef = dbRef.push();
+                    await newVideoRef.set({
+                        title, grade, course, duration, access,
+                        gumletUrl,
+                        host: 'gumlet'
+                    });
+                    showToast('تم حفظ رابط Gumlet ونشر المحاضرة للطلاب بنجاح! 🎬');
+                } else {
+                    // Firebase upload (existing behavior)
+                    const newVideoRef = dbRef.push();
+                    await newVideoRef.set({ title, grade, course, duration, access });
+                    showToast('تم رفع الفيديو ونشره للطلاب بنجاح! 🎬');
+                }
+
                 e.target.reset();
                 document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";
+                toggleGumletUrlInput('firebase');
             } catch (err) {
                 console.error('Video upload failed:', err);
                 showToast('تعذر رفع المحاضرة، تحقق من البيانات وحاول مرة أخرى');
@@ -1516,18 +1558,30 @@
             document.getElementById('kpiVideos').textContent = videosCache.length;
 
             videosCache.forEach(video => {
+                const host = video.host || 'firebase';
+                const displayTitle = escapeHtml(video.title);
+                const gumletUrl = video.gumletUrl || '';
+                const videoLink = host === 'gumlet' && gumletUrl
+                    ? `<a href="${gumletUrl}" target="_blank" style="color:var(--primary-blue); text-decoration:underline;">${displayTitle}</a>`
+                    : displayTitle;
+
                 const div = document.createElement('div');
                 div.className = 'video-item-card';
                 div.innerHTML = `
                     <div style="display:flex; align-items:center; gap:12px;">
                         <div class="video-thumb"><i class="fa-solid fa-play"></i></div>
                         <div>
-                            <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${escapeHtml(video.title)}</h4>
+                            <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${videoLink}</h4>
                             <div style="font-size:12px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
                                 <span><i class="fa-solid fa-graduation-cap" style="color:var(--primary-blue);"></i> ${escapeHtml(video.grade)}</span>
                                 <span><i class="fa-solid fa-folder-open"></i> ${escapeHtml(video.course)}</span>
                                 <span><i class="fa-regular fa-clock"></i> ${escapeHtml(video.duration)}</span>
                             </div>
+                            ${gumletUrl
+                                ? `<div style="font-size:11px; color:var(--accent-mint); margin-top:6px;">
+                                    <i class="fa-solid fa-cloud"></i> Gumlet: ${gumletUrl}
+                                </div>`
+                                : ''}
                         </div>
                     </div>
                     <button class="btn-sm btn-delete" onclick="deleteVideo(${video._key})" title="حذف الفيديو">
