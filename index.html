@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>منصة أبو راضي التعليمية | طريقك للتفوق</title>
     <link rel="icon" type="image/png" href="file_00000000719082108b7195e8399729d6.png">
-    <link rel="icon" type="image/png" href="file_00000000719082108b7195e8399729d6.png">
     <link rel="apple-touch-icon" sizes="180x180" href="file_00000000719082108b7195e8399729d6.png">
     <link rel="manifest" href="manifest.json">
     <!-- Google Fonts: Cairo -->
@@ -1499,7 +1498,7 @@
                     </div>
 
                     <div style="text-align:left; margin-bottom:22px; font-size:13px; color:var(--text-muted);">
-                        هل نسيت كلمة السر؟ <a href="https://www.youtube.com" target="_blank" rel="noopener">المساعدة" style="color:var(--text-white); font-weight:700;">تواصل مع الدعم لاستعادتها</a>
+                        هل نسيت كلمة السر؟ <a href="javascript:void(0)" onclick="showToast('ميزة استعادة كلمة المرور قادمة قريباً')">استعادة كلمة المرور</a>
                     </div>
 
                     <button type="submit" class="btn-solid-blue" id="loginSubmitBtn" style="width:100%; padding:14px; font-size:16px;">
@@ -1927,19 +1926,24 @@
         const db = getDatabase(app);
         const auth = getAuth(app);
 
-        // Connect to emulators if flag is set
-        if (window.__USE_EMULATOR__) {
-          import('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-emulator.js').then(m => {
-            const connectAuthEmulator = m.connectAuthEmulator;
-            connectAuthEmulator(auth, 'http://localhost:9099');
-          });
-          import('https://www.gstatic.com/firebasejs/10.8.0/firebase-database-emulator.js').then(m => {
-            const connectDatabaseEmulator = m.connectDatabaseEmulator;
-            connectDatabaseEmulator(db, 'localhost', 9000);
-          });
-        }
+        // Restore student session on page refresh / F5
+        // Without this, currentUser stays null after reload even though the
+        // browser session still holds the auth token, forcing re-login.
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                // Enable dashboard access for re-authenticated student
+                document.body.classList.add('logged-in');
+            } else {
+                currentUser = null;
+                document.body.classList.remove('logged-in');
+                navigateTo('login');
+            }
+        });
 
-        // Note: Anonymous auth removed - database rules now require admin authentication
+        // Note: Emulator support disabled - direct Firebase connections only.
+// Connect to emulators if needed: import { connectAuthEmulator } from ".../firebase-auth.js"; connectAuthEmulator(auth, "http://localhost:9099");
+// Note: Anonymous auth removed - database rules now require admin authentication
         // Students must use proper login flow (handleLogin/handleRegister)
 
         let coursesData = [];
@@ -2130,6 +2134,12 @@ async function handleLogin(e) {
 
     if (!passwordInput) {
         showToast('يرجى إدخال كلمة المرور');
+        return;
+    }
+
+    const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
+    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+        showToast('رقم الهاتف غير صالح');
         return;
     }
 
@@ -2355,7 +2365,11 @@ window.handleRegister = handleRegister;
 
         async function confirmSubscription() {
     if (!document.getElementById('agreeTermsCheck').checked) {
-        showToast('يرجى الموافقة على الشروط والأحكام أولاً');
+        showToast('يرجى الموافقة على الشروط والأحكام firstly');
+        return;
+    }
+    if (!selectedCourse) {
+        showToast('لم يتم تحديد kurs، يرجى اختيار kurs أولاً');
         return;
     }
     try {
