@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>منصة أبو راضي التعليمية | طريقك للتفوق</title>
+    <link rel="icon" type="image/png" href="file_00000000719082108b7195e8399729d6.png">
+    <link rel="icon" type="image/png" href="file_00000000719082108b7195e8399729d6.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="file_00000000719082108b7195e8399729d6.png">
+    <link rel="manifest" href="manifest.json">
     <!-- Google Fonts: Cairo -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,152 +81,121 @@
         }
 
         .pill-navbar {
-            background: var(--nav-gradient);
-            border-radius: 50px;
-            padding: 12px 26px;
+            background: #0088ff;
+            border-radius: 999px;
+            padding: 10px 28px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 8px 25px rgba(0, 136, 255, 0.28);
+            box-shadow: 0 8px 25px rgba(0, 136, 255, 0.25);
             max-width: 1350px;
             margin: 0 auto;
         }
 
-        .brand-logo {
+        .nav-right-group {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 20px;
+        }
+
+        .brand-logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
             cursor: pointer;
             text-decoration: none;
             color: #fff;
+            line-height: 1.1;
         }
 
         .logo-icon {
-            width: 44px;
-            height: 44px;
-            background: #fff;
-            border-radius: 14px;
+            width: 38px;
+            height: 38px;
+            background: transparent;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--primary-blue);
-            font-size: 22px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
             position: relative;
         }
 
-        .logo-icon::after {
-            content: '';
-            position: absolute;
-            top: -4px;
-            right: -4px;
-            width: 12px;
-            height: 12px;
-            background: var(--accent-mint);
-            border-radius: 50%;
-            border: 2px solid #0088ff;
-        }
-
         .brand-text {
-            font-size: 24px;
+            font-size: 17px;
             font-weight: 900;
-            letter-spacing: -0.5px;
-        }
-
-        .nav-center {
-            display: flex;
-            align-items: center;
-            gap: 14px;
+            letter-spacing: -0.3px;
+            color: #ffffff;
         }
 
         .theme-toggle {
-            width: 42px;
-            height: 42px;
+            width: 40px;
+            height: 40px;
             border-radius: 50%;
-            border: 1.5px solid rgba(255, 255, 255, 0.45);
-            background: rgba(255, 255, 255, 0.12);
-            color: #fff;
+            border: none;
+            background: transparent;
+            color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            font-size: 18px;
+            font-size: 24px;
             transition: var(--transition);
         }
 
+        .theme-toggle i {
+            -webkit-text-stroke: 1.8px #ffffff;
+            color: transparent;
+        }
+
+        body.light-mode .theme-toggle i {
+            -webkit-text-stroke: 0;
+            color: #ffffff;
+        }
+
         .theme-toggle:hover {
-            background: rgba(255, 255, 255, 0.25);
-            transform: rotate(15deg);
-        }
-
-        .search-pill {
-            background: #141c27;
-            border-radius: 30px;
-            padding: 8px 18px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            width: 260px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .search-pill input {
-            background: transparent;
-            border: none;
-            outline: none;
-            color: #fff;
-            width: 100%;
-            font-size: 14px;
-        }
-
-        .search-pill input::placeholder {
-            color: #94a3b8;
-        }
-
-        .search-pill i {
-            color: #94a3b8;
-            font-size: 14px;
+            transform: rotate(-15deg) scale(1.08);
         }
 
         .nav-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 14px;
         }
 
         .btn-login-nav {
-            background: #ffffff;
-            color: #0f172a;
+            background: #e0f7fa;
+            color: #026aa7;
             border: none;
-            padding: 10px 22px;
-            border-radius: 12px;
+            padding: 11px 28px;
+            border-radius: 10px;
             font-weight: 800;
-            font-size: 14px;
+            font-size: 15px;
             cursor: pointer;
             transition: var(--transition);
         }
 
         .btn-login-nav:hover {
+            background: #ffffff;
             transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(255, 255, 255, 0.3);
+            box-shadow: 0 5px 15px rgba(255, 255, 255, 0.25);
         }
 
         .btn-register-nav {
-            background: var(--accent-mint);
-            color: #064e3b;
+            background: #10f5a0;
+            color: #044e32;
             border: none;
-            padding: 10px 22px;
-            border-radius: 12px;
+            padding: 11px 28px;
+            border-radius: 10px;
             font-weight: 800;
-            font-size: 14px;
+            font-size: 15px;
             cursor: pointer;
             transition: var(--transition);
         }
 
         .btn-register-nav:hover {
             transform: translateY(-2px);
-            filter: brightness(1.05);
-            box-shadow: 0 5px 15px rgba(92, 230, 156, 0.35);
+            filter: brightness(1.04);
+            box-shadow: 0 5px 15px rgba(16, 245, 160, 0.35);
         }
 
         /* ================= LOGGED-IN STUDENT TOPBAR ================= */
@@ -1334,6 +1307,38 @@
             .form-grid-2 { grid-template-columns: 1fr; }
             .topbar-search { width: 48%; }
         }
+
+        @media (max-width: 480px) {
+            .auth-card { padding: 26px 18px; border-radius: 18px; }
+            .invoice-table { display: block; overflow-x: auto; white-space: nowrap; }
+            .invoice-table th, .invoice-table td { padding: 12px 10px; font-size: 14px; }
+            .footer-grid { gap: 22px; }
+            .hero-illustration { max-width: 100%; }
+        }
+
+        /* Accessible, visually-hidden labels: keeps the compact placeholder-driven
+           look while still giving screen readers and autofill a real field name. */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .badge-soon {
+            background: rgba(148, 163, 184, 0.2);
+            color: var(--text-muted);
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-right: 6px;
+        }
     </style>
 </head>
 <body>
@@ -1341,21 +1346,17 @@
     <!-- ================= GUEST PILL NAVBAR ================= -->
     <header class="navbar-wrapper" id="guestNavbar">
         <nav class="pill-navbar">
-            <a class="brand-logo" onclick="navigateTo('home')">
-                <div class="logo-icon">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                </div>
-                <span class="brand-text">أبو راضي</span>
-            </a>
+            <div class="nav-right-group">
+                <a class="brand-logo" onclick="navigateTo('home')">
+                    <div class="logo-icon">
+                        <img src="file_00000000719082108b7195e8399729d6.png" alt="أبو راضي" style="width:100%; height:100%; object-fit:contain;">
+                    </div>
+                    <span class="brand-text">أبو راضي</span>
+                </a>
 
-            <div class="nav-center">
                 <button class="theme-toggle" id="themeToggleBtn" title="تغيير المظهر">
                     <i class="fa-solid fa-moon"></i>
                 </button>
-                <div class="search-pill">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="globalSearchInput" placeholder="ابحث في الموقع عن كورس أو مادة..." onkeyup="filterCoursesBySearch(this.value)">
-                </div>
             </div>
 
             <div class="nav-actions">
@@ -1379,7 +1380,8 @@
 
         <div class="topbar-search">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" placeholder="ابحث هنا عن محاضراتك..." onkeyup="filterCoursesBySearch(this.value)">
+            <label for="topbarSearchInput" class="sr-only">ابحث عن محاضراتك</label>
+            <input type="text" id="topbarSearchInput" placeholder="ابحث هنا عن محاضراتك..." onkeyup="filterCoursesBySearch(this.value)">
         </div>
 
         <div class="avatar-circle" onclick="navigateTo('dashboard')" title="حسابي">
@@ -1395,7 +1397,7 @@
     <aside class="sidebar-drawer" id="sidebarDrawer">
         <div class="sidebar-header">
             <div class="brand-logo" onclick="navigateTo('home'); toggleSidebar(false);">
-                <div class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                <div class="logo-icon"><img src="file_00000000719082108b7195e8399729d6.png" alt="أبو راضي" style="width:100%; height:100%; object-fit:contain;"></div>
                 <span class="brand-text">أبو راضي</span>
             </div>
             <button class="theme-toggle" onclick="toggleSidebar(false)"><i class="fa-solid fa-chevron-right"></i></button>
@@ -1404,7 +1406,7 @@
         <ul class="sidebar-menu">
             <li onclick="navigateTo('home'); toggleSidebar(false);"><i class="fa-solid fa-house"></i> الرئيسية</li>
             <li onclick="navigateTo('home'); scrollToCourses(); toggleSidebar(false);"><i class="fa-solid fa-book-open"></i> الكورسات</li>
-            <li onclick="showToast('قسم المنتدى التعليمي متاح قريباً!')"><i class="fa-solid fa-users"></i> المنتدى</li>
+            <li onclick="showToast('قسم المنتدى التعليمي متاح قريباً!')"><i class="fa-solid fa-users"></i> المنتدى <span class="badge-soon">قريباً</span></li>
             <li class="active-item" onclick="navigateTo('dashboard'); toggleSidebar(false);"><i class="fa-solid fa-user"></i> حسابي</li>
             <li onclick="showToast('لا توجد بثوث مباشرة مجدولة الآن')"><i class="fa-solid fa-video"></i> اللايفات المباشرة</li>
             <li onclick="toggleTheme()"><i class="fa-solid fa-moon"></i> الوضع الليلي / النهاري</li>
@@ -1435,46 +1437,8 @@
                 ابدأ رحلتك الآن
             </button>
 
-            <!-- Custom Modern Vector Illustration -->
-            <div class="hero-illustration">
-                <svg viewBox="0 0 800 340" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="400" cy="180" r="140" fill="#0088FF" fill-opacity="0.08"/>
-                    <circle cx="160" cy="110" r="14" fill="#5CE69C"/>
-                    <circle cx="660" cy="95" r="18" fill="#0088FF"/>
-                    <rect x="290" y="210" width="26" height="55" rx="6" transform="rotate(25 290 210)" fill="#1E293B" stroke="#5CE69C" stroke-width="2"/>
-                    <polygon points="710,230 745,270 695,280" fill="#5CE69C" fill-opacity="0.8"/>
-
-                    <!-- Left Floating Student Card 1 -->
-                    <g transform="translate(80, 65)">
-                        <rect x="0" y="0" width="145" height="95" rx="18" fill="#5CE69C"/>
-                        <circle cx="55" cy="38" r="16" fill="#FDE68A"/>
-                        <path d="M32 85C32 68 78 68 78 85" fill="#0088FF"/>
-                        <path d="M78 65L118 35" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
-                        <polygon points="10,25 32,15 54,25 32,35" fill="#0088FF"/>
-                    </g>
-
-                    <!-- Left Floating Student Card 2 -->
-                    <g transform="translate(110, 195)">
-                        <rect x="0" y="0" width="150" height="95" rx="18" fill="#38BDF8"/>
-                        <circle cx="65" cy="38" r="16" fill="#FCD34D"/>
-                        <path d="M40 85C40 68 90 68 90 85" fill="#1D4ED8"/>
-                        <path d="M90 60L125 32" stroke="#FCD34D" stroke-width="6" stroke-linecap="round"/>
-                    </g>
-
-                    <!-- Right Smartphone & Graduating Student -->
-                    <g transform="translate(460, 45)">
-                        <rect x="40" y="45" width="155" height="240" rx="24" transform="rotate(22 40 45)" fill="#0F172A" stroke="#0088FF" stroke-width="5"/>
-                        <rect x="52" y="65" width="130" height="190" rx="14" transform="rotate(22 52 65)" fill="#5CE69C"/>
-                        <circle cx="135" cy="82" r="22" fill="#FDE68A"/>
-                        <path d="M95 165C95 125 175 125 175 165L165 215H105L95 165Z" fill="#0088FF"/>
-                        <path d="M165 130L205 68" stroke="#FDE68A" stroke-width="9" stroke-linecap="round"/>
-                        <path d="M100 140L60 185" stroke="#FDE68A" stroke-width="9" stroke-linecap="round"/>
-                    </g>
-
-                    <!-- Connecting Curved Lines -->
-                    <path d="M235 120C310 120 330 250 430 240" stroke="#334155" stroke-width="3" stroke-dasharray="6 6"/>
-                </svg>
-            </div>
+            <!-- Custom Hand-Drawn Illustration (PNG) -->
+            <div class="hero-illustration"><img src="file_0000000092508210929540a8b0132aa0.png" alt="أبو راضي" style="width:100%; height:auto; object-fit:contain;"></div>
         </section>
 
         <!-- Courses Section -->
@@ -1504,7 +1468,7 @@
 
             <div class="auth-card">
                 <div class="auth-logo">
-                    <div class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <div class="logo-icon"><img src="file_00000000719082108b7195e8399729d6.png" alt="أبو راضي" style="width:100%; height:100%; object-fit:contain;"></div>
                     <span class="brand-text" style="color:var(--primary-blue);">أبو راضي</span>
                 </div>
 
@@ -1518,25 +1482,27 @@
 
                 <form onsubmit="handleLogin(event)">
                     <div class="form-group">
+                        <label for="loginPhone" class="sr-only">رقم الهاتف</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="tel" class="form-control" id="loginPhone" placeholder="رقم الهاتف (مثال: 01012345678)" required>
+                            <input type="tel" class="form-control" id="loginPhone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel" required>
                         </div>
                     </div>
 
                     <div class="form-group">
+                        <label for="loginPassword" class="sr-only">كلمة السر</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="loginPassword" placeholder="كلمة السر" required>
+                            <input type="password" class="form-control" id="loginPassword" placeholder="كلمة السر" autocomplete="current-password" required>
                             <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('loginPassword', this)"></i>
                         </div>
                     </div>
 
                     <div style="text-align:left; margin-bottom:22px; font-size:13px; color:var(--text-muted);">
-                        هل نسيت كلمة السر؟ <a href="#" onclick="showToast('تم إرسال كود استعادة كلمة المرور لرقمك')" style="color:var(--text-white); font-weight:700;">اضغط هنا</a>
+                        هل نسيت كلمة السر؟ <a href="https://www.youtube.com" target="_blank" rel="noopener">المساعدة" style="color:var(--text-white); font-weight:700;">تواصل مع الدعم لاستعادتها</a>
                     </div>
 
-                    <button type="submit" class="btn-solid-blue" style="width:100%; padding:14px; font-size:16px;">
+                    <button type="submit" class="btn-solid-blue" id="loginSubmitBtn" style="width:100%; padding:14px; font-size:16px;">
                         تسجيل الدخول
                     </button>
                 </form>
@@ -1563,7 +1529,7 @@
 
             <div class="auth-card">
                 <div class="auth-logo">
-                    <div class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <div class="logo-icon"><img src="file_00000000719082108b7195e8399729d6.png" alt="أبو راضي" style="width:100%; height:100%; object-fit:contain;"></div>
                     <span class="brand-text" style="color:var(--primary-blue);">أبو راضي</span>
                 </div>
 
@@ -1578,46 +1544,52 @@
                 <form onsubmit="handleRegister(event)">
                     <div class="form-grid-2">
                         <div class="form-group">
+                            <label for="regFirstName" class="sr-only">الاسم الأول</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regFirstName" placeholder="الاسم الأول" required>
+                                <input type="text" class="form-control" id="regFirstName" placeholder="الاسم الأول" autocomplete="given-name" required>
                             </div>
                             <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                         </div>
 
                         <div class="form-group">
+                            <label for="regSecondName" class="sr-only">الاسم الثاني</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regSecondName" placeholder="الاسم الثاني" required>
+                                <input type="text" class="form-control" id="regSecondName" placeholder="الاسم الثاني" autocomplete="off" required>
                             </div>
                             <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                         </div>
 
                         <div class="form-group">
+                            <label for="regThirdName" class="sr-only">الاسم الثالث</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regThirdName" placeholder="الاسم الثالث" required>
+                                <input type="text" class="form-control" id="regThirdName" placeholder="الاسم الثالث" autocomplete="off" required>
                             </div>
                             <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                         </div>
 
                         <div class="form-group">
+                            <label for="regLastName" class="sr-only">الاسم الأخير</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regLastName" placeholder="الاسم الأخير" required>
+                                <input type="text" class="form-control" id="regLastName" placeholder="الاسم الأخير" autocomplete="family-name" required>
                             </div>
                             <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                         </div>
                     </div>
 
                     <div class="form-group">
+                        <label for="regPhone" class="sr-only">رقم الهاتف</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="tel" class="form-control" id="regPhone" placeholder="رقم الهاتف" required>
+                            <input type="tel" class="form-control" id="regPhone" placeholder="رقم الهاتف" autocomplete="tel" required>
                         </div>
                     </div>
 
                     <div class="form-group">
+                        <label for="regGrade" class="sr-only">الصف الدراسي</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-graduation-cap field-icon"></i>
                             <select class="form-control" id="regGrade">
@@ -1629,22 +1601,33 @@
                     </div>
 
                     <div class="form-group">
+                        <label for="regNationalId" class="sr-only">رقم الطالب القومي</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-id-card field-icon"></i>
-                            <input type="text" class="form-control" id="regNationalId" placeholder="رقم الطالب القومي (14 رقم)" maxlength="14" required>
+                            <input type="text" class="form-control" id="regNationalId" placeholder="رقم الطالب القومي (14 رقم)" maxlength="14" inputmode="numeric" required>
                         </div>
                         <span class="helper-hint">رقم بطاقة الطالب نفسه، مش ولي الأمر</span>
                     </div>
 
                     <div class="form-group">
+                        <label for="regPassword" class="sr-only">كلمة المرور</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="regPassword" placeholder="كلمة المرور (8 أحرف على الأقل)" required>
+                            <input type="password" class="form-control" id="regPassword" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password" required>
                             <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('regPassword', this)"></i>
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-solid-blue" style="width:100%; padding:14px; font-size:16px; margin-top:10px;">
+                    <div class="form-group">
+                        <label for="regPasswordConfirm" class="sr-only">تأكيد كلمة المرور</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-lock field-icon"></i>
+                            <input type="password" class="form-control" id="regPasswordConfirm" placeholder="تأكيد كلمة المرور" autocomplete="new-password" required>
+                            <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('regPasswordConfirm', this)"></i>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-solid-blue" id="registerSubmitBtn" style="width:100%; padding:14px; font-size:16px; margin-top:10px;">
                         إنشاء الحساب والمتابعة
                     </button>
                 </form>
@@ -1686,7 +1669,7 @@
             <div class="terms-box">
                 <input type="checkbox" id="agreeTermsCheck" checked>
                 <label for="agreeTermsCheck">
-                    أوافق على <a href="#" style="color:var(--primary-blue); font-weight:800;">الشروط والأحكام</a> واتفاقية شراء الكورس في منصة <strong>أبو راضي</strong>.
+                    أوافق على <a href="javascript:void(0)" onclick="openTermsModal()" style="color:var(--primary-blue); font-weight:800;">الشروط والأحكام</a> واتفاقية شراء الكورس في منصة <strong>أبو راضي</strong>.
                 </label>
             </div>
 
@@ -1707,8 +1690,8 @@
                     <span><i class="fa-solid fa-house" style="margin-left:10px;"></i> الصفحة الرئيسية والكورسات</span>
                     <i class="fa-solid fa-arrow-left"></i>
                 </div>
-                <div class="quick-nav-item" onclick="showToast('قسم الاختبارات الإلكترونية والواجبات')">
-                    <span><i class="fa-solid fa-file-pen" style="margin-left:10px;"></i> الاختبارات</span>
+                <div class="quick-nav-item" onclick="showToast('قسم الاختبارات الإلكترونية متاح قريباً')">
+                    <span><i class="fa-solid fa-file-pen" style="margin-left:10px;"></i> الاختبارات <span class="badge-soon">قريباً</span></span>
                     <i class="fa-solid fa-chevron-down"></i>
                 </div>
                 <div class="quick-nav-item" onclick="openChargeModal()">
@@ -1728,9 +1711,8 @@
                         <i class="fa-solid fa-user-graduate"></i>
                     </div>
                     <div>
-                        <h2 id="studentDisplayName" style="font-size:24px; font-weight:900;">مروان حربي صالح علي</h2>
+                        <h2 id="studentDisplayName" style="font-size:24px; font-weight:900;">طالب منصة أبو راضي</h2>
                         <p style="font-size:13px; opacity:0.9;">عضو في منصة أبو راضي التعليمية</p>
-                        <p style="font-size:13px; opacity:0.9; margin-top:2px;">رقم الحساب: <strong>01115288273</strong></p>
                     </div>
                 </div>
 
@@ -1786,19 +1768,19 @@
                 <div class="donut-card">
                     <div>
                         <small style="color:var(--text-muted);">تقدمك في المحاضرات</small>
-                        <h4 style="font-size:18px; margin:6px 0;">عدد الفيديوهات اللي شوفتها</h4>
-                        <strong style="color:var(--primary-blue); font-size:16px;">104 / 110 فيديو</strong>
+                        <h4 style="font-size:18px; margin:6px 0;">نسبة مشاهدتك للمحاضرات</h4>
+                        <strong style="color:var(--primary-blue); font-size:16px;" id="watchPctText">0% من المحاضرات</strong>
                     </div>
-                    <div class="donut-circle" style="--pct: 95;" data-label="95%"></div>
+                    <div class="donut-circle" style="--pct: 0;" data-label="0%" id="watchPctDonut"></div>
                 </div>
 
                 <div class="donut-card">
                     <div>
                         <small style="color:var(--text-muted);">تقييمك في الامتحانات</small>
-                        <h4 style="font-size:18px; margin:6px 0;">عدد الاختبارات اللي خلصتها</h4>
-                        <strong style="color:var(--primary-blue); font-size:16px;">28 / 38 اختبار</strong>
+                        <h4 style="font-size:18px; margin:6px 0;">متوسط درجاتك في الاختبارات</h4>
+                        <strong style="color:var(--primary-blue); font-size:16px;" id="examAvgText">0% متوسط درجاتك</strong>
                     </div>
-                    <div class="donut-circle" style="--pct: 74;" data-label="74%"></div>
+                    <div class="donut-circle" style="--pct: 0;" data-label="0%" id="examAvgDonut"></div>
                 </div>
             </div>
         </div>
@@ -1811,7 +1793,7 @@
             <span>اضغط هنا عشان تكتب ملاحظاتك</span>
         </button>
 
-        <button class="fab-support" onclick="showToast('فريق دعم منصة أبو راضي متاح للرد على استفساراتك على واتساب!')">
+        <button class="fab-support" onclick="contactSupport()">
             <i class="fa-solid fa-headset"></i>
             <span>تواصل مع الدعم</span>
         </button>
@@ -1846,6 +1828,7 @@
                 <i class="fa-solid fa-note-sticky" style="color:var(--primary-blue);"></i> مفكرة ملاحظاتي الدراسية
             </h3>
             <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">اكتب ملاحظاتك أو مواعيد مراجعتك وهتتحفظ تلقائياً في متصفحك.</p>
+            <label for="studentNotesArea" class="sr-only">ملاحظاتك الدراسية</label>
             <textarea id="studentNotesArea" rows="6" class="form-control" style="padding:14px; resize:none;" placeholder="اكتب ملاحظاتك هنا..."></textarea>
             <button class="btn-solid-blue" style="width:100%; margin-top:14px;" onclick="saveStudentNotes()">حفظ الملاحظات</button>
         </div>
@@ -1860,9 +1843,25 @@
             </h3>
             <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">اختر طريقة الشحن أو أدخل كود السنتر لشحن رصيدك فوراً:</p>
             <div class="form-group">
-                <input type="number" id="chargeAmountInput" class="form-control" style="padding-right:16px;" placeholder="أدخل المبلغ بالجنيه (مثال: 200)" value="200">
+                <label for="chargeAmountInput" class="sr-only">المبلغ بالجنيه</label>
+                <input type="number" id="chargeAmountInput" class="form-control" style="padding-right:16px;" placeholder="أدخل المبلغ بالجنيه (مثال: 200)" value="200" min="1" inputmode="numeric">
             </div>
             <button class="btn-solid-blue" style="width:100%;" onclick="addWalletBalance()">شحن الرصيد الآن (فوري / كود)</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TERMS & CONDITIONS ================= -->
+    <div class="modal-backdrop" id="termsModal">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeModal('termsModal')"><i class="fa-solid fa-xmark"></i></button>
+            <h3 style="font-size:20px; font-weight:900; margin-bottom:12px;">
+                <i class="fa-solid fa-file-contract" style="color:var(--primary-blue);"></i> الشروط والأحكام
+            </h3>
+            <p style="font-size:14px; color:var(--text-muted); line-height:1.9;">
+                باشتراكك في أي كورس على منصة <strong>أبو راضي</strong>، فإنك توافق على أن الاشتراك شخصي وغير قابل للاسترجاع بعد تفعيله،
+                وأن محتوى المحاضرات مخصص للمشاهدة الشخصية فقط ولا يجوز إعادة نشره أو مشاركته. النسخة الكاملة والمفصّلة من الشروط
+                والأحكام قيد الإعداد وسيتم نشرها هنا قريباً. لأي استفسار قبل الاشتراك، تواصل مع فريق الدعم.
+            </p>
         </div>
     </div>
 
@@ -1874,7 +1873,7 @@
         <div class="footer-grid">
             <div>
                 <div class="brand-logo" style="justify-content:center; margin-bottom:14px;">
-                    <div class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <div class="logo-icon"><img src="file_00000000719082108b7195e8399729d6.png" alt="أبو راضي" style="width:100%; height:100%; object-fit:contain;"></div>
                     <span class="brand-text" style="color:var(--primary-blue);">أبو راضي</span>
                 </div>
                 <p style="color:var(--text-muted); font-size:14px; line-height:1.7;">
@@ -1886,20 +1885,21 @@
             <div>
                 <h4 style="font-size:18px; font-weight:800;">الصفحات</h4>
                 <ul class="footer-links">
-                    <li><a href="#" onclick="navigateTo('home')">الرئيسية</a></li>
-                    <li><a href="#" onclick="scrollToCourses()">الكورسات</a></li>
-                    <li><a href="#" onclick="navigateTo('login')">تسجيل الدخول</a></li>
-                    <li><a href="#" onclick="showToast('مركز المساعدة متاح 24 ساعة')">المساعدة</a></li>
+                    <li><a href="javascript:void(0)" onclick="navigateTo('home')">الرئيسية</a></li>
+                    <li><a href="javascript:void(0)" onclick="scrollToCourses()">الكورسات</a></li>
+                    <li><a href="javascript:void(0)" onclick="navigateTo('login')">تسجيل الدخول</a></li>
+                    <li><a href="https://www.youtube.com" target="_blank" rel="noopener">المساعدة">المساعدة</a></li>
                 </ul>
             </div>
 
             <div>
                 <h4 style="font-size:18px; font-weight:800;">السوشيال ميديا</h4>
                 <ul class="footer-links">
-                    <li><a href="#"><i class="fa-brands fa-facebook" style="color:#1877f2;"></i> فيسبوك</a></li>
-                    <li><a href="#"><i class="fa-brands fa-instagram" style="color:#e1306c;"></i> انستجرام</a></li>
-                    <li><a href="#"><i class="fa-brands fa-tiktok"></i> تيك توك</a></li>
-                    <li><a href="#"><i class="fa-brands fa-youtube" style="color:#ff0000;"></i> يوتيوب</a></li>
+                    <!-- TODO (platform owner): replace javascript:void(0) with the real page URLs once available -->
+                    <li><a href="javascript:void(0)" onclick="showToast('صفحتنا على فيسبوك قريباً، تابعنا هنا أولاً بأول')" aria-disabled="true"><i class="fa-brands fa-facebook" style="color:#1877f2;"></i> فيسبوك</a></li>
+                    <li><a href="javascript:void(0)" onclick="showToast('صفحتنا على انستجرام قريباً، تابعنا هنا أولاً بأول')" aria-disabled="true"><i class="fa-brands fa-instagram" style="color:#e1306c;"></i> انستجرام</a></li>
+                    <li><a href="javascript:void(0)" onclick="showToast('صفحتنا على تيك توك قريباً، تابعنا هنا أولاً بأول')" aria-disabled="true"><i class="fa-brands fa-tiktok"></i> تيك توك</a></li>
+                    <li><a href="javascript:void(0)" onclick="showToast('قناتنا على يوتيوب قريباً، تابعنا هنا أولاً بأول')" aria-disabled="true"><i class="fa-brands fa-youtube" style="color:#ff0000;"></i> يوتيوب</a></li>
                 </ul>
             </div>
         </div>
@@ -1939,12 +1939,8 @@
           });
         }
 
-        // Authenticate anonymously to comply with secure database rules
-        signInAnonymously(auth).then(() => {
-            console.log("Firebase Connected & Authenticated Securely");
-        }).catch((err) => {
-            console.error("Firebase Auth Failed:", err);
-        });
+        // Note: Anonymous auth removed - database rules now require admin authentication
+        // Students must use proper login flow (handleLogin/handleRegister)
 
         let coursesData = [];
         let currentUser = null;
@@ -1969,6 +1965,15 @@
             renderCourses(coursesData);
         });
 
+        // Escapes text before it is inserted via innerHTML, to prevent stored XSS
+        // if a course field (admin-authored, but this page is public and
+        // unauthenticated) ever contains HTML/script markup.
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text === null || text === undefined ? '' : String(text);
+            return div.innerHTML;
+        }
+
         // Render Courses
         function renderCourses(list) {
             const grid = document.getElementById('coursesGrid');
@@ -1985,13 +1990,17 @@
                 const isEnrolled = enrolledCourses.includes(course.id);
                 const card = document.createElement('div');
                 card.className = 'course-card';
+                // course.id is never interpolated into an inline onclick string:
+                // HTML-escaping alone would not stop it breaking out of that JS
+                // string (entities are decoded before the attribute's JS runs),
+                // so it is bound safely via data attributes + addEventListener below.
                 card.innerHTML = `
-                    <div class="course-banner ${course.bannerClass || 'banner-green'}">
+                    <div class="course-banner ${escapeHtml(course.bannerClass) || 'banner-green'}">
                         ${course.mandatory ? '<span class="badge-mandatory">كورس إلزامي</span>' : ''}
-                        <span class="badge-grade">${course.gradeLabel}</span>
+                        <span class="badge-grade">${escapeHtml(course.gradeLabel)}</span>
                         <div class="banner-content">
-                            <h3>${course.bannerHeading}</h3>
-                            <span class="banner-tag">${course.bannerSub}</span>
+                            <h3>${escapeHtml(course.bannerHeading)}</h3>
+                            <span class="banner-tag">${escapeHtml(course.bannerSub)}</span>
                         </div>
                         <div class="instructor-avatar-graphic">
                             <i class="fa-solid fa-chalkboard-user"></i>
@@ -2000,29 +2009,32 @@
                     </div>
                     <div class="course-body">
                         <div class="course-title-row">
-                            <h4 class="course-title">${course.title}</h4>
-                            <span class="grade-pill">${course.gradeLabel}</span>
+                            <h4 class="course-title">${escapeHtml(course.title)}</h4>
+                            <span class="grade-pill">${escapeHtml(course.gradeLabel)}</span>
                         </div>
                         <div class="course-meta">
-                            <span class="price-tag">${course.price} جنيه</span>
+                            <span class="price-tag">${escapeHtml(course.price)} جنيه</span>
                             <div class="dates-info">
-                                <div><i class="fa-regular fa-calendar"></i> ${course.startDate}</div>
-                                <div><i class="fa-regular fa-clock"></i> ${course.endDate}</div>
+                                <div><i class="fa-regular fa-calendar"></i> ${escapeHtml(course.startDate)}</div>
+                                <div><i class="fa-regular fa-clock"></i> ${escapeHtml(course.endDate)}</div>
                             </div>
                         </div>
                         <p class="course-desc">
-                            ${(course.desc || '').substring(0, 85)}... <a onclick="openCourseDetails('${course.id}')" style="cursor:pointer; color:var(--primary-blue);">عرض باقي التفاصيل</a>
+                            ${escapeHtml((course.desc || '').substring(0, 85))}... <a class="course-details-link" style="cursor:pointer; color:var(--primary-blue);">عرض باقي التفاصيل</a>
                         </p>
                         <div class="course-actions">
-                            <button class="btn-outline-blue" onclick="enterCourse('${course.id}')">
+                            <button class="btn-outline-blue course-enter-btn">
                                 ${isEnrolled ? '<i class="fa-solid fa-play"></i> الدخول للكورس (مُشترك)' : 'الدخول للكورس'}
                             </button>
-                            <button class="btn-solid-blue" onclick="startSubscription('${course.id}')">
+                            <button class="btn-solid-blue course-subscribe-btn">
                                 الإشتراك في الكورس !
                             </button>
                         </div>
                     </div>
                 `;
+                card.querySelector('.course-details-link').addEventListener('click', () => openCourseDetails(course.id));
+                card.querySelector('.course-enter-btn').addEventListener('click', () => enterCourse(course.id));
+                card.querySelector('.course-subscribe-btn').addEventListener('click', () => startSubscription(course.id));
                 grid.appendChild(card);
             });
         }
@@ -2121,6 +2133,9 @@ async function handleLogin(e) {
         return;
     }
 
+    const submitBtn = document.getElementById('loginSubmitBtn');
+    setButtonLoading(submitBtn, 'جاري تسجيل الدخول...');
+
     try {
         const credential = await signInWithEmailAndPassword(auth, phoneToPseudoEmail(phoneInput), passwordInput);
         const studentUid = credential.user.uid;
@@ -2132,6 +2147,7 @@ async function handleLogin(e) {
         ]);
 
         if (!profileSnap.exists()) {
+            await signOut(auth);
             showToast('تعذر العثور على بيانات الحساب، تواصل مع الدعم الفني');
             return;
         }
@@ -2151,11 +2167,15 @@ async function handleLogin(e) {
             enrolledSnap.exists()
                 ? Object.entries(enrolledSnap.val()).map(([key, v]) =>
                     typeof v === 'string' ? v : (v.courseId ?? key))
-                : []
+                : [],
+            profile.watchPct,
+            profile.examAvg
         );
     } catch (error) {
         console.error('Login failed:', error.code);
         showToast('رقم الهاتف أو كلمة المرور غير صحيحة');
+    } finally {
+        resetButtonLoading(submitBtn);
     }
 }
 window.handleLogin = handleLogin;
@@ -2171,6 +2191,8 @@ async function handleRegister(e) {
     const grade = document.getElementById('regGrade').value;
     const phoneInput = document.getElementById('regPhone').value.trim();
     const passwordInput = document.getElementById('regPassword').value;
+    const passwordConfirmInput = document.getElementById('regPasswordConfirm').value;
+    const nationalId = document.getElementById('regNationalId').value.trim();
 
     const digitsOnlyPhone = phoneInput.replace(/[^0-9]/g, '');
     if (!/^[0-9]{10,15}$/.test(digitsOnlyPhone)) {
@@ -2181,10 +2203,21 @@ async function handleRegister(e) {
         showToast('يجب أن تكون كلمة المرور 8 أحرف على الأقل');
         return;
     }
+    if (passwordInput !== passwordConfirmInput) {
+        showToast('كلمة المرور وتأكيدها غير متطابقين');
+        return;
+    }
     if (fullName.replace(/\s+/g, '').length < 5) {
         showToast('يرجى إدخال الاسم الكامل بشكل صحيح');
         return;
     }
+    if (!/^[0-9]{14}$/.test(nationalId)) {
+        showToast('الرقم القومي يجب أن يتكون من 14 رقم');
+        return;
+    }
+
+    const submitBtn = document.getElementById('registerSubmitBtn');
+    setButtonLoading(submitBtn, 'جاري إنشاء الحساب...');
 
     try {
         const credential = await createUserWithEmailAndPassword(auth, phoneToPseudoEmail(digitsOnlyPhone), passwordInput);
@@ -2194,23 +2227,29 @@ async function handleRegister(e) {
             name: fullName,
             phone: digitsOnlyPhone,
             grade,
-            nationalId: document.getElementById('regNationalId').value.trim(),
+            nationalId,
             active: false
         });
 
-        showToast('تم إنشاء حسابك بنجاح! بانتظار اعتماد المشرف لرصيدك');
-        loginSuccess(studentUid, fullName, grade, digitsOnlyPhone, 0, []);
+        // The account starts inactive pending admin approval, so it is signed
+        // out immediately rather than treated as logged in (matches the same
+        // active:false gate enforced in handleLogin).
+        await signOut(auth);
+        showToast('تم إنشاء حسابك بنجاح! سجل دخولك بعد اعتماد المشرف لحسابك');
+        navigateTo('login');
     } catch (error) {
         console.error('Register failed:', error.code);
         const message = error.code === 'auth/email-already-in-use'
             ? 'رقم الهاتف هذا مسجل بالفعل، يرجى تسجيل الدخول'
             : 'تعذر إنشاء الحساب، يرجى المحاولة مرة أخرى';
         showToast(message);
+    } finally {
+        resetButtonLoading(submitBtn);
     }
 }
 window.handleRegister = handleRegister;
 
-        function loginSuccess(studentUid, name, grade, phone, balance, enrolled) {
+        function loginSuccess(studentUid, name, grade, phone, balance, enrolled, watchPct, examAvg) {
     currentUser = { uid: studentUid, name, grade, phone };
     walletBalance = balance;
     enrolledCourses = enrolled;
@@ -2221,8 +2260,33 @@ window.handleRegister = handleRegister;
     document.getElementById('studentDisplayName').textContent = name;
     document.getElementById('studentDisplayGrade').textContent = grade;
     updateBalanceUI();
+    updateAcademicStatsUI(watchPct, examAvg);
     navigateTo('dashboard');
 }
+
+        // Renders the student's real watch-percentage / exam-average (from their
+        // profile) on the dashboard donuts. Falls back to 0% rather than fake
+        // numbers when the admin hasn't recorded any data for the student yet.
+        function updateAcademicStatsUI(watchPct, examAvg) {
+            const safeWatchPct = (typeof watchPct === 'number' && watchPct >= 0) ? Math.min(100, Math.round(watchPct)) : 0;
+            const safeExamAvg = (typeof examAvg === 'number' && examAvg >= 0) ? Math.min(100, Math.round(examAvg)) : 0;
+
+            const watchCircle = document.getElementById('watchPctDonut');
+            if (watchCircle) {
+                watchCircle.style.setProperty('--pct', safeWatchPct);
+                watchCircle.setAttribute('data-label', `${safeWatchPct}%`);
+            }
+            const watchText = document.getElementById('watchPctText');
+            if (watchText) watchText.textContent = `${safeWatchPct}% من المحاضرات`;
+
+            const examCircle = document.getElementById('examAvgDonut');
+            if (examCircle) {
+                examCircle.style.setProperty('--pct', safeExamAvg);
+                examCircle.setAttribute('data-label', `${safeExamAvg}%`);
+            }
+            const examText = document.getElementById('examAvgText');
+            if (examText) examText.textContent = `${safeExamAvg}% متوسط درجاتك`;
+        }
 
         function logoutUser() {
             signOut(auth).catch(console.error);
@@ -2261,7 +2325,15 @@ window.handleRegister = handleRegister;
             if (enrolledCourses.includes(id)) {
                 showToast('جاري فتح مشغل المحاضرات والملفات... بالتوفيق!');
             } else {
-                showToast('أنت غير مشترك في هذا الكورس بعد، اضغط على الإشتراك في الكورس');
+                showToast('أنت غير مشترك في هذا الكورس بعد. أرسل طلب اشتراك للإدارة للموافقة عليه');
+                // Auto-open invoice modal to request enrollment
+                selectedCourse = coursesData.find(c => c && c.id === id);
+                if (selectedCourse) {
+                    document.getElementById('invoiceCourseName').textContent = selectedCourse.title;
+                    document.getElementById('invoiceBasePrice').textContent = selectedCourse.price + '.00 جنيهًا';
+                    document.getElementById('invoiceFinalPrice').textContent = selectedCourse.price + ' جنيهًا';
+                    navigateTo('invoice');
+                }
             }
         }
         window.enterCourse = enterCourse;
@@ -2317,16 +2389,18 @@ window.confirmSubscription = confirmSubscription;
         async function addWalletBalance() {
             const amt = parseInt(document.getElementById('chargeAmountInput').value) || 0;
             if (amt <= 0 || !currentUser) return;
-            walletBalance += amt;
+            // Send purchase request to admin for approval instead of direct write
             try {
-                await set(ref(db, `students/${currentUser.uid}/wallet`), walletBalance);
-                updateBalanceUI();
-                closeModal('chargeModal');
-                showToast(`تم شحن ${amt} جنيه في محفظتك بنجاح!`);
+                await push(ref(db, `students/${currentUser.uid}/purchaseRequests`), {
+                    courseId: null,
+                    price: amt,
+                    requestedAt: Date.now(),
+                    type: 'wallet_charge'
+                });
+                showToast(`تم إرسال طلب شحن ${amt} جنيه، بانتظار اعتماد الإدارة`);
             } catch (err) {
-                walletBalance -= amt;
-                console.error(err);
-                showToast('تعذر شحن الرصيد، حاول لاحقاً');
+                console.error('Wallet charge request failed:', err);
+                showToast('تعذر إرسال طلب الشحن، حاول لاحقاً');
             }
         }
         window.addWalletBalance = addWalletBalance;
@@ -2371,6 +2445,28 @@ window.confirmSubscription = confirmSubscription;
         }
         window.closeModal = closeModal;
 
+        function openTermsModal() {
+            document.getElementById('termsModal').classList.add('active');
+        }
+        window.openTermsModal = openTermsModal;
+
+        // Single source of truth for "how to reach support" so every button on the
+        // site gives the same, honest answer instead of some claiming a WhatsApp
+        // chat or an SMS code that don't actually exist yet.
+        // Platform owner: once a real WhatsApp number is available, set it here
+        // (digits only, with country code, e.g. "201012345678") to switch every
+        // "contact support" action straight to a wa.me chat automatically.
+        const SUPPORT_WHATSAPP_NUMBER = '';
+
+        function contactSupport() {
+            if (SUPPORT_WHATSAPP_NUMBER) {
+                window.open(`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`, '_blank', 'noopener,noreferrer');
+                return;
+            }
+            showToast('للتواصل مع فريق الدعم، استخدم وسائل التواصل الموضحة أسفل الصفحة');
+        }
+        window.contactSupport = contactSupport;
+
         function showToast(msg) {
             const toast = document.getElementById('toastBox');
             if (!toast) return;
@@ -2382,4 +2478,50 @@ window.confirmSubscription = confirmSubscription;
             }, 3200);
         }
         window.showToast = showToast;
+
+        // Disables a submit button and swaps its label to a progress message
+        // while an async action (login/register) is in flight, so a slow
+        // network reads as "working" instead of looking broken, and a second
+        // click can't fire a duplicate request. Call resetButtonLoading in a
+        // finally block to always restore it, even on error.
+        function setButtonLoading(button, loadingText) {
+            if (!button || button.disabled) return;
+            button.dataset.originalText = button.textContent;
+            button.disabled = true;
+            button.style.opacity = '0.75';
+            button.style.cursor = 'not-allowed';
+            button.textContent = loadingText;
+        }
+        window.setButtonLoading = setButtonLoading;
+
+        function resetButtonLoading(button) {
+            if (!button) return;
+            button.disabled = false;
+            button.style.opacity = '';
+            button.style.cursor = '';
+            if (button.dataset.originalText) {
+                button.textContent = button.dataset.originalText;
+                delete button.dataset.originalText;
+            }
+        }
+        window.resetButtonLoading = resetButtonLoading;
+
+        // روابط صور المنصة الرسمية (يمكنك تعديل اسم الملف أو الرابط هنا وسيتم تطبيقه تلقائياً في كل الموقع)
+        const PLATFORM_ASSETS = {
+            logo: "file_00000000719082108b7195e8399729d6.png",        // شعار المتفوق أبو راضي
+            heroIllustration: "file_0000000092508210929540a8b0132aa0.png" // صورة الموبايل والقلم واللمبة
+        };
+
+        (function applyPlatformAssets() {
+            document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
+                link.href = PLATFORM_ASSETS.logo;
+            });
+            document.querySelectorAll('.logo-icon img').forEach(img => {
+                img.src = PLATFORM_ASSETS.logo;
+            });
+            const heroImg = document.querySelector('.hero-illustration img');
+            if (heroImg) {
+                heroImg.src = PLATFORM_ASSETS.heroIllustration;
+            }
+        })();
     </script>

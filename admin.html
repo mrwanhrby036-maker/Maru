@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة تحكم الإدارة | منصة أبو راضي التعليمية</title>
+    <link rel="icon" type="image/png" href="file_00000000719082108b7195e8399729d6.png">
+    <link rel="icon" type="image/png" href="file_00000000719082108b7195e8399729d6.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
     <!-- Google Fonts: Cairo -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -98,14 +102,13 @@
         .logo-icon {
             width: 48px;
             height: 48px;
-            background: var(--primary-blue);
+            background: transparent;
             border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
             color: #fff;
             font-size: 22px;
-            box-shadow: 0 6px 16px rgba(0, 136, 255, 0.35);
             position: relative;
         }
 
@@ -919,9 +922,7 @@
     <section class="admin-login-wrapper" id="adminLoginScreen">
         <div class="admin-login-card">
             <div class="brand-badge">
-                <div class="logo-icon">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                </div>
+                <div class="logo-icon"><img src="file_00000000719082108b7195e8399729d6.png" alt="أبو راضي" style="width:100%; height:100%; object-fit:contain;"></div>
                 <span style="font-size:26px; font-weight:900;">أبو راضي</span>
             </div>
             <div>
@@ -969,9 +970,7 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="adminSidebar">
             <div class="sidebar-brand">
-                <div class="logo-icon">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                </div>
+                <div class="logo-icon"><img src="file_00000000719082108b7195e8399729d6.png" alt="أبو راضي" style="width:100%; height:100%; object-fit:contain;"></div>
                 <div>
                     <h3 style="font-size:20px; font-weight:900; line-height:1.1;">أبو راضي</h3>
                     <small style="color:var(--accent-mint); font-weight:700;">لوحة تحكم الإدارة</small>
@@ -1049,7 +1048,7 @@
                     <div class="kpi-card">
                         <div class="kpi-info">
                             <span>إجمالي الطلاب المسجلين</span>
-                            <h3 id="kpiStudents">1,248</h3>
+                            <h3 id="kpiStudents">—</h3>
                         </div>
                         <div class="kpi-icon" style="background:rgba(0,136,255,0.15); color:var(--primary-blue);">
                             <i class="fa-solid fa-user-graduate"></i>
@@ -1059,7 +1058,7 @@
                     <div class="kpi-card">
                         <div class="kpi-info">
                             <span>المحاضرات المرفوعة</span>
-                            <h3 id="kpiVideos">86</h3>
+                            <h3 id="kpiVideos">—</h3>
                         </div>
                         <div class="kpi-icon" style="background:rgba(92,230,156,0.15); color:var(--accent-mint);">
                             <i class="fa-solid fa-film"></i>
@@ -1069,7 +1068,7 @@
                     <div class="kpi-card">
                         <div class="kpi-info">
                             <span>طلبات تفعيل معلقة</span>
-                            <h3 id="kpiPending">2</h3>
+                            <h3 id="kpiPending">—</h3>
                         </div>
                         <div class="kpi-icon" style="background:rgba(245,158,11,0.15); color:var(--accent-amber);">
                             <i class="fa-solid fa-clock"></i>
@@ -1079,7 +1078,7 @@
                     <div class="kpi-card">
                         <div class="kpi-info">
                             <span>مفاتيح الأدمن (UIDs)</span>
-                            <h3 id="kpiAdmins">3</h3>
+                            <h3 id="kpiAdmins">—</h3>
                         </div>
                         <div class="kpi-icon" style="background:rgba(168,85,247,0.15); color:#c084fc;">
                             <i class="fa-solid fa-key"></i>
@@ -1358,10 +1357,21 @@
 
     <!-- ================= JAVASCRIPT LOGIC ================= -->
     <script>
+        function escapeHtml(text) {
+            if (typeof text !== 'string') return String(text);
+            return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         let studentsCache = {};
         let videosCache = [];
         let adminsCache = {};
         let currentStudentUid = null;
+        let currentLoggedUid = null;
 
         function switchAdminTab(tabName, el) {
             document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
@@ -1450,33 +1460,47 @@
             }
         }
 
-        function handleVideoUpload(e) {
+        async function handleVideoUpload(e) {
             e.preventDefault();
-            const title = document.getElementById('videoTitleInput').value;
+            const title = document.getElementById('videoTitleInput').value.trim();
             const grade = document.getElementById('videoGradeSelect').value;
             const course = document.getElementById('videoCourseSelect').value;
             const duration = document.getElementById('videoDurationInput').value || "45 دقيقة";
             const access = document.getElementById('videoAccessSelect').value;
 
-            const dbRef = firebase.database().ref('videos');
-            const newVideoRef = dbRef.push();
-            await newVideoRef.set({
-                title,
-                grade,
-                course,
-                duration,
-                access
-            });
+            // Mirrors the database rule's own requirements so the admin gets an
+            // immediate, specific message instead of a rejected write.
+            if (title.length <= 3) {
+                showToast('عنوان المحاضرة يجب أن يكون أكثر من 3 أحرف');
+                return;
+            }
+            if (!grade || !course || !access) {
+                showToast('يرجى استكمال كل بيانات المحاضرة قبل الرفع');
+                return;
+            }
 
-            showToast('تم رفع الفيديو ونشره للطلاب بنجاح! 🎬');
-            e.target.reset();
-            document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.originalText = submitBtn.textContent; submitBtn.textContent = 'جاري الرفع...'; }
+
+            try {
+                const dbRef = firebase.database().ref('videos');
+                const newVideoRef = dbRef.push();
+                await newVideoRef.set({ title, grade, course, duration, access });
+
+                showToast('تم رفع الفيديو ونشره للطلاب بنجاح! 🎬');
+                e.target.reset();
+                document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";
+            } catch (err) {
+                console.error('Video upload failed:', err);
+                showToast('تعذر رفع المحاضرة، تحقق من البيانات وحاول مرة أخرى');
+            } finally {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.originalText; }
+            }
         }
 
         async function deleteVideo(id) {
             if (!confirm('حذف هذه المحاضرة؟')) return;
             try {
-                await firebase.database().ref('videos').orderByChild('id').equalTo(id).once('value');
                 const dbRef = firebase.database().ref('videos');
                 const snapshot = await dbRef.orderByChild('id').equalTo(id).once('value');
                 snapshot.forEach(childSnap => {
@@ -1490,7 +1514,7 @@
             const container = document.getElementById('uploadedVideosList');
             container.innerHTML = '';
             document.getElementById('videosCountBadge').textContent = videosCache.length;
-            document.getElementById('kpiVideos').textContent = 83 + videosCache.length;
+            document.getElementById('kpiVideos').textContent = videosCache.length;
 
             videosCache.forEach(video => {
                 const div = document.createElement('div');
@@ -1499,11 +1523,11 @@
                     <div style="display:flex; align-items:center; gap:12px;">
                         <div class="video-thumb"><i class="fa-solid fa-play"></i></div>
                         <div>
-                            <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${video.title}</h4>
+                            <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${escapeHtml(video.title)}</h4>
                             <div style="font-size:12px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
-                                <span><i class="fa-solid fa-graduation-cap" style="color:var(--primary-blue);"></i> ${video.grade}</span>
-                                <span><i class="fa-solid fa-folder-open"></i> ${video.course}</span>
-                                <span><i class="fa-regular fa-clock"></i> ${video.duration}</span>
+                                <span><i class="fa-solid fa-graduation-cap" style="color:var(--primary-blue);"></i> ${escapeHtml(video.grade)}</span>
+                                <span><i class="fa-solid fa-folder-open"></i> ${escapeHtml(video.course)}</span>
+                                <span><i class="fa-regular fa-clock"></i> ${escapeHtml(video.duration)}</span>
                             </div>
                         </div>
                     </div>
@@ -1533,15 +1557,15 @@
         const enrolled = s.enrolledCourses ? Object.keys(s.enrolledCourses).length : 0;
         const isActive = p.active !== false;
         return `<tr>
-            <td><div style="font-weight:800;">${p.name || 'بدون اسم'}</div><small style="color:var(--text-muted);">${uid.substring(0,10)}...</small></td>
-            <td>${p.phone || '—'}</td>
-            <td>${p.grade || '—'}</td>
+            <td><div style="font-weight:800;">${escapeHtml(p.name || 'بدون اسم')}</div><small style="color:var(--text-muted);">${escapeHtml(uid.substring(0,10))}...</small></td>
+            <td>${escapeHtml(p.phone || '—')}</td>
+            <td>${escapeHtml(p.grade || '—')}</td>
             <td style="color:var(--accent-mint); font-weight:800;">${wallet} جنيه</td>
             <td>${enrolled}</td>
             <td>${isActive ? '<span class="status-badge status-active">نشط</span>' : '<span class="status-badge status-pending">قيد المراجعة</span>'}</td>
             <td><div class="action-btns">
-                <button class="btn-sm btn-view" onclick="openStudentDetails('${uid}')"><i class="fa-solid fa-eye"></i> التفاصيل</button>
-                <button class="btn-sm btn-delete" onclick="deleteStudent('${uid}')"><i class="fa-solid fa-trash"></i></button>
+                <button class="btn-sm btn-view" onclick="openStudentDetails('${escapeHtml(uid)}')"><i class="fa-solid fa-eye"></i> التفاصيل</button>
+                <button class="btn-sm btn-delete" onclick="deleteStudent('${escapeHtml(uid)}')"><i class="fa-solid fa-trash"></i></button>
             </div></td>
         </tr>`;
     }).join('');
@@ -1576,7 +1600,7 @@
     document.getElementById('modalStudentWallet').textContent = (s.wallet || 0) + ' جنيه';
     document.getElementById('modalStudentWatchPct').textContent = (p.watchPct || 0) + '%';
     document.getElementById('modalStudentExamAvg').textContent = (p.examAvg || 0) + '%';
-    const courses = s.enrolledCourses ? Object.keys(s.enrolledCourses).join(', ') : 'لا يوجد';
+    const courses = s.enrolledCourses ? Object.keys(s.enrolledCourses).map(c => escapeHtml(c)).join(', ') : 'لا يوجد';
     document.getElementById('modalStudentCoursesList').innerHTML = `<li>${courses}</li>`;
     const isActive = p.active !== false;
     document.getElementById('modalStudentStatusBadge').innerHTML =
@@ -1588,6 +1612,24 @@
         function closeStudentModal() {
     document.getElementById('studentDetailsModal').classList.remove('active');
     currentStudentUid = null;
+}
+
+        async function deleteStudent(uid) {
+    const student = studentsCache[uid];
+    const studentName = (student && student.profile && student.profile.name) || 'هذا الطالب';
+    const confirmed = confirm(
+        `حذف بيانات "${studentName}" نهائياً من المنصة (الرصيد، الكورسات، الملاحظات)؟\n` +
+        `ملاحظة: هذا لا يلغي قدرته على تسجيل الدخول بنفس الرقم وكلمة السر مستقبلاً، فقط يحذف بياناته من النظام.`
+    );
+    if (!confirmed) return;
+    try {
+        await firebase.database().ref(`students/${uid}`).remove();
+        if (currentStudentUid === uid) closeStudentModal();
+        showToast('تم حذف بيانات الطالب ✓');
+    } catch (err) {
+        console.error('Delete student failed:', err);
+        showToast('تعذر حذف بيانات الطالب، حاول مرة أخرى');
+    }
 }
 
         async function quickApproveStudent(id) {
@@ -1648,10 +1690,10 @@
             : entries.map(([uid, val]) => `
                 <div class="video-item-card">
                     <div style="font-family:monospace; direction:ltr; text-align:left;">
-                        <strong>${uid}</strong>
+                        <strong>${escapeHtml(uid)}</strong>
                         <small style="display:block; color:var(--text-muted);">value: ${val === true ? 'true ✓' : 'false ✗'}</small>
                     </div>
-                    <button class="btn-sm btn-delete" onclick="deleteAdminUid('${uid}')"><i class="fa-solid fa-trash"></i></button>
+                    <button class="btn-sm btn-delete" onclick="deleteAdminUid('${escapeHtml(uid)}')"><i class="fa-solid fa-trash"></i></button>
                 </div>
             `).join('');
     }
@@ -1719,6 +1761,29 @@
           firebase.auth().useEmulator('http://localhost:9099');
           firebase.database().useEmulator('localhost', 9000);
         }
+
+        // Restore an existing admin session on page load/refresh. Admin status is
+        // always re-verified against the database rather than trusted from any
+        // locally cached value, so this cannot be used to grant access on its own.
+        firebase.auth().onAuthStateChanged(async (user) => {
+            if (!user) return;
+            if (currentLoggedUid === user.uid) return; // already restored by handleAdminLogin
+            try {
+                const snapshot = await firebase.database().ref(`admins/${user.uid}`).once('value');
+                const isAdmin = snapshot.exists() && (snapshot.val() === true || snapshot.val() === 'true');
+                if (!isAdmin) {
+                    await firebase.auth().signOut();
+                    return;
+                }
+                currentLoggedUid = user.uid;
+                document.getElementById('loggedAdminUid').textContent = user.uid;
+                document.getElementById('adminLoginScreen').style.display = 'none';
+                document.getElementById('adminShell').classList.add('active');
+                renderAll();
+            } catch (err) {
+                console.error('Admin session restore failed:', err);
+            }
+        });
     </script>
 </body>
 </html>
