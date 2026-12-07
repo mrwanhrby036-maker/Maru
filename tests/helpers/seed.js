@@ -12,15 +12,15 @@ async function createUser(email, password) {
 }
 
 async function makeAdmin(uid, idToken) {
-  await axios.put(`${ADMIN_URL}/${uid}.json`, { admin: true }, {
+  // The admins node stores a plain boolean per uid: admins/{uid} === true.
+  await axios.put(`${ADMIN_URL}/${uid}.json`, true, {
     params: { auth: idToken },
     headers: { 'Content-Type': 'application/json' },
   });
 }
 
 async function seedAdmin(email = 'admin@aburadi.local', password = 'admin123') {
-  await createUser(email, password);
-  const resp = await axios.post(`${AUTH_EMULATOR_URL}?key=`, {
+  const resp = await axios.post(AUTH_EMULATOR_URL, {
     email,
     password,
     returnSecureToken: true,

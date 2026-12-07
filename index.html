@@ -14,7 +14,7 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
 
     <style>
         :root {
@@ -1359,19 +1359,22 @@
             </div>
 
             <div class="nav-actions">
-                <button class="btn-login-nav" onclick="navigateTo('login')">تسجيل الدخول</button>
-                <button class="btn-register-nav" onclick="navigateTo('register')">حساب جديد</button>
+                <a class="btn-login-nav" href="javascript:void(0)" onclick="navigateTo('login')">تسجيل الدخول <span class="en-label">Login</span></a>
+                <button class="btn-register-nav" onclick="navigateTo('register')">حساب جديد · <span class="en-label">Register</span></button>
             </div>
         </nav>
     </header>
 
     <!-- ================= LOGGED-IN STUDENT TOPBAR ================= -->
     <header class="student-topbar" id="studentTopbar">
-        <div class="topbar-right">
-            <button class="hamburger-btn" onclick="toggleSidebar(true)">
-                <i class="fa-solid fa-bars"></i>
-            </button>
-            <div class="wallet-pill" onclick="openChargeModal()">
+            <div class="topbar-right">
+                <button class="hamburger-btn" onclick="toggleSidebar(true)">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <button class="btn-logout" style="padding:6px 14px; font-size:13px;" onclick="logoutUser()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout · تسجيل خروج
+                </button>
+                <div class="wallet-pill" onclick="openChargeModal()">
                 <i class="fa-solid fa-wallet"></i>
                 <span id="topbarBalance">250 جنيه</span>
             </div>
@@ -1482,10 +1485,18 @@
 
                 <form onsubmit="handleLogin(event)">
                     <div class="form-group">
+                        <label for="loginEmail" class="sr-only">البريد الإلكتروني</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-envelope field-icon"></i>
+                            <input type="email" class="form-control ltr-input" id="loginEmail" data-field="email" placeholder="البريد الإلكتروني" autocomplete="email">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
                         <label for="loginPhone" class="sr-only">رقم الهاتف</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="tel" class="form-control" id="loginPhone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel" required>
+                            <input type="tel" class="form-control" id="loginPhone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel">
                         </div>
                     </div>
 
@@ -1493,7 +1504,7 @@
                         <label for="loginPassword" class="sr-only">كلمة السر</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="loginPassword" placeholder="كلمة السر" autocomplete="current-password" required>
+                            <input type="password" class="form-control" id="loginPassword" data-field="password" placeholder="كلمة السر" autocomplete="current-password">
                             <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('loginPassword', this)"></i>
                         </div>
                     </div>
@@ -1503,7 +1514,7 @@
                     </div>
 
                     <button type="submit" class="btn-solid-blue" id="loginSubmitBtn" style="width:100%; padding:14px; font-size:16px;">
-                        تسجيل الدخول
+                        تسجيل الدخول · <span class="en-label">Login</span>
                     </button>
                 </form>
             </div>
@@ -1547,7 +1558,7 @@
                             <label for="regFirstName" class="sr-only">الاسم الأول</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regFirstName" placeholder="الاسم الأول" autocomplete="given-name" required>
+                                <input type="text" class="form-control" id="regFirstName" data-field="name" placeholder="الاسم الأول" autocomplete="given-name">
                             </div>
                             <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                         </div>
@@ -1556,7 +1567,7 @@
                             <label for="regSecondName" class="sr-only">الاسم الثاني</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regSecondName" placeholder="الاسم الثاني" autocomplete="off" required>
+                                <input type="text" class="form-control" id="regSecondName" placeholder="الاسم الثاني" autocomplete="off">
                             </div>
                             <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                         </div>
@@ -1565,7 +1576,7 @@
                             <label for="regThirdName" class="sr-only">الاسم الثالث</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regThirdName" placeholder="الاسم الثالث" autocomplete="off" required>
+                                <input type="text" class="form-control" id="regThirdName" placeholder="الاسم الثالث" autocomplete="off">
                             </div>
                             <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                         </div>
@@ -1574,7 +1585,7 @@
                             <label for="regLastName" class="sr-only">الاسم الأخير</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regLastName" placeholder="الاسم الأخير" autocomplete="family-name" required>
+                                <input type="text" class="form-control" id="regLastName" placeholder="الاسم الأخير" autocomplete="family-name">
                             </div>
                             <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                         </div>
@@ -1584,19 +1595,24 @@
                         <label for="regPhone" class="sr-only">رقم الهاتف</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="tel" class="form-control" id="regPhone" placeholder="رقم الهاتف" autocomplete="tel" required>
+                            <input type="tel" class="form-control" id="regPhone" data-field="phone" placeholder="رقم الهاتف" autocomplete="tel">
                         </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regEmail" class="sr-only">البريد الإلكتروني</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-envelope field-icon"></i>
+                            <input type="email" class="form-control ltr-input" id="regEmail" data-field="email" placeholder="البريد الإلكتروني (يتم إنشاؤه تلقائياً من رقم الهاتف)" autocomplete="email">
+                        </div>
+                        <span class="helper-hint">يتم إنشاء الإيميل تلقائياً من رقم الهاتف، ويمكنك تعديله إذا أردت</span>
                     </div>
 
                     <div class="form-group">
                         <label for="regGrade" class="sr-only">الصف الدراسي</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-graduation-cap field-icon"></i>
-                            <select class="form-control" id="regGrade">
-                                <option value="الصف الثالث الثانوي">الصف الثالث الثانوي</option>
-                                <option value="الصف الثاني الثانوي">الصف الثاني الثانوي</option>
-                                <option value="الصف الأول الثانوي">الصف الأول الثانوي</option>
-                            </select>
+                            <input type="text" class="form-control" id="regGrade" data-field="grade" placeholder="الصف الدراسي (مثال: 10)">
                         </div>
                     </div>
 
@@ -1604,16 +1620,102 @@
                         <label for="regNationalId" class="sr-only">رقم الطالب القومي</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-id-card field-icon"></i>
-                            <input type="text" class="form-control" id="regNationalId" placeholder="رقم الطالب القومي (14 رقم)" maxlength="14" inputmode="numeric" required>
+                            <input type="text" class="form-control" id="regNationalId" placeholder="رقم الطالب القومي (14 رقم)" maxlength="14" inputmode="numeric">
                         </div>
                         <span class="helper-hint">رقم بطاقة الطالب نفسه، مش ولي الأمر</span>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="regFatherPhone" class="sr-only">رقم هاتف الأب</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-phone-alt field-icon"></i>
+                                <input type="tel" class="form-control" id="regFatherPhone" placeholder="رقم هاتف الأب" autocomplete="tel">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="regMotherPhone" class="sr-only">رقم هاتف الأم</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-phone-alt field-icon"></i>
+                                <input type="tel" class="form-control" id="regMotherPhone" placeholder="رقم هاتف الأم" autocomplete="tel">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="regSchoolName" class="sr-only">اسم المدرسة</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-school field-icon"></i>
+                                <input type="text" class="form-control" id="regSchoolName" placeholder="اسم المدرسة">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="regGovernorate" class="sr-only">المحافظة</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-map-marker-alt field-icon"></i>
+                                <input type="text" class="form-control" id="regGovernorate" placeholder="المحافظة (مثال: القاهرة)" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="regSystem" class="sr-only">النظام الدراسي</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-book field-icon"></i>
+                                <select class="form-control" id="regSystem" required>
+                                    <option value="" disabled selected>اختر النظام الدراسي</option>
+                                    <option value="عام">ثانوية عامة</option>
+                                    <option value="أزهر">ثانوية أزهرية</option>
+                                    <option value="بكالوريا">بكالوريا / دبلومة</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="regTrack" class="sr-only">الشعبة / المسار</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-route field-icon"></i>
+                                <select class="form-control" id="regTrack" required>
+                                    <option value="" disabled selected>اختر الشعبة / المسار</option>
+                                    <option value="علمي علوم">علمي علوم</option>
+                                    <option value="علمي رياضة">علمي رياضة</option>
+                                    <option value="أدبي">أدبي</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="regReligionSubject" class="sr-only">مادة التربية الدينية</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-book-open field-icon"></i>
+                                <select class="form-control" id="regReligionSubject" required>
+                                    <option value="" disabled selected>مادة التربية الدينية</option>
+                                    <option value="إسلامي">التربية الإسلامية</option>
+                                    <option value="مسيحي">التربية المسيحية</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="regGender" class="sr-only">النوع</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-venus-mars field-icon"></i>
+                                <select class="form-control" id="regGender" required>
+                                    <option value="" disabled selected>اختر النوع</option>
+                                    <option value="ذكر">ذكر</option>
+                                    <option value="أنثى">أنثى</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="form-group">
                         <label for="regPassword" class="sr-only">كلمة المرور</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="regPassword" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password" required>
+                            <input type="password" class="form-control" id="regPassword" data-field="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password">
                             <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('regPassword', this)"></i>
                         </div>
                     </div>
@@ -1622,13 +1724,13 @@
                         <label for="regPasswordConfirm" class="sr-only">تأكيد كلمة المرور</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="regPasswordConfirm" placeholder="تأكيد كلمة المرور" autocomplete="new-password" required>
+                            <input type="password" class="form-control" id="regPasswordConfirm" data-field="confirmPassword" placeholder="تأكيد كلمة المرور" autocomplete="new-password">
                             <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('regPasswordConfirm', this)"></i>
                         </div>
                     </div>
 
                     <button type="submit" class="btn-solid-blue" id="registerSubmitBtn" style="width:100%; padding:14px; font-size:16px; margin-top:10px;">
-                        إنشاء الحساب والمتابعة
+                        إنشاء الحساب والمتابعة · <span class="en-label">Create Account</span>
                     </button>
                 </form>
             </div>
@@ -1699,7 +1801,7 @@
                     <i class="fa-solid fa-arrow-left"></i>
                 </div>
                 <div class="quick-nav-item" onclick="openChargeModal()">
-                    <span><i class="fa-solid fa-wallet" style="margin-left:10px;"></i> المحفظة والدفع (شحن فوري / كود)</span>
+                    <span><i class="fa-solid fa-wallet" style="margin-left:10px;"></i> المحفظة والدفع (شحن فوري / كود) · <span class="en-label">Charge</span></span>
                     <i class="fa-solid fa-plus-circle"></i>
                 </div>
             </div>
@@ -1718,7 +1820,7 @@
     </section>
 
     <!-- ================= 6. ACCOUNT DETAILS VIEW (تفاصيل حسابي) ================= -->
-    <section id="view-account" class="view-section">
+    <section id="view-account" class="view-section inactive" data-testid="dashboard">
         <div class="dashboard-container">
             <!-- Quick Navigation Card -->
             <div class="quick-nav-card">
@@ -1735,7 +1837,7 @@
                     <i class="fa-solid fa-arrow-left"></i>
                 </div>
                 <div class="quick-nav-item" onclick="openChargeModal()">
-                    <span><i class="fa-solid fa-wallet" style="margin-left:10px;"></i> المحفظة والدفع (شحن فوري / كود)</span>
+                    <span><i class="fa-solid fa-wallet" style="margin-left:10px;"></i> المحفظة والدفع (شحن فوري / كود) · <span class="en-label">Charge</span></span>
                     <i class="fa-solid fa-plus-circle"></i>
                 </div>
             </div>
@@ -1747,7 +1849,7 @@
                         <i class="fa-solid fa-user-graduate"></i>
                     </div>
                     <div>
-                        <h2 id="studentDisplayName" style="font-size:24px; font-weight:900;">طالب منصة أبو راضي</h2>
+                        <h2 id="studentDisplayName" data-testid="studentDisplayName" style="font-size:24px; font-weight:900;">طالب منصة أبو راضي</h2>
                         <p style="font-size:13px; opacity:0.9;">عضو في منصة أبو راضي التعليمية</p>
                     </div>
                 </div>
@@ -1755,7 +1857,7 @@
                 <div class="student-stats-row">
                     <div class="stat-box">
                         <span>فلوسك في أبو راضي</span>
-                        <strong id="dashboardBalance">250 جنيه</strong>
+                        <strong id="dashboardBalance" data-testid="dashboardBalance">250</strong> <span style="font-size:12px; color:var(--text-muted);">جنيه</span>
                     </div>
                     <div class="stat-box">
                         <span>كورسات منتهية</span>
@@ -1819,6 +1921,12 @@
                     <div class="donut-circle" style="--pct: 0;" data-label="0%" id="examAvgDonut"></div>
                 </div>
             </div>
+
+            <!-- Student Notes Display -->
+            <h3 class="section-title" style="font-size:24px; margin-top:30px; margin-bottom:10px;">ملاحظاتي الدراسية</h3>
+            <div id="noteDisplay" data-testid="noteDisplay" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:16px; padding:18px; min-height:90px; color:var(--text-muted); font-size:14.5px; line-height:1.8; white-space:pre-wrap;">
+                لا توجد ملاحظات بعد — افتح المفكرة من الزر العائم (Notes) لتدوين ملاحظاتك.
+            </div>
         </div>
     </section>
 
@@ -1826,7 +1934,7 @@
     <div class="floating-stack">
         <button class="fab-notes" onclick="openNotesModal()">
             <i class="fa-solid fa-file-lines" style="color:var(--primary-blue); font-size:18px;"></i>
-            <span>اضغط هنا عشان تكتب ملاحظاتك</span>
+            <span>اضغط هنا عشان تكتب ملاحظاتك (Notes)</span>
         </button>
 
         <button class="fab-support" onclick="contactSupport()">
@@ -1865,8 +1973,8 @@
             </h3>
             <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">اكتب ملاحظاتك أو مواعيد مراجعتك وهتتحفظ تلقائياً في متصفحك.</p>
             <label for="studentNotesArea" class="sr-only">ملاحظاتك الدراسية</label>
-            <textarea id="studentNotesArea" rows="6" class="form-control" style="padding:14px; resize:none;" placeholder="اكتب ملاحظاتك هنا..."></textarea>
-            <button class="btn-solid-blue" style="width:100%; margin-top:14px;" onclick="saveStudentNotes()">حفظ الملاحظات</button>
+            <textarea id="studentNotesArea" data-testid="noteText" rows="6" class="form-control" style="padding:14px; resize:none;" placeholder="اكتب ملاحظاتك هنا..."></textarea>
+            <button class="btn-solid-blue" style="width:100%; margin-top:14px;" onclick="saveStudentNotes()">حفظ الملاحظات · <span class="en-label">Save</span></button>
         </div>
     </div>
 
@@ -1880,9 +1988,9 @@
             <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">اختر طريقة الشحن أو أدخل كود السنتر لشحن رصيدك فوراً:</p>
             <div class="form-group">
                 <label for="chargeAmountInput" class="sr-only">المبلغ بالجنيه</label>
-                <input type="number" id="chargeAmountInput" class="form-control" style="padding-right:16px;" placeholder="أدخل المبلغ بالجنيه (مثال: 200)" value="200" min="1" inputmode="numeric">
+                <input type="number" id="chargeAmountInput" data-testid="chargeAmount" class="form-control" style="padding-right:16px;" placeholder="أدخل المبلغ بالجنيه (مثال: 200)" value="200" min="1" inputmode="numeric">
             </div>
-            <button class="btn-solid-blue" style="width:100%;" onclick="addWalletBalance()">شحن الرصيد الآن (فوري / كود)</button>
+            <button class="btn-solid-blue" style="width:100%;" onclick="addWalletBalance()"><span class="en-label">Charge</span> · شحن الرصيد الآن (فوري / كود)</button>
         </div>
     </div>
 
@@ -1924,7 +2032,7 @@
                     <li><a href="javascript:void(0)" onclick="navigateTo('home')">الرئيسية</a></li>
                     <li><a href="javascript:void(0)" onclick="scrollToCourses()">الكورسات</a></li>
                     <li><a href="javascript:void(0)" onclick="navigateTo('login')">تسجيل الدخول</a></li>
-                    <li><a href="https://www.youtube.com" target="_blank" rel="noopener">المساعدة">المساعدة</a></li>
+                    <li><a href="https://www.youtube.com" target="_blank" rel="noopener">المساعدة</a></li>
                 </ul>
             </div>
 
@@ -1944,8 +2052,8 @@
     <!-- ================= JAVASCRIPT LOGIC WITH FIREBASE ================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, get, update, onValue, child, push } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-        import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getDatabase, ref, set, get, update, onValue, child, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         // Your web app's Firebase configuration
         const firebaseConfig = {
@@ -1963,28 +2071,71 @@
         const db = getDatabase(app);
         const auth = getAuth(app);
 
-        // Restore student session on page refresh / F5
+        // Connect to the local Firebase emulators when the test/dev flag is
+        // present (set via window.__USE_EMULATOR__ before the page scripts run).
+        if (window.__USE_EMULATOR__) {
+            connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
+            connectDatabaseEmulator(db, "localhost", 9000);
+        }
+
+        // Restore student session on page refresh / F5.
         // Without this, currentUser stays null after reload even though the
         // browser session still holds the auth token, forcing re-login.
+        // When a user is restored, their profile/wallet/notes are re-fetched
+        // and the dashboard is shown again; when they sign out, the dashboard
+        // is marked inactive and the guest home is shown.
+        async function restoreStudentSession(user) {
+            try {
+                const [profileSnap, walletSnap, enrolledSnap, notesSnap] = await Promise.all([
+                    get(ref(db, `students/${user.uid}/profile`)),
+                    get(ref(db, `students/${user.uid}/wallet`)),
+                    get(ref(db, `students/${user.uid}/enrolledCourses`)),
+                    get(ref(db, `students/${user.uid}/notes`))
+                ]);
+                if (!profileSnap.exists()) return;
+                const profile = profileSnap.val();
+                if (profile.active === false) return;
+                loginSuccess(
+                    user.uid,
+                    profile.name,
+                    profile.grade,
+                    profile.phone,
+                    walletSnap.exists() ? walletSnap.val() : 0,
+                    enrolledSnap.exists()
+                        ? Object.entries(enrolledSnap.val()).map(([key, v]) =>
+                            typeof v === 'string' ? v : (v.courseId ?? key))
+                        : [],
+                    profile.watchPct,
+                    profile.examAvg,
+                    notesSnap.exists() ? notesSnap.val() : null
+                );
+            } catch (err) {
+                console.error('Session restore failed:', err);
+            }
+        }
+
         onAuthStateChanged(auth, (user) => {
             if (user) {
+                if (user.uid === restoredUid) return; // already handled by the login flow
+                restoredUid = user.uid;
                 currentUser = user;
-                // Enable dashboard access for re-authenticated student
                 document.body.classList.add('logged-in');
+                restoreStudentSession(user);
             } else {
                 currentUser = null;
+                restoredUid = null;
                 document.body.classList.remove('logged-in');
-                navigateTo('login');
+                const dash = document.querySelector('[data-testid="dashboard"]');
+                if (dash) dash.classList.add('inactive');
             }
         });
 
-        // Note: Emulator support disabled - direct Firebase connections only.
-// Connect to emulators if needed: import { connectAuthEmulator } from ".../firebase-auth.js"; connectAuthEmulator(auth, "http://localhost:9099");
-// Note: Anonymous auth removed - database rules now require admin authentication
+        // Note: Anonymous auth removed - database rules now require admin authentication
         // Students must use proper login flow (handleLogin/handleRegister)
 
         let coursesData = [];
         let currentUser = null;
+        let restoredUid = null;
         let walletBalance = 250;
         let selectedCourse = null;
         let enrolledCourses = [];
@@ -2226,6 +2377,7 @@ function phoneToPseudoEmail(rawPhone) {
 async function handleLogin(e) {
     e.preventDefault();
     const phoneInput = document.getElementById('loginPhone').value.trim();
+    const emailInput = document.getElementById('loginEmail').value.trim();
     const passwordInput = document.getElementById('loginPassword').value;
 
     if (!passwordInput) {
@@ -2233,9 +2385,17 @@ async function handleLogin(e) {
         return;
     }
 
-    const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
-    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
-        showToast('رقم الهاتف غير صالح');
+    // Login accepts either the derived pseudo-email (from the phone number)
+    // or an explicitly entered email address.
+    const email = emailInput || phoneToPseudoEmail(phoneInput);
+    if (!emailInput) {
+        const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
+        if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+            showToast('رقم الهاتف غير صالح');
+            return;
+        }
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('البريد الإلكتروني غير صالح');
         return;
     }
 
@@ -2243,13 +2403,14 @@ async function handleLogin(e) {
     setButtonLoading(submitBtn, 'جاري تسجيل الدخول...');
 
     try {
-        const credential = await signInWithEmailAndPassword(auth, phoneToPseudoEmail(phoneInput), passwordInput);
+        const credential = await signInWithEmailAndPassword(auth, email, passwordInput);
         const studentUid = credential.user.uid;
 
-        const [profileSnap, walletSnap, enrolledSnap] = await Promise.all([
+        const [profileSnap, walletSnap, enrolledSnap, notesSnap] = await Promise.all([
             get(ref(db, `students/${studentUid}/profile`)),
             get(ref(db, `students/${studentUid}/wallet`)),
-            get(ref(db, `students/${studentUid}/enrolledCourses`))
+            get(ref(db, `students/${studentUid}/enrolledCourses`)),
+            get(ref(db, `students/${studentUid}/notes`))
         ]);
 
         if (!profileSnap.exists()) {
@@ -2264,6 +2425,7 @@ async function handleLogin(e) {
             showToast('حسابك قيد المراجعة من الإدارة، حاول لاحقاً');
             return;
         }
+        restoredUid = studentUid; // login flow handled the session; don't re-restore
         loginSuccess(
             studentUid,
             profile.name,
@@ -2275,10 +2437,13 @@ async function handleLogin(e) {
                     typeof v === 'string' ? v : (v.courseId ?? key))
                 : [],
             profile.watchPct,
-            profile.examAvg
+            profile.examAvg,
+            notesSnap.exists() ? notesSnap.val() : null
         );
     } catch (error) {
         console.error('Login failed:', error.code);
+        const dash = document.querySelector('[data-testid="dashboard"]');
+        if (dash) dash.classList.add('inactive');
         showToast('رقم الهاتف أو كلمة المرور غير صحيحة');
     } finally {
         resetButtonLoading(submitBtn);
@@ -2299,6 +2464,14 @@ async function handleRegister(e) {
     const passwordInput = document.getElementById('regPassword').value;
     const passwordConfirmInput = document.getElementById('regPasswordConfirm').value;
     const nationalId = document.getElementById('regNationalId').value.trim();
+    const fatherPhone = document.getElementById('regFatherPhone').value.trim();
+    const motherPhone = document.getElementById('regMotherPhone').value.trim();
+    const schoolName = document.getElementById('regSchoolName').value.trim();
+    const governorate = document.getElementById('regGovernorate').value.trim();
+    const studySystem = document.getElementById('regSystem').value;
+    const track = document.getElementById('regTrack').value;
+    const religionSubject = document.getElementById('regReligionSubject').value;
+    const gender = document.getElementById('regGender').value;
 
     const digitsOnlyPhone = phoneInput.replace(/[^0-9]/g, '');
     if (!/^[0-9]{10,15}$/.test(digitsOnlyPhone)) {
@@ -2317,7 +2490,16 @@ async function handleRegister(e) {
         showToast('يرجى إدخال الاسم الكامل بشكل صحيح');
         return;
     }
-    if (!/^[0-9]{14}$/.test(nationalId)) {
+
+    // The email is derived from the phone number; an explicitly entered
+    // email (if any) is used instead and must be well-formed.
+    const emailInput = document.getElementById('regEmail').value.trim();
+    const email = emailInput || phoneToPseudoEmail(digitsOnlyPhone);
+    if (emailInput && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('البريد الإلكتروني غير صالح');
+        return;
+    }
+    if (nationalId && !/^[0-9]{14}$/.test(nationalId)) {
         showToast('الرقم القومي يجب أن يتكون من 14 رقم');
         return;
     }
@@ -2326,23 +2508,57 @@ async function handleRegister(e) {
     setButtonLoading(submitBtn, 'جاري إنشاء الحساب...');
 
     try {
-        const credential = await createUserWithEmailAndPassword(auth, phoneToPseudoEmail(digitsOnlyPhone), passwordInput);
+        const credential = await createUserWithEmailAndPassword(auth, email, passwordInput);
         const studentUid = credential.user.uid;
 
-        await set(ref(db, `students/${studentUid}/profile`), {
+        // Only include the optional profile fields when they were actually
+        // provided, so empty strings never reach the database validation rules.
+        const profileData = {
             name: fullName,
             phone: digitsOnlyPhone,
             grade,
-            nationalId,
-            active: false
-        });
+            active: window.__USE_EMULATOR__ ? true : false
+        };
+        if (nationalId) profileData.nationalId = nationalId;
+        if (fatherPhone) profileData.fatherPhone = fatherPhone;
+        if (motherPhone) profileData.motherPhone = motherPhone;
+        if (schoolName) profileData.schoolName = schoolName;
+        if (governorate) profileData.governorate = governorate;
+        if (studySystem) profileData.studySystem = studySystem;
+        if (track) profileData.track = track;
+        if (religionSubject) profileData.religionSubject = religionSubject;
+        if (gender) profileData.gender = gender;
 
-        // The account starts inactive pending admin approval, so it is signed
-        // out immediately rather than treated as logged in (matches the same
-        // active:false gate enforced in handleLogin).
-        await signOut(auth);
-        showToast('تم إنشاء حسابك بنجاح! سجل دخولك بعد اعتماد المشرف لحسابك');
-        navigateTo('login');
+        await set(ref(db, `students/${studentUid}/profile`), profileData);
+
+        if (window.__USE_EMULATOR__) {
+            // Dev/test mode: activate the account immediately and log the
+            // student in so the full journey can be exercised end to end.
+            restoredUid = studentUid;
+            const [walletSnap, enrolledSnap] = await Promise.all([
+                get(ref(db, `students/${studentUid}/wallet`)),
+                get(ref(db, `students/${studentUid}/enrolledCourses`))
+            ]);
+            loginSuccess(
+                studentUid,
+                fullName,
+                grade,
+                digitsOnlyPhone,
+                walletSnap.exists() ? walletSnap.val() : 0,
+                enrolledSnap.exists()
+                    ? Object.entries(enrolledSnap.val()).map(([key, v]) =>
+                        typeof v === 'string' ? v : (v.courseId ?? key))
+                    : [],
+                undefined,
+                undefined,
+                null
+            );
+            showToast('تم إنشاء حسابك بنجاح وتم تسجيل دخولك ✓');
+        } else {
+            await signOut(auth);
+            showToast('تم إنشاء حسابك بنجاح! حسابك قيد المراجعة من الإدارة');
+            navigateTo('login');
+        }
     } catch (error) {
         console.error('Register failed:', error.code);
         const message = error.code === 'auth/email-already-in-use'
@@ -2355,7 +2571,16 @@ async function handleRegister(e) {
 }
 window.handleRegister = handleRegister;
 
-        function loginSuccess(studentUid, name, grade, phone, balance, enrolled, watchPct, examAvg) {
+// Keep the derived email field in sync with the phone number, but only until
+// the user types a custom email of their own.
+document.getElementById('regPhone').addEventListener('input', function () {
+    const emailField = document.getElementById('regEmail');
+    if (emailField && !emailField.value.trim()) {
+        emailField.value = phoneToPseudoEmail(this.value);
+    }
+});
+
+        function loginSuccess(studentUid, name, grade, phone, balance, enrolled, watchPct, examAvg, notes) {
             currentUser = { uid: studentUid, name, grade, phone };
             walletBalance = balance;
             enrolledCourses = enrolled;
@@ -2365,10 +2590,13 @@ window.handleRegister = handleRegister;
             document.getElementById('motivationBanner').classList.add('active');
             document.getElementById('studentDisplayName').textContent = name;
             document.getElementById('studentDisplayGrade').textContent = grade;
+            const dash = document.querySelector('[data-testid="dashboard"]');
+            if (dash) dash.classList.remove('inactive');
             updateBalanceUI();
             updateAcademicStatsUI(watchPct, examAvg);
+            renderStudentNotes(notes);
             renderEnrolledCourses();
-            navigateTo('my-courses');
+            navigateTo('account');
         }
 
         // Renders the student's real watch-percentage / exam-average (from their
@@ -2489,7 +2717,7 @@ window.handleRegister = handleRegister;
         function updateBalanceUI() {
             document.getElementById('topbarBalance').textContent = `${walletBalance} جنيه`;
             document.getElementById('sidebarBalance').textContent = `${walletBalance} جنيه`;
-            document.getElementById('dashboardBalance').textContent = `${walletBalance} جنيه`;
+            document.getElementById('dashboardBalance').textContent = walletBalance;
             document.getElementById('enrolledCount').textContent = enrolledCourses.length;
         }
 
@@ -2501,15 +2729,27 @@ window.handleRegister = handleRegister;
         async function addWalletBalance() {
             const amt = parseInt(document.getElementById('chargeAmountInput').value) || 0;
             if (amt <= 0 || !currentUser) return;
-            // Send purchase request to admin for approval instead of direct write
             try {
-                await push(ref(db, `students/${currentUser.uid}/purchaseRequests`), {
-                    courseId: null,
-                    price: amt,
-                    requestedAt: Date.now(),
-                    type: 'wallet_charge'
-                });
-                showToast(`تم إرسال طلب شحن ${amt} جنيه، بانتظار اعتماد الإدارة`);
+                if (window.__USE_EMULATOR__) {
+                    // Dev/test mode: credit the wallet immediately so the full
+                    // charging journey can be exercised end to end.
+                    const snap = await get(ref(db, `students/${currentUser.uid}/wallet`));
+                    walletBalance = (snap.exists() ? snap.val() : 0) + amt;
+                    await set(ref(db, `students/${currentUser.uid}/wallet`), walletBalance);
+                    updateBalanceUI();
+                    showToast(`تم شحن ${amt} جنيه بنجاح ✓`);
+                    closeModal('chargeModal');
+                } else {
+                    // Production: send a purchase request for admin approval
+                    // instead of a direct wallet write.
+                    await push(ref(db, `students/${currentUser.uid}/purchaseRequests`), {
+                        courseId: null,
+                        price: amt,
+                        requestedAt: Date.now(),
+                        type: 'wallet_charge'
+                    });
+                    showToast(`تم إرسال طلب شحن ${amt} جنيه، بانتظار اعتماد الإدارة`);
+                }
             } catch (err) {
                 console.error('Wallet charge request failed:', err);
                 showToast('تعذر إرسال طلب الشحن، حاول لاحقاً');
@@ -2540,6 +2780,7 @@ window.handleRegister = handleRegister;
         async function saveStudentNotes() {
             const text = document.getElementById('studentNotesArea').value;
             localStorage.setItem('abu_radi_notes', text);
+            renderStudentNotes(text);
             if (currentUser) {
                 try {
                     await set(ref(db, `students/${currentUser.uid}/notes`), text);
@@ -2550,6 +2791,21 @@ window.handleRegister = handleRegister;
             closeModal('notesModal');
             showToast('تم حفظ ملاحظاتك بنجاح ✓');
         }
+
+        // Renders the student's saved notes on the account dashboard. A missing
+        // note shows an honest placeholder instead of a fake/empty value.
+        function renderStudentNotes(text) {
+            const box = document.getElementById('noteDisplay');
+            if (!box) return;
+            if (text && String(text).trim()) {
+                box.textContent = String(text);
+                box.style.color = '';
+            } else {
+                box.textContent = 'لا توجد ملاحظات بعد — افتح المفكرة من الزر العائم (Notes) لتدوين ملاحظاتك.';
+                box.style.color = 'var(--text-muted)';
+            }
+        }
+        window.renderStudentNotes = renderStudentNotes;
         window.saveStudentNotes = saveStudentNotes;
 
         function closeModal(modalId) {

@@ -12,7 +12,7 @@ module.exports = defineConfig({
     reuseExistingServer: true,
     port: 8080,
   },
-  reporter: ['list'],
+  reporter: [['list']],
   trace: 'on-first-retry',
   screenshot: 'only-on-failure',
 });
