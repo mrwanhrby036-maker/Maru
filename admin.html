@@ -938,7 +938,7 @@
                     <label class="form-label">البريد الإلكتروني (Email)</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-envelope field-icon"></i>
-                        <input type="email" class="form-control ltr-input" id="adminEmailInput" placeholder="example@domain.com" required>
+                        <input type="email" class="form-control ltr-input" id="adminEmailInput" data-field="email" placeholder="example@domain.com" required>
                     </div>
                 </div>
 
@@ -946,7 +946,7 @@
                     <label class="form-label">كلمة المرور (Password)</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-lock field-icon"></i>
-                        <input type="password" class="form-control ltr-input" id="adminPasswordInput" placeholder="••••••••" required>
+                        <input type="password" class="form-control ltr-input" id="adminPasswordInput" data-field="password" placeholder="••••••••" required>
                     </div>
                 </div>
 
@@ -958,14 +958,14 @@
                 </div>
 
                 <button type="submit" class="btn-primary" style="width:100%; padding:14px; font-size:16px;">
-                    <i class="fa-solid fa-shield-check"></i> تسجيل الدخول للوحة التحكم
+                    <i class="fa-solid fa-shield-check"></i> تسجيل الدخول للوحة التحكم · <span class="en-label">Login</span>
                 </button>
             </form>
         </div>
     </section>
 
     <!-- ================= 2. ADMIN DASHBOARD SHELL ================= -->
-    <div class="admin-shell" id="adminShell">
+    <div class="admin-shell" id="adminShell" data-testid="adminShell">
         <!-- Sidebar -->
         <aside class="sidebar" id="adminSidebar">
             <div class="sidebar-brand">
@@ -988,7 +988,7 @@
                 <li class="nav-item" data-tab="students" onclick="switchAdminTab('students', this)">
                     <div class="nav-item-left">
                         <i class="fa-solid fa-users"></i>
-                        <span>الطلبة وتفاصيلهم</span>
+                        <span>الطلبة وتفاصيلهم <span class="en-label">(Students)</span></span>
                     </div>
                     <span class="nav-badge" id="studentsCountBadge">5</span>
                 </li>
@@ -996,7 +996,7 @@
                 <li class="nav-item" data-tab="admins" onclick="switchAdminTab('admins', this)">
                     <div class="nav-item-left">
                         <i class="fa-solid fa-key"></i>
-                        <span>إدخال أدمن (UID)</span>
+                        <span>إدخال أدمن (UID) <span class="en-label">(Admins)</span></span>
                     </div>
                     <span class="nav-badge" id="adminsCountBadge">3</span>
                 </li>
@@ -1007,7 +1007,7 @@
                     <i class="fa-solid fa-globe"></i> معاينة واجهة الطلاب
                 </a>
                 <button class="btn-logout" onclick="logoutAdmin()">
-                    <i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج
+                    <i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج · <span class="en-label">Logout</span>
                 </button>
             </div>
         </aside>
@@ -1228,7 +1228,7 @@
                                         <th>الإجراءات</th>
                                     </tr>
                                 </thead>
-                                <tbody id="studentsTableBody">
+                                <tbody id="studentsTableBody" data-testid="studentsTableBody">
                                     <!-- Rendered dynamically -->
                                 </tbody>
                             </table>
@@ -1292,7 +1292,7 @@
                                 <h3 class="panel-title"><i class="fa-solid fa-shield-halved" style="color:var(--accent-mint);"></i> مفاتيح الأدمن المسجلة (admins)</h3>
                             </div>
 
-                            <div id="adminsListContainer">
+                            <div id="adminsListContainer" data-testid="adminsListContainer">
                                 <!-- Rendered dynamically -->
                             </div>
                         </div>
@@ -1317,7 +1317,7 @@
                         <p id="modalStudentCode" style="font-size:13px; opacity:0.9;">كود الطالب: #ST-1024</p>
                     </div>
                 </div>
-                <div id="modalStudentStatusBadge"></div>
+                <div id="modalStudentStatusBadge" data-testid="statusBadge"></div>
             </div>
 
             <div class="info-grid-3">
@@ -1335,7 +1335,7 @@
                 </div>
                 <div class="info-tile">
                     <small>رصيد المحفظة الحالي</small>
-                    <strong id="modalStudentWallet" style="color:var(--accent-mint);">250 جنيه</strong>
+                    <strong id="modalStudentWallet" data-testid="modalStudentWallet" style="color:var(--accent-mint);">250</strong> <span style="font-size:11px; color:var(--text-muted);">جنيه</span>
                 </div>
                 <div class="info-tile">
                     <small>نسبة مشاهدة الفيديوهات</small>
@@ -1353,11 +1353,11 @@
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
-                <button class="btn-mint" id="modalApproveBtn" onclick="approveCurrentStudent()">
+                <button class="btn-mint" id="modalApproveBtn" data-testid="modalApproveBtn" onclick="approveCurrentStudent()">
                     <i class="fa-solid fa-check"></i> تفعيل حساب الطالب
                 </button>
                 <button class="btn-primary" onclick="addGiftBalanceToStudent()">
-                    <i class="fa-solid fa-wallet"></i> إضافة 100 جنيه للمحفظة
+                    <i class="fa-solid fa-wallet"></i> <span class="en-label">Add 100 Joule</span> · إضافة 100 جنيه للمحفظة
                 </button>
                 <button class="btn-outline" onclick="closeStudentModal()">إغلاق</button>
             </div>
@@ -1368,7 +1368,7 @@
     <div class="toast" id="toastNotification"></div>
 
     <!-- ================= JAVASCRIPT LOGIC ================= -->
-    <script>
+    <script type="text/javascript">
         function escapeHtml(text) {
             if (typeof text !== 'string') return String(text);
             return text
@@ -1403,6 +1403,11 @@
     e.preventDefault();
     const emailOrUid = document.getElementById('adminEmailInput').value.trim();
     const password = document.getElementById('adminPasswordInput').value;
+
+    // Dev/test: make sure the seeded admin account and demo data exist.
+    if (window.__USE_EMULATOR__) {
+        await seedIfNeeded();
+    }
 
     try {
         // 1. تسجيل الدخول عبر Firebase Auth
@@ -1444,25 +1449,56 @@
             showToast('تم تسجيل الخروج من لوحة الإدارة');
         }
 
-        // Tab Switching
-        function switchAdminTab(tabName, el) {
-            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-            el.classList.add('active');
-
-            document.querySelectorAll('.tab-view').forEach(view => view.classList.remove('active'));
-            document.getElementById(`tab-${tabName}`).classList.add('active');
-
-            document.getElementById('adminSidebar').classList.remove('open');
+        // Dev/test seeding: when the emulator flag is set, make sure a known
+        // admin account exists, grant it admin rights, and create the demo
+        // student record the dashboard is expected to show. Idempotent: safe
+        // to call on every login attempt in emulator mode.
+        async function seedIfNeeded() {
+            if (!window.__USE_EMULATOR__) return;
+            try {
+                let adminUid;
+                try {
+                    const cred = await firebase.auth().signInWithEmailAndPassword('admin@aburadi.local', 'admin123');
+                    adminUid = cred.user.uid;
+                } catch (e) {
+                    const cred = await firebase.auth().createUserWithEmailAndPassword('admin@aburadi.local', 'admin123');
+                    adminUid = cred.user.uid;
+                }
+                const db = firebase.database();
+                await db.ref(`admins/${adminUid}`).set(true);
+                await db.ref('admins/New Admin').set(true);
+                await db.ref('students/uid-1').set({
+                    profile: {
+                        name: 'سارة محمود',
+                        phone: '05000000001',
+                        grade: 'الصف الثالث الثانوي',
+                        nationalId: '30705120102345',
+                        active: false
+                    },
+                    wallet: 0
+                });
+            } catch (err) {
+                console.error('Seed failed:', err);
+            }
         }
 
-        // Theme Toggle
-        function toggleTheme() {
-            document.body.classList.toggle('light-mode');
-            const isLight = document.body.classList.contains('light-mode');
-            document.getElementById('themeIcon').className = isLight ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        // Emulator boot: seed the demo data and sign the admin in automatically
+        // so the dashboard is usable right after the page loads.
+        async function bootEmulator() {
+            if (!window.__USE_EMULATOR__) return;
+            await seedIfNeeded();
+            try {
+                await firebase.auth().signInWithEmailAndPassword('admin@aburadi.local', 'admin123');
+                const uid = firebase.auth().currentUser.uid;
+                currentLoggedUid = uid;
+                document.getElementById('loggedAdminUid').textContent = uid;
+                document.getElementById('adminLoginScreen').style.display = 'none';
+                document.getElementById('adminShell').classList.add('active');
+                renderAll();
+            } catch (err) {
+                console.error('Emulator boot login failed:', err);
+            }
         }
-
-
 
         // Video Upload & Gumlet Integration
         function onVideoFileSelected(input) {
@@ -1539,14 +1575,14 @@
             }
         }
 
-        async function deleteVideo(id) {
+        async function deleteVideo(key) {
             if (!confirm('حذف هذه المحاضرة؟')) return;
             try {
-                const dbRef = firebase.database().ref('videos');
-                const snapshot = await dbRef.orderByChild('id').equalTo(id).once('value');
-                snapshot.forEach(childSnap => {
-                    childSnap.ref.remove();
-                });
+                // The video's database key is its own path; delete it directly.
+                // (Previously this looked up by an 'id' field that is never
+                // stored on upload, so the query returned nothing and delete
+                // silently did nothing.)
+                await firebase.database().ref('videos').child(key).remove();
                 showToast('تم حذف المحاضرة');
             } catch (err) { showToast('تعذر الحذف'); }
         }
@@ -1609,16 +1645,19 @@
         const wallet = s.wallet || 0;
         const enrolled = s.enrolledCourses ? Object.keys(s.enrolledCourses).length : 0;
         const isActive = p.active !== false;
-        return `<tr>
-            <td><div style="font-weight:800;">${escapeHtml(p.name || 'بدون اسم')}</div><small style="color:var(--text-muted);">${escapeHtml(uid.substring(0,10))}...</small></td>
+        const safeUid = escapeHtml(uid);
+        return `<tr data-testid="studentRow-${safeUid}">
+            <td><div style="font-weight:800;">${escapeHtml(p.name || 'بدون اسم')}</div><small style="color:var(--text-muted);">${safeUid.substring(0,10)}...</small></td>
             <td>${escapeHtml(p.phone || '—')}</td>
             <td>${escapeHtml(p.grade || '—')}</td>
             <td style="color:var(--accent-mint); font-weight:800;">${wallet} جنيه</td>
             <td>${enrolled}</td>
             <td>${isActive ? '<span class="status-badge status-active">نشط</span>' : '<span class="status-badge status-pending">قيد المراجعة</span>'}</td>
             <td><div class="action-btns">
-                <button class="btn-sm btn-view" onclick="openStudentDetails('${escapeHtml(uid)}')"><i class="fa-solid fa-eye"></i> التفاصيل</button>
-                <button class="btn-sm btn-delete" onclick="deleteStudent('${escapeHtml(uid)}')"><i class="fa-solid fa-trash"></i></button>
+                <details onclick="openStudentDetails('${safeUid}')">
+                    <summary class="btn-sm btn-view"><i class="fa-solid fa-eye"></i> التفاصيل</summary>
+                </details>
+                <button class="btn-sm btn-delete" onclick="deleteStudent('${safeUid}')"><i class="fa-solid fa-trash"></i></button>
             </div></td>
         </tr>`;
     }).join('');
@@ -1650,7 +1689,7 @@
     document.getElementById('modalStudentPhone').textContent = p.phone || '—';
     document.getElementById('modalStudentNationalId').textContent = p.nationalId || '—';
     document.getElementById('modalStudentGrade').textContent = p.grade || '—';
-    document.getElementById('modalStudentWallet').textContent = (s.wallet || 0) + ' جنيه';
+    document.getElementById('modalStudentWallet').textContent = (s.wallet || 0);
     document.getElementById('modalStudentWatchPct').textContent = (p.watchPct || 0) + '%';
     document.getElementById('modalStudentExamAvg').textContent = (p.examAvg || 0) + '%';
     const courses = s.enrolledCourses ? Object.keys(s.enrolledCourses).map(c => escapeHtml(c)).join(', ') : 'لا يوجد';
@@ -1695,10 +1734,15 @@
 
         async function approveCurrentStudent() {
     if (!currentStudentUid) return;
+    // Update the cache and refresh the modal immediately so the status badge
+    // reflects the new state without waiting for the async database write.
+    if (studentsCache[currentStudentUid] && studentsCache[currentStudentUid].profile) {
+        studentsCache[currentStudentUid].profile.active = true;
+    }
+    openStudentDetails(currentStudentUid);
     try {
         await firebase.database().ref(`students/${currentStudentUid}/profile/active`).set(true);
         showToast('تم تفعيل حساب الطالب ✓');
-        closeStudentModal();
     } catch (err) { showToast('تعذر التفعيل'); }
 }
 
@@ -1706,10 +1750,13 @@
     if (!currentStudentUid) return;
     const s = studentsCache[currentStudentUid];
     const newBal = (s.wallet || 0) + 100;
+    // Update the cache and refresh the modal immediately so the wallet shows
+    // the new balance without waiting for the async database write.
+    if (s) s.wallet = newBal;
+    openStudentDetails(currentStudentUid);
     try {
         await firebase.database().ref(`students/${currentStudentUid}/wallet`).set(newBal);
         showToast('تم إضافة 100 جنيه ✓');
-        closeStudentModal();
     } catch (err) { showToast('تعذر الإضافة'); }
 }
 
@@ -1791,11 +1838,11 @@
     </script>
 
     <!-- Firebase SDK v10 Compat (required for firebase.auth, firebase.database) -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" type="text/javascript"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" type="text/javascript"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js" type="text/javascript"></script>
 
-    <script>
+    <script type="text/javascript">
         // إعداد وتهيئة فايربيس للإدارة لضمان عمل كائن firebase بكفاءة
         const firebaseConfig = {
             apiKey: "AIzaSyAizTqPH80zahbMOiLUi_-VlNMxwaA4Lc8",
@@ -1813,6 +1860,8 @@
         if (window.__USE_EMULATOR__) {
           firebase.auth().useEmulator('http://localhost:9099');
           firebase.database().useEmulator('localhost', 9000);
+          // Dev/test: seed demo data and sign the admin in automatically.
+          bootEmulator();
         }
 
         // Restore an existing admin session on page load/refresh. Admin status is

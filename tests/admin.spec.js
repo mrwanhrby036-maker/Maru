@@ -27,7 +27,7 @@ test('أدمن يفعّل طالب ويضيف رصيد ويضيف أدمن', asy
   await expect(adminShell).toHaveAttribute('class', /active/);
 
   // Switch to students tab and verify student exists
-  await page.click('text=Students');
+  await page.click('[data-tab="students"]');
   await page.waitForSelector('[data-testid="studentsTableBody"]');
   const studentsTableBody = await page.locator('[data-testid="studentsTableBody"]');
   await expect(studentsTableBody).toContainText('سارة محمود');
@@ -45,8 +45,11 @@ test('أدمن يفعّل طالب ويضيف رصيد ويضيف أدمن', asy
   const modalStudentWallet = await page.textContent('[data-testid="modalStudentWallet"]');
   expect(modalStudentWallet).toBe('100');
 
+  // Close the student details modal before switching tabs
+  await page.click('.modal-close');
+
   // Switch to admins tab
-  await page.click('text=Admins');
+  await page.click('[data-tab="admins"]');
   await page.waitForSelector('[data-testid="adminsListContainer"]');
   const adminsListContainer = await page.locator('[data-testid="adminsListContainer"]');
   await expect(adminsListContainer).toContainText('New Admin');

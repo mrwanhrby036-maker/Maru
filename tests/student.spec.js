@@ -18,11 +18,18 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
   await page.fill('[data-field="grade"]', '10');
 
   // Phone maps to pseudo-email: phoneDigits@aburadi-students.local
-  await page.fill('[data-field="email"]', '0501234567@aburadi-students.local');
+  await page.fill('#regEmail', '0501234567@aburadi-students.local');
 
   // Fill password
-  await page.fill('[data-field="password"]', 'password123');
-  await page.fill('[data-field="confirmPassword"]', 'password123');
+  await page.fill('#regPassword', 'password123');
+  await page.fill('#regPasswordConfirm', 'password123');
+
+  // Fill the required selects so the browser's native validation passes
+  await page.fill('#regGovernorate', 'القاهرة');
+  await page.selectOption('#regSystem', 'عام');
+  await page.selectOption('#regTrack', 'علمي علوم');
+  await page.selectOption('#regReligionSubject', 'إسلامي');
+  await page.selectOption('#regGender', 'أنثى');
 
   // Create account
   await page.click('button:has-text("Create Account")');
@@ -33,23 +40,22 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
   expect(displayName).toContain('سارة محمود');
 
   // Open charge modal and charge 150
-  await page.click('text=Charge');
+  await page.click('.wallet-pill');
   await page.waitForSelector('[data-testid="chargeAmount"]');
   await page.fill('[data-testid="chargeAmount"]', '150');
-  await page.click('button:has-text("Charge")');
+  await page.click('#chargeModal button:has-text("Charge")');
   await page.waitForSelector('[data-testid="dashboardBalance"]');
 
-  // Verify dashboard balance = 150
-  const balance = await page.textContent('[data-testid="dashboardBalance"]');
-  expect(balance).toBe('150');
+  // Verify dashboard balance = 150 (auto-waits for the async wallet write)
+  await expect(page.locator('[data-testid="dashboardBalance"]')).toHaveText('150');
 
   // Open notes modal
-  await page.click('text=Notes');
+  await page.click('.fab-notes');
   await page.waitForSelector('[data-testid="noteText"]');
   await page.fill('[data-testid="noteText"]', 'Test note from student');
 
   // Save note
-  await page.click('button:has-text("Save")');
+  await page.click('#notesModal button:has-text("Save")');
 
   // Logout
   await page.click('text=Logout');

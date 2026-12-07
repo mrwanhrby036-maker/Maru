@@ -4,13 +4,15 @@
   "type": "commonjs",
   "scripts": {
     "test": "bash scripts/test-all.sh",
-    "test:rules": "firebase emulators:exec --only auth,database 'node tests/rules.test.js'",
+    "test:rules": "firebase emulators:exec --only auth,database 'npx mocha tests/rules.test.js'",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",
     "@playwright/test": "^1.44.0",
+    "axios": "^1.7.0",
     "firebase": "^10.8.0",
-    "firebase-tools": "^13.11.0"
+    "firebase-tools": "^13.11.0",
+    "mocha": "^10.4.0"
   }
 }
