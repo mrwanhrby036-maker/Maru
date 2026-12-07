@@ -933,12 +933,12 @@
                 يتم التحقق من وجود معرف المستخدم (<code>UID</code>) داخل عقدة <code>admins</code> بقيمة <code>true</code>.
             </p>
 
-            <form onsubmit="handleAdminLogin(event)">
+            <form onsubmit="handleAdminLogin(event)" novalidate>
                 <div class="form-group">
                     <label class="form-label">البريد الإلكتروني (Email)</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-envelope field-icon"></i>
-                        <input type="email" class="form-control ltr-input" id="adminEmailInput" data-field="email" placeholder="example@domain.com" required>
+                        <input type="text" inputmode="email" class="form-control ltr-input" id="adminEmailInput" data-field="email" placeholder="example@domain.com" autocomplete="email" required>
                     </div>
                 </div>
 
@@ -946,7 +946,7 @@
                     <label class="form-label">كلمة المرور (Password)</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-lock field-icon"></i>
-                        <input type="password" class="form-control ltr-input" id="adminPasswordInput" data-field="password" placeholder="••••••••" required>
+                        <input type="password" class="form-control ltr-input" id="adminPasswordInput" data-field="password" placeholder="••••••••" autocomplete="current-password" required>
                     </div>
                 </div>
 
@@ -1401,8 +1401,22 @@
 
         async function handleAdminLogin(e) {
     e.preventDefault();
-    const emailOrUid = document.getElementById('adminEmailInput').value.trim();
+    let emailOrUid = document.getElementById('adminEmailInput').value;
     const password = document.getElementById('adminPasswordInput').value;
+
+    // تنظيف المدخلات من الرموز الخفية، علامات الاقتباس، وتنسيقات Bidi
+    emailOrUid = emailOrUid.replace(/[\u200B-\u200D\uFEFF\u200E\u200F\u202A-\u202E]/g, '').trim();
+    emailOrUid = emailOrUid.replace(/^["'«»“”‘’]+|["'«»“”‘’]+$/g, '').trim();
+    emailOrUid = emailOrUid.replace(/[@＠]/g, '@').replace(/[،,]/g, '.');
+
+    if (!emailOrUid) {
+        showToast('يرجى إدخال البريد الإلكتروني');
+        return;
+    }
+    if (!password) {
+        showToast('يرجى إدخال كلمة المرور');
+        return;
+    }
 
     // Dev/test: make sure the seeded admin account and demo data exist.
     if (window.__USE_EMULATOR__) {
@@ -1431,8 +1445,16 @@
             showToast('عذراً، هذا الحساب ليس له صلاحيات مشرف (Admin)');
         }
     } catch (error) {
-        showToast('فشل تسجيل الدخول: تأكد من صحة البريد وكلمة المرور');
         console.error("Login Error:", error);
+        let msg = 'فشل تسجيل الدخول: تأكد من صحة البريد وكلمة المرور';
+        if (error.code === 'auth/invalid-email') {
+            msg = 'صيغة البريد الإلكتروني غير صحيحة، تأكد من كتابة الإيميل بالشكل الصحيح';
+        } else if (error.code === 'auth/user-not-found') {
+            msg = 'هذا البريد غير مسجل، تأكد من حساب الأدمن المسجل';
+        } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            msg = 'كلمة المرور غير صحيحة';
+        }
+        showToast(msg);
     }
 }
 
