@@ -8,28 +8,31 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 
 test('رحلة الطالب الكاملة - Full student journey', async ({ page }) => {
-  // Navigate to register
+  // Open nav menu & navigate to register
+  await page.click('[data-testid="navMenuToggle"]');
   await page.click('text=Register');
   await page.waitForSelector('[data-field="name"]');
 
-  // Fill all registration fields
+  // Step 1: Personal Info
   await page.fill('[data-field="name"]', 'سارة محمود');
-  await page.fill('[data-field="phone"]', '0501234567');
-  await page.fill('[data-field="grade"]', '10');
-
-  // Phone maps to pseudo-email: phoneDigits@aburadi-students.local
-  await page.fill('#regEmail', '0501234567@aburadi-students.local');
-
-  // Fill password
-  await page.fill('#regPassword', 'password123');
-  await page.fill('#regPasswordConfirm', 'password123');
-
-  // Fill the required selects so the browser's native validation passes
   await page.fill('#regGovernorate', 'القاهرة');
+  await page.selectOption('#regGender', 'أنثى');
+  await page.click('#regStep1 button:has-text("Next")');
+
+  // Step 2: Academic Info
+  await page.waitForSelector('[data-field="grade"]');
+  await page.fill('[data-field="grade"]', '10');
   await page.selectOption('#regSystem', 'عام');
   await page.selectOption('#regTrack', 'علمي علوم');
   await page.selectOption('#regReligionSubject', 'إسلامي');
-  await page.selectOption('#regGender', 'أنثى');
+  await page.click('#regStep2 button:has-text("Next")');
+
+  // Step 3: Account & Credentials
+  await page.waitForSelector('[data-field="phone"]');
+  await page.fill('[data-field="phone"]', '0501234567');
+  await page.fill('#regEmail', '0501234567@aburadi-students.local');
+  await page.fill('#regPassword', 'password123');
+  await page.fill('#regPasswordConfirm', 'password123');
 
   // Create account
   await page.click('button:has-text("Create Account")');
@@ -61,8 +64,9 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
   await page.click('text=Logout');
 
   // Re-login with same creds
+  await page.click('[data-testid="navMenuToggle"]');
   await page.click('text=Login');
-  await page.fill('[data-field="email"]', '0501234567@aburadi-students.local');
+  await page.fill('[data-field="phone"]', '0501234567');
   await page.fill('[data-field="password"]', 'password123');
   await page.click('button:has-text("Login")');
   await page.waitForSelector('[data-testid="dashboardBalance"]');
@@ -77,8 +81,9 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
 });
 
 test('wrong password login rejects', async ({ page }) => {
+  await page.click('[data-testid="navMenuToggle"]');
   await page.click('text=Login');
-  await page.fill('[data-field="email"]', '0501234567@aburadi-students.local');
+  await page.fill('[data-field="phone"]', '0501234567');
   await page.fill('[data-field="password"]', 'wrongpassword');
   await page.click('button:has-text("Login")');
 

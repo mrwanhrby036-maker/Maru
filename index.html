@@ -155,10 +155,696 @@
             transform: rotate(-15deg) scale(1.08);
         }
 
+        /* From Uiverse.io by mamyapro123 - https://uiverse.io/mamyapro123/cuddly-warthog-66
+        MIT License, Copyright (c) mamyapro123 (Hari Bro) */
+        .theme-switch {
+          --toggle-size: 14px;
+          --container-width: 5.625em;
+          --container-height: 2.5em;
+          --container-radius: 0.38em;
+          --container-light-bg: #5caad4;
+          --container-night-bg: #1b1e36;
+          --circle-container-diameter: 3.375em;
+          --sun-moon-diameter: 2.125em;
+          --sun-bg: #f5c518;
+          --moon-bg: #d8d4c0;
+          --spot-color: #9b9787;
+          --circle-container-offset: calc(
+            (var(--circle-container-diameter) - var(--container-height)) / 2 * -1
+          );
+          --stars-color: #fff8e1;
+          --clouds-color: #f4f4f4;
+          --back-clouds-color: #bacfe0;
+          --transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
+          --circle-transition: 0.3s cubic-bezier(0, -0.02, 0.35, 1.17);
+          display: inline-block;
+          vertical-align: middle;
+        }
+
+        .theme-switch,
+        .theme-switch *,
+        .theme-switch *::before,
+        .theme-switch *::after {
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0;
+          font-size: var(--toggle-size);
+        }
+
+        .theme-switch__container {
+          width: var(--container-width);
+          height: var(--container-height);
+          background-color: var(--container-light-bg);
+          border-radius: var(--container-radius);
+          overflow: hidden;
+          cursor: pointer;
+          position: relative;
+          background-image: linear-gradient(
+            to bottom,
+            var(--container-light-bg) 0%,
+            #4a92bd 100%
+          );
+          transition: all var(--transition);
+          box-shadow:
+            0 0 0 2px rgba(255, 255, 255, 0.3),
+            2px 3px 0 2px rgba(0, 0, 0, 0.25);
+          transform: rotate(-0.7deg);
+          filter: url(#sketchy);
+        }
+
+        .theme-switch__container::before {
+          content: "";
+          position: absolute;
+          z-index: 1;
+          inset: 0;
+          background-image: repeating-linear-gradient(
+            -50deg,
+            transparent,
+            transparent 7px,
+            rgba(255, 255, 255, 0.04) 7px,
+            rgba(255, 255, 255, 0.04) 8px
+          );
+          border-radius: inherit;
+          pointer-events: none;
+        }
+
+        .theme-switch__checkbox {
+          display: none;
+        }
+
+        .theme-switch__circle-container {
+          width: var(--circle-container-diameter);
+          height: var(--circle-container-diameter);
+          background-color: rgba(255, 255, 255, 0.1);
+          position: absolute;
+          left: var(--circle-container-offset);
+          top: var(--circle-container-offset);
+          border-radius: var(--container-radius);
+          box-shadow:
+            inset 0 0 0 3.375em rgba(255, 255, 255, 0.1),
+            inset 0 0 0 3.375em rgba(255, 255, 255, 0.1),
+            0 0 0 0.625em rgba(255, 255, 255, 0.1),
+            0 0 0 1.25em rgba(255, 255, 255, 0.1);
+          display: flex;
+          transition: var(--circle-transition);
+          pointer-events: none;
+        }
+
+        .theme-switch__circle-container::before {
+          content: "";
+          position: absolute;
+          width: calc(var(--circle-container-diameter) + 1.5em);
+          height: calc(var(--circle-container-diameter) + 1.5em);
+          left: -0.75em;
+          top: -0.75em;
+          border-radius: 50%;
+          background: conic-gradient(
+            transparent 0deg,
+            transparent 8deg,
+            rgba(245, 197, 24, 0.52) 8deg,
+            rgba(245, 197, 24, 0.52) 22deg,
+            transparent 22deg,
+            transparent 53deg,
+            rgba(245, 197, 24, 0.52) 53deg,
+            rgba(245, 197, 24, 0.52) 67deg,
+            transparent 67deg,
+            transparent 98deg,
+            rgba(245, 197, 24, 0.52) 98deg,
+            rgba(245, 197, 24, 0.52) 112deg,
+            transparent 112deg,
+            transparent 143deg,
+            rgba(245, 197, 24, 0.52) 143deg,
+            rgba(245, 197, 24, 0.52) 157deg,
+            transparent 157deg,
+            transparent 188deg,
+            rgba(245, 197, 24, 0.52) 188deg,
+            rgba(245, 197, 24, 0.52) 202deg,
+            transparent 202deg,
+            transparent 233deg,
+            rgba(245, 197, 24, 0.52) 233deg,
+            rgba(245, 197, 24, 0.52) 247deg,
+            transparent 247deg,
+            transparent 278deg,
+            rgba(245, 197, 24, 0.52) 278deg,
+            rgba(245, 197, 24, 0.52) 292deg,
+            transparent 292deg,
+            transparent 323deg,
+            rgba(245, 197, 24, 0.52) 323deg,
+            rgba(245, 197, 24, 0.52) 337deg,
+            transparent 337deg,
+            transparent 360deg
+          );
+          animation: rotateSunRays 14s linear infinite;
+          opacity: 1;
+          transition: opacity var(--transition);
+          pointer-events: none;
+          filter: url(#sketchy-sm);
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__circle-container::before {
+          opacity: 0;
+        }
+
+        @keyframes rotateSunRays {
+          from {
+            transform: rotate(0deg);
+          }
+          to {
+            transform: rotate(360deg);
+          }
+        }
+
+        .theme-switch__sun-moon-container {
+          pointer-events: auto;
+          position: relative;
+          z-index: 2;
+          width: var(--sun-moon-diameter);
+          height: var(--sun-moon-diameter);
+          margin: auto;
+          border-radius: var(--container-radius);
+          background-color: var(--sun-bg);
+          box-shadow:
+            0.062em 0.062em 0.062em 0em rgba(254, 255, 239, 0.61) inset,
+            0em -0.062em 0.062em 0em #a1872a inset,
+            0.1em 0.13em 0 0.04em #1a1a1a;
+          filter: url(#sketchy-sm)
+            drop-shadow(0.062em 0.125em 0.125em rgba(0, 0, 0, 0.25))
+            drop-shadow(0em 0.062em 0.125em rgba(0, 0, 0, 0.25));
+          overflow: hidden;
+          transition: var(--transition);
+          transform: scale(1);
+        }
+
+        .theme-switch__sun-moon-container:hover {
+          transform: scale(1.1) rotate(5deg);
+        }
+
+        .theme-switch__moon {
+          transform: translateX(100%);
+          width: 100%;
+          height: 100%;
+          background-color: var(--moon-bg);
+          border-radius: inherit;
+          box-shadow:
+            0.062em 0.062em 0.062em 0em rgba(254, 255, 239, 0.61) inset,
+            0em -0.062em 0.062em 0em #969696 inset;
+          transition:
+            all var(--transition),
+            transform 0.3s ease;
+          position: relative;
+        }
+
+        .theme-switch__moon:hover {
+          transform: rotate(15deg);
+        }
+
+        .theme-switch__spot {
+          position: absolute;
+          top: 0.75em;
+          left: 0.312em;
+          width: 0.75em;
+          height: 0.75em;
+          border-radius: var(--container-radius);
+          background-color: var(--spot-color);
+          box-shadow: 0em 0.0312em 0.062em rgba(0, 0, 0, 0.25) inset;
+          transition: background-color 0.3s ease;
+          filter: url(#sketchy-sm);
+        }
+
+        .theme-switch__spot:nth-of-type(2) {
+          width: 0.375em;
+          height: 0.375em;
+          top: 0.937em;
+          left: 1.375em;
+        }
+        .theme-switch__spot:nth-last-of-type(3) {
+          width: 0.25em;
+          height: 0.25em;
+          top: 0.312em;
+          left: 0.812em;
+        }
+        .theme-switch__moon:hover .theme-switch__spot {
+          background-color: #7a7f8c;
+        }
+
+        .theme-switch__clouds {
+          width: 1.25em;
+          height: 1.25em;
+          background-color: var(--clouds-color);
+          border-radius: var(--container-radius);
+          position: absolute;
+          bottom: -0.625em;
+          left: 0.312em;
+          box-shadow:
+            0.937em 0.312em var(--clouds-color),
+            -0.312em -0.312em var(--back-clouds-color),
+            1.437em 0.375em var(--clouds-color),
+            0.5em -0.125em var(--back-clouds-color),
+            2.187em 0 var(--clouds-color),
+            1.25em -0.062em var(--back-clouds-color),
+            2.937em 0.312em var(--clouds-color),
+            2em -0.312em var(--back-clouds-color),
+            3.625em -0.062em var(--clouds-color),
+            2.625em 0em var(--back-clouds-color),
+            4.5em -0.312em var(--clouds-color),
+            3.375em -0.437em var(--back-clouds-color),
+            4.625em -1.75em 0 0.437em var(--clouds-color),
+            4em -0.625em var(--back-clouds-color),
+            4.125em -2.125em 0 0.437em var(--back-clouds-color);
+          transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
+          filter: url(#sketchy-sm);
+        }
+
+        .theme-switch__stars-container {
+          position: absolute;
+          color: var(--stars-color);
+          top: -100%;
+          left: 0.312em;
+          width: 2.75em;
+          height: auto;
+          transition: var(--transition);
+        }
+
+        .theme-switch__checkbox:checked + .theme-switch__container {
+          background-color: var(--container-night-bg);
+          background-image: linear-gradient(
+            to bottom,
+            var(--container-night-bg) 0%,
+            #252a4a 100%
+          );
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__circle-container {
+          left: calc(
+            100% - var(--circle-container-offset) - var(--circle-container-diameter)
+          );
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__circle-container:hover {
+          left: calc(
+            100% - var(--circle-container-offset) - var(--circle-container-diameter) -
+              0.187em
+          );
+        }
+
+        .theme-switch__circle-container:hover {
+          left: calc(var(--circle-container-offset) + 0.187em);
+        }
+
+        .theme-switch__checkbox:checked + .theme-switch__container .theme-switch__moon {
+          transform: translate(0);
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__clouds {
+          bottom: -4.062em;
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__stars-container {
+          top: 50%;
+          transform: translateY(-50%);
+        }
+
+        .theme-switch__container:hover .theme-switch__clouds {
+          transform: translateX(15px) scale(1.02);
+        }
+
+        .theme-switch__sun-moon-container::after {
+          content: "";
+          position: absolute;
+          inset: -5px;
+          background: radial-gradient(
+            circle,
+            rgba(255, 255, 255, 0.2) 0%,
+            transparent 70%
+          );
+          border-radius: 50%;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+
+        .theme-switch__sun-moon-container:hover::after {
+          opacity: 1;
+        }
+
+        .theme-switch__shooting-star {
+          position: absolute;
+          width: 2px;
+          height: 2px;
+          background: white;
+          top: 20%;
+          left: -10%;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+
+        .theme-switch__shooting-star-2 {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          background: white;
+          top: 35%;
+          left: -10%;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+
+        .theme-switch__meteor {
+          position: absolute;
+          width: 3px;
+          height: 3px;
+          background: #ffd700;
+          border-radius: 50%;
+          top: -10%;
+          left: 50%;
+          opacity: 0;
+          filter: blur(1px);
+          transition: opacity 0.3s ease;
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__shooting-star {
+          animation: shootingStar 2s linear infinite;
+          opacity: 1;
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__shooting-star-2 {
+          animation: shootingStar 3s linear infinite 1s;
+          opacity: 1;
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__meteor {
+          animation: meteor 4s linear infinite 2s;
+          opacity: 1;
+        }
+
+        @keyframes shootingStar {
+          0% {
+            transform: translateX(0) translateY(0) rotate(45deg);
+            opacity: 1;
+          }
+          100% {
+            transform: translateX(150px) translateY(150px) rotate(45deg);
+            opacity: 0;
+          }
+        }
+
+        @keyframes meteor {
+          0% {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(150px) scale(0.3);
+            opacity: 0;
+          }
+        }
+
+        .theme-switch__stars-cluster {
+          position: absolute;
+          inset: 0;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+
+        .theme-switch__stars-cluster .star {
+          position: absolute;
+          width: 2px;
+          height: 2px;
+          background: white;
+          border-radius: 50%;
+          box-shadow: 0 0 4px 1px white;
+        }
+
+        .theme-switch__stars-cluster .star:nth-child(1) {
+          top: 20%;
+          left: 20%;
+          animation: twinkle 1s infinite ease-in-out;
+        }
+        .theme-switch__stars-cluster .star:nth-child(2) {
+          top: 30%;
+          left: 55%;
+          animation: twinkle 1s infinite ease-in-out 0.3s;
+        }
+        .theme-switch__stars-cluster .star:nth-child(3) {
+          top: 40%;
+          left: 80%;
+          animation: twinkle 1s infinite ease-in-out 0.6s;
+        }
+        .theme-switch__stars-cluster .star:nth-child(4) {
+          top: 60%;
+          left: 30%;
+          animation: twinkle 1s infinite ease-in-out 0.9s;
+        }
+        .theme-switch__stars-cluster .star:nth-child(5) {
+          top: 70%;
+          left: 65%;
+          animation: twinkle 1s infinite ease-in-out 1.2s;
+        }
+
+        .theme-switch__aurora {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 20px;
+          background: linear-gradient(
+            90deg,
+            rgba(0, 255, 255, 0) 0%,
+            rgba(0, 255, 255, 0.2) 25%,
+            rgba(128, 0, 255, 0.2) 50%,
+            rgba(0, 255, 255, 0.2) 75%,
+            rgba(0, 255, 255, 0) 100%
+          );
+          opacity: 0;
+          filter: blur(4px);
+          transform: translateY(-100%);
+          transition: opacity 0.3s ease;
+        }
+
+        .theme-switch__comets {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+
+        .theme-switch__comets .comet {
+          position: absolute;
+          width: 2px;
+          height: 2px;
+          background: linear-gradient(90deg, white 0%, transparent 90%);
+          border-radius: 50%;
+          filter: blur(1px);
+        }
+
+        .theme-switch__comets .comet:nth-child(1) {
+          top: 30%;
+          left: -10%;
+          animation: cometMove 4s linear infinite;
+        }
+        .theme-switch__comets .comet:nth-child(2) {
+          top: 50%;
+          left: -10%;
+          animation: cometMove 6s linear infinite 2s;
+        }
+
+        @keyframes twinkle {
+          0%,
+          100% {
+            opacity: 0.3;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 1;
+            transform: scale(1.2);
+          }
+        }
+
+        @keyframes cometMove {
+          0% {
+            transform: translateX(0) translateY(0) rotate(-45deg) scale(1);
+            opacity: 0;
+          }
+          10% {
+            opacity: 1;
+          }
+          90% {
+            opacity: 1;
+          }
+          100% {
+            transform: translateX(200px) translateY(200px) rotate(-45deg) scale(0.2);
+            opacity: 0;
+          }
+        }
+
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__stars-cluster {
+          opacity: 1;
+        }
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__aurora {
+          opacity: 1;
+          animation: auroraWave 8s linear infinite;
+        }
+        .theme-switch__checkbox:checked
+          + .theme-switch__container
+          .theme-switch__comets {
+          opacity: 1;
+        }
+
+        @keyframes auroraWave {
+          0% {
+            transform: translateY(-100%) translateX(-50%);
+          }
+          100% {
+            transform: translateY(-100%) translateX(50%);
+          }
+        }
+
+        @media (max-width: 768px) {
+          .theme-switch {
+            --toggle-size: 11px;
+          }
+        }
+
         .nav-actions {
             display: flex;
             align-items: center;
             gap: 14px;
+        }
+
+        /* From Uiverse.io by vk-uiux - https://uiverse.io/vk-uiux/lucky-owl-16
+        MIT License, Copyright (c) vk-uiux (Vishal Kumar) */
+        #menuToggle {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #checkbox {
+            display: none;
+        }
+
+        .toggle {
+            position: relative;
+            width: 40px;
+            cursor: pointer;
+            margin: auto;
+            display: block;
+            height: calc(4px * 3 + 11px * 2);
+        }
+
+        .bar {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 4px;
+            border-radius: calc(4px / 2);
+            background: #ffffff;
+            color: inherit;
+            opacity: 1;
+            transition: none 0.35s cubic-bezier(.5,-0.35,.35,1.5) 0s;
+        }
+
+        .bar--top {
+            bottom: calc(50% + 11px + 4px/ 2);
+            transition-property: bottom,margin,transform;
+            transition-delay: calc(0s + 0.35s),0s,0s;
+        }
+
+        .bar--middle {
+            top: calc(50% - 4px/ 2);
+            transition-property: top,opacity;
+            transition-duration: 0.35s,0s;
+            transition-delay: calc(0s + 0.35s * 1.3),calc(0s + 0.35s * 1.3);
+        }
+
+        .bar--bottom {
+            top: calc(50% + 11px + 4px/ 2);
+            transition-property: top,transform;
+            transition-delay: 0s;
+        }
+
+        #checkbox:checked + .toggle .bar--top {
+            bottom: calc(50% - 11px - 4px);
+            margin-bottom: calc(11px + 4px/ 2);
+            transform: rotate(45deg);
+            transition-delay: calc(0s + 0.35s * .3),calc(0s + 0.35s * 1.3),calc(0s + 0.35s * 1.3);
+        }
+
+        #checkbox:checked + .toggle .bar--middle {
+            top: calc(50% + 11px);
+            opacity: 0;
+            transition-duration: 0.35s,0s;
+            transition-delay: 0s,calc(0s + 0.35s);
+        }
+
+        #checkbox:checked + .toggle .bar--bottom {
+            top: calc(50% - 4px/ 2);
+            transform: rotate(-45deg);
+            transition-delay: calc(0s + 0.35s * 1.3),calc(0s + 0.35s * 1.3);
+        }
+
+        /* القائمة الرأسية المنسدلة من زر التبديل */
+        .nav-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 16px);
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-color);
+            padding: 16px;
+            border-radius: 18px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(-12px) scale(0.95);
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            min-width: 220px;
+            z-index: 1001;
+        }
+
+        #checkbox:checked ~ .nav-dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        .nav-dropdown-menu .btn-login-nav,
+        .nav-dropdown-menu .btn-register-nav {
+            width: 100%;
+            text-align: center;
+            justify-content: center;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-sizing: border-box;
+            padding: 12px 20px;
+            font-size: 14.5px;
+            white-space: nowrap;
         }
 
         .btn-login-nav {
@@ -423,6 +1109,642 @@
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(12px); }
             to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= WELCOME INTRO VIDEO SPLASH ================= */
+        .welcome-splash-screen {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 999999;
+            background: var(--bg-main, #0c131d);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s ease;
+            cursor: pointer;
+            padding: 16px;
+            margin: 0;
+        }
+
+        .welcome-splash-screen.splash-fade-out {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .splash-video-container {
+            width: 100%;
+            max-width: 1100px;
+            max-height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: auto;
+        }
+
+        .splash-responsive-video {
+            width: 100%;
+            height: auto;
+            max-height: 80vh;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
+        }
+
+        @media (max-width: 1024px) {
+            .splash-video-container {
+                max-width: 90vw;
+                max-height: 75vh;
+            }
+            .splash-responsive-video {
+                max-height: 75vh;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .welcome-splash-screen {
+                padding: 12px;
+            }
+            .splash-video-container {
+                max-width: 100%;
+                max-height: 70vh;
+            }
+            .splash-responsive-video {
+                max-height: 70vh;
+            }
+            .splash-skip-pill {
+                top: 16px;
+                left: 16px;
+                padding: 6px 14px;
+                font-size: 12px;
+            }
+        }
+
+        .splash-skip-pill {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(8px);
+            color: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 8px 18px;
+            border-radius: 99px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+            z-index: 2;
+        }
+
+        .splash-skip-pill:hover {
+            background: rgba(0, 136, 255, 0.35);
+            border-color: #0088ff;
+            color: #ffffff;
+            transform: scale(1.05);
+        }
+
+        /* From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/fat-horse-65
+        MIT License, Copyright (c) Praashoo7 (Prashant) */
+        #view-404 {
+            padding: 40px 16px;
+        }
+
+        #view-404 .tv-404-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        #view-404 .main_wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30em;
+            height: 25em;
+            position: relative;
+        }
+
+        #view-404 .main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 5em;
+            position: relative;
+            z-index: 2;
+        }
+
+        #view-404 .antenna {
+            width: 5em;
+            height: 5em;
+            border-radius: 50%;
+            border: 2px solid black;
+            background-color: #f27405;
+            margin-bottom: -6em;
+            margin-left: 0em;
+            z-index: -1;
+            position: relative;
+        }
+        #view-404 .antenna_shadow {
+            position: absolute;
+            background-color: transparent;
+            width: 50px;
+            height: 56px;
+            margin-left: 1.68em;
+            border-radius: 45%;
+            transform: rotate(140deg);
+            border: 4px solid transparent;
+            box-shadow:
+                inset 0px 16px #a85103,
+                inset 0px 16px 1px 1px #a85103;
+            -moz-box-shadow:
+                inset 0px 16px #a85103,
+                inset 0px 16px 1px 1px #a85103;
+        }
+        #view-404 .antenna::after {
+            content: "";
+            position: absolute;
+            margin-top: -9.4em;
+            margin-left: 0.4em;
+            transform: rotate(-25deg);
+            width: 1em;
+            height: 0.5em;
+            border-radius: 50%;
+            background-color: #f69e50;
+        }
+        #view-404 .antenna::before {
+            content: "";
+            position: absolute;
+            margin-top: 0.2em;
+            margin-left: 1.25em;
+            transform: rotate(-20deg);
+            width: 1.5em;
+            height: 0.8em;
+            border-radius: 50%;
+            background-color: #f69e50;
+        }
+        #view-404 .a1 {
+            position: relative;
+            top: -102%;
+            left: -130%;
+            width: 12em;
+            height: 5.5em;
+            border-radius: 50px;
+            background-image: linear-gradient(
+                #171717,
+                #171717,
+                #353535,
+                #353535,
+                #171717
+            );
+            transform: rotate(-29deg);
+            clip-path: polygon(50% 0%, 49% 100%, 52% 100%);
+        }
+        #view-404 .a1d {
+            position: relative;
+            top: -211%;
+            left: -35%;
+            transform: rotate(45deg);
+            width: 0.5em;
+            height: 0.5em;
+            border-radius: 50%;
+            border: 2px solid black;
+            background-color: #979797;
+            z-index: 99;
+        }
+        #view-404 .a2 {
+            position: relative;
+            top: -210%;
+            left: -10%;
+            width: 12em;
+            height: 4em;
+            border-radius: 50px;
+            background-color: #171717;
+            background-image: linear-gradient(
+                #171717,
+                #171717,
+                #353535,
+                #353535,
+                #171717
+            );
+            margin-right: 5em;
+            clip-path: polygon(
+                47% 0,
+                47% 0,
+                34% 34%,
+                54% 25%,
+                32% 100%,
+                29% 96%,
+                49% 32%,
+                30% 38%
+            );
+            transform: rotate(-8deg);
+        }
+        #view-404 .a2d {
+            position: relative;
+            top: -294%;
+            left: 94%;
+            width: 0.5em;
+            height: 0.5em;
+            border-radius: 50%;
+            border: 2px solid black;
+            background-color: #979797;
+            z-index: 99;
+        }
+
+        #view-404 .notfound_text {
+            background-color: black;
+            padding-left: 0.3em;
+            padding-right: 0.3em;
+            font-size: 0.75em;
+            color: white;
+            letter-spacing: 0;
+            border-radius: 5px;
+            z-index: 10;
+        }
+        #view-404 .tv {
+            width: 17em;
+            height: 9em;
+            margin-top: 3em;
+            border-radius: 15px;
+            background-color: #d36604;
+            display: flex;
+            justify-content: center;
+            border: 2px solid #1d0e01;
+            box-shadow: inset 0.2em 0.2em #e69635;
+            position: relative;
+        }
+        #view-404 .tv::after {
+            content: "";
+            position: absolute;
+            width: 17em;
+            height: 9em;
+            border-radius: 15px;
+            background:
+                repeating-radial-gradient(#d36604 0 0.0001%, #00000070 0 0.0002%) 50% 0/2500px
+                    2500px,
+                repeating-conic-gradient(#d36604 0 0.0001%, #00000070 0 0.0002%) 60% 60%/2500px
+                    2500px;
+            background-blend-mode: difference;
+            opacity: 0.09;
+        }
+        #view-404 .cruve {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        #view-404 .curve_svg {
+            position: absolute;
+            margin-top: 0.25em;
+            margin-left: -0.25em;
+            height: 12px;
+            width: 12px;
+        }
+        #view-404 .display_div {
+            display: flex;
+            align-items: center;
+            align-self: center;
+            justify-content: center;
+            border-radius: 15px;
+            box-shadow: 3.5px 3.5px 0px #e69635;
+        }
+        #view-404 .screen_out {
+            width: auto;
+            height: auto;
+            border-radius: 10px;
+        }
+        #view-404 .screen_out1 {
+            width: 11em;
+            height: 7.75em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+        #view-404 .screen {
+            width: 13em;
+            height: 7.85em;
+            font-family: Montserrat, sans-serif;
+            border: 2px solid #1d0e01;
+            background:
+                repeating-radial-gradient(#000 0 0.0001%, #ffffff 0 0.0002%) 50% 0/2500px
+                    2500px,
+                repeating-conic-gradient(#000 0 0.0001%, #ffffff 0 0.0002%) 60% 60%/2500px
+                    2500px;
+            background-blend-mode: difference;
+            animation: tvNoise 0.2s infinite alternate;
+            border-radius: 10px;
+            z-index: 99;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #252525;
+            letter-spacing: 0.15em;
+            text-align: center;
+        }
+
+        #view-404 .screenM {
+            width: 13em;
+            height: 7.85em;
+            position: relative;
+            font-family: Montserrat, sans-serif;
+            background: linear-gradient(
+                to right,
+                #002fc6 0%,
+                #002bb2 14.2857142857%,
+                #3a3a3a 14.2857142857%,
+                #303030 28.5714285714%,
+                #ff0afe 28.5714285714%,
+                #f500f4 42.8571428571%,
+                #6c6c6c 42.8571428571%,
+                #626262 57.1428571429%,
+                #0affd9 57.1428571429%,
+                #00f5ce 71.4285714286%,
+                #3a3a3a 71.4285714286%,
+                #303030 85.7142857143%,
+                white 85.7142857143%,
+                #fafafa 100%
+            );
+            border-radius: 10px;
+            border: 2px solid black;
+            z-index: 99;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #252525;
+            letter-spacing: 0.15em;
+            text-align: center;
+            overflow: hidden;
+        }
+        #view-404 .screenM:before,
+        #view-404 .screenM:after {
+            content: "";
+            position: absolute;
+            left: 0;
+            z-index: 1;
+            width: 100%;
+        }
+        #view-404 .screenM:before {
+            top: 0;
+            height: 68.4782608696%;
+            background: linear-gradient(
+                to right,
+                white 0%,
+                #fafafa 14.2857142857%,
+                #ffe60a 14.2857142857%,
+                #f5dc00 28.5714285714%,
+                #0affd9 28.5714285714%,
+                #00f5ce 42.8571428571%,
+                #10ea00 42.8571428571%,
+                #0ed600 57.1428571429%,
+                #ff0afe 57.1428571429%,
+                #f500f4 71.4285714286%,
+                #ed0014 71.4285714286%,
+                #d90012 85.7142857143%,
+                #002fc6 85.7142857143%,
+                #002bb2 100%
+            );
+        }
+        #view-404 .screenM:after {
+            bottom: 0;
+            height: 21.7391304348%;
+            background: linear-gradient(
+                to right,
+                #006c6b 0%,
+                #005857 16.6666666667%,
+                white 16.6666666667%,
+                #fafafa 33.3333333333%,
+                #001b75 33.3333333333%,
+                #001761 50%,
+                #6c6c6c 50%,
+                #626262 66.6666666667%,
+                #929292 66.6666666667%,
+                #888888 83.3333333333%,
+                #3a3a3a 83.3333333333%,
+                #303030 100%
+            );
+        }
+
+        @keyframes tvNoise {
+            100% {
+                background-position:
+                    50% 0,
+                    60% 50%;
+            }
+        }
+
+        #view-404 .lines {
+            display: flex;
+            column-gap: 0.1em;
+            align-self: flex-end;
+        }
+        #view-404 .line1,
+        #view-404 .line3 {
+            width: 2px;
+            height: 0.5em;
+            background-color: black;
+            border-radius: 25px 25px 0px 0px;
+            margin-top: 0.5em;
+        }
+        #view-404 .line2 {
+            flex-grow: 1;
+            width: 2px;
+            height: 1em;
+            background-color: black;
+            border-radius: 25px 25px 0px 0px;
+        }
+
+        #view-404 .buttons_div {
+            width: 4.25em;
+            align-self: center;
+            height: 8em;
+            background-color: #e69635;
+            border: 2px solid #1d0e01;
+            padding: 0.6em;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            row-gap: 0.75em;
+            box-shadow: 3px 3px 0px #e69635;
+        }
+        #view-404 .b1 {
+            width: 1.65em;
+            height: 1.65em;
+            border-radius: 50%;
+            background-color: #7f5934;
+            border: 2px solid black;
+            position: relative;
+            box-shadow:
+                inset 2px 2px 1px #b49577,
+                -2px 0px #513721,
+                -2px 0px 0px 1px black;
+        }
+        #view-404 .b1::before {
+            content: "";
+            position: absolute;
+            margin-top: 1em;
+            margin-left: 0.5em;
+            transform: rotate(47deg);
+            border-radius: 5px;
+            width: 0.1em;
+            height: 0.4em;
+            background-color: #000000;
+        }
+        #view-404 .b1::after {
+            content: "";
+            position: absolute;
+            margin-top: 0.9em;
+            margin-left: 0.8em;
+            transform: rotate(47deg);
+            border-radius: 5px;
+            width: 0.1em;
+            height: 0.55em;
+            background-color: #000000;
+        }
+        #view-404 .b1 div {
+            content: "";
+            position: absolute;
+            margin-top: -0.1em;
+            margin-left: 0.65em;
+            transform: rotate(45deg);
+            width: 0.15em;
+            height: 1.5em;
+            background-color: #000000;
+        }
+        #view-404 .b2 {
+            width: 1.65em;
+            height: 1.65em;
+            border-radius: 50%;
+            background-color: #7f5934;
+            border: 2px solid black;
+            position: relative;
+            box-shadow:
+                inset 2px 2px 1px #b49577,
+                -2px 0px #513721,
+                -2px 0px 0px 1px black;
+        }
+        #view-404 .b2::before {
+            content: "";
+            position: absolute;
+            margin-top: 1.05em;
+            margin-left: 0.8em;
+            transform: rotate(-45deg);
+            border-radius: 5px;
+            width: 0.15em;
+            height: 0.4em;
+            background-color: #000000;
+        }
+        #view-404 .b2::after {
+            content: "";
+            position: absolute;
+            margin-top: -0.1em;
+            margin-left: 0.65em;
+            transform: rotate(-45deg);
+            width: 0.15em;
+            height: 1.5em;
+            background-color: #000000;
+        }
+        #view-404 .speakers {
+            display: flex;
+            flex-direction: column;
+            row-gap: 0.5em;
+        }
+        #view-404 .speakers .g1 {
+            display: flex;
+            column-gap: 0.25em;
+        }
+        #view-404 .speakers .g1 .g11,
+        #view-404 .speakers .g1 .g12,
+        #view-404 .speakers .g1 .g13 {
+            width: 0.65em;
+            height: 0.65em;
+            border-radius: 50%;
+            background-color: #7f5934;
+            border: 2px solid black;
+            box-shadow: inset 1.25px 1.25px 1px #b49577;
+        }
+        #view-404 .speakers .g {
+            width: auto;
+            height: 2px;
+            background-color: #171717;
+        }
+
+        #view-404 .bottom {
+            width: 100%;
+            height: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            column-gap: 8.7em;
+            position: relative;
+        }
+        #view-404 .base1,
+        #view-404 .base2 {
+            height: 1em;
+            width: 2em;
+            border: 2px solid #171717;
+            background-color: #4d4d4d;
+            margin-top: -0.15em;
+            z-index: -1;
+        }
+        #view-404 .base3 {
+            position: absolute;
+            height: 0.15em;
+            width: 17.5em;
+            background-color: #171717;
+            margin-top: 0.8em;
+        }
+
+        #view-404 .text_404 {
+            position: absolute;
+            display: flex;
+            flex-direction: row;
+            column-gap: 6em;
+            z-index: 1;
+            margin-bottom: 2em;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.5;
+            font-family: Montserrat, sans-serif;
+            color: var(--text-white, #fff);
+            pointer-events: none;
+        }
+        #view-404 .text_4041,
+        #view-404 .text_4042,
+        #view-404 .text_4043 {
+            font-size: 16px;
+            font-weight: 900;
+            transform: scaleY(18) scaleX(7);
+        }
+
+        @media only screen and (max-width: 1024px) {
+            #view-404 .screenM { display: flex; }
+            #view-404 .screen { display: none; }
+        }
+        @media only screen and (min-width: 1025px) {
+            #view-404 .screen { display: flex; }
+            #view-404 .screenM { display: none; }
+        }
+
+        @media only screen and (max-width: 495px) {
+            #view-404 .main_wrapper { font-size: 11px; }
+        }
+
+        @media only screen and (max-width: 360px) {
+            #view-404 .main_wrapper { font-size: 9.5px; }
         }
 
         /* ================= HERO SECTION ================= */
@@ -1342,6 +2664,19 @@
 </head>
 <body>
 
+    <!-- ================= WELCOME INTRO VIDEO SPLASH ================= -->
+    <div id="welcomeSplash" class="welcome-splash-screen" onclick="dismissWelcomeSplash()" role="dialog" aria-modal="true" aria-label="شاشة البداية">
+        <div class="splash-video-container">
+            <video id="splashVideo" class="splash-responsive-video" autoplay muted playsinline preload="auto">
+                <source src="welcome-video.mp4" type="video/mp4">
+            </video>
+        </div>
+        <button type="button" class="splash-skip-pill" onclick="event.stopPropagation(); dismissWelcomeSplash();" aria-label="تخطي">
+            <span>تخطي</span>
+            <i class="fa-solid fa-forward-step"></i>
+        </button>
+    </div>
+
     <!-- ================= GUEST PILL NAVBAR ================= -->
     <header class="navbar-wrapper" id="guestNavbar">
         <nav class="pill-navbar">
@@ -1353,14 +2688,80 @@
                     <span class="brand-text">أبو راضي</span>
                 </a>
 
-                <button class="theme-toggle" id="themeToggleBtn" title="تغيير المظهر">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <!-- From Uiverse.io by mamyapro123 - https://uiverse.io/mamyapro123/cuddly-warthog-66 -->
+                <!-- SVG Filters for Day/Night Theme Switch -->
+                <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+                  <defs>
+                    <filter id="sketchy" x="-10%" y="-10%" width="120%" height="120%">
+                      <feTurbulence type="turbulence" baseFrequency="0.035 0.042" numOctaves="4" result="noise" seed="42"></feTurbulence>
+                      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.5" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+                    </filter>
+                    <filter id="sketchy-sm" x="-18%" y="-18%" width="136%" height="136%">
+                      <feTurbulence type="turbulence" baseFrequency="0.06" numOctaves="3" result="noise" seed="7"></feTurbulence>
+                      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+                    </filter>
+                  </defs>
+                </svg>
+
+                <label class="theme-switch" title="تبديل المظهر النهاري / الليلي">
+                  <input class="theme-switch__checkbox" id="themeSwitchCheckbox" type="checkbox" checked />
+                  <div class="theme-switch__container">
+                    <div class="theme-switch__clouds"></div>
+                    <div class="theme-switch__stars-container">
+                      <svg fill="none" viewBox="0 0 144 55" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          fill="currentColor"
+                          d="M135.831 3.00688C135.055 3.85027 134.111 4.29946 133 4.35447C134.111 4.40947 135.055 4.85867 135.831 5.71123C136.607 6.55462 136.996 7.56303 136.996 8.72727C136.996 7.95722 137.172 7.25134 137.525 6.59129C137.886 5.93124 138.372 5.39954 138.98 5.00535C139.598 4.60199 140.268 4.39114 141 4.35447C139.88 4.2903 138.936 3.85027 138.16 3.00688C137.384 2.16348 136.996 1.16425 136.996 0C136.996 1.16425 136.607 2.16348 135.831 3.00688ZM31 23.3545C32.1114 23.2995 33.0551 22.8503 33.8313 22.0069C34.6075 21.1635 34.9956 20.1642 34.9956 19C34.9956 20.1642 35.3837 21.1635 36.1599 22.0069C36.9361 22.8503 37.8798 23.2903 39 23.3545C38.2679 23.3911 37.5976 23.602 36.9802 24.0053C36.3716 24.3995 35.8864 24.9312 35.5248 25.5913C35.172 26.2513 34.9956 26.9572 34.9956 27.7273C34.9956 26.563 34.6075 25.5546 33.8313 24.7112C33.0551 23.8587 32.1114 23.4095 31 23.3545ZM0 36.3545C1.11136 36.2995 2.05513 35.8503 2.83131 35.0069C3.6075 34.1635 3.99559 33.1642 3.99559 32C3.99559 33.1642 4.38368 34.1635 5.15987 35.0069C5.93605 35.8503 6.87982 36.2903 8 36.3545C7.26792 36.3911 6.59757 36.602 5.98015 37.0053C5.37155 37.3995 4.88644 37.9312 4.52481 38.5913C4.172 39.2513 3.99559 39.9572 3.99559 40.7273C3.99559 39.563 3.6075 38.5546 2.83131 37.7112C2.05513 36.8587 1.11136 36.4095 0 36.3545ZM56.8313 24.0069C56.0551 24.8503 55.1114 25.2995 54 25.3545C55.1114 25.4095 56.0551 25.8587 56.8313 26.7112C57.6075 27.5546 57.9956 28.563 57.9956 29.7273C57.9956 28.9572 58.172 28.2513 58.5248 27.5913C58.8864 26.9312 59.3716 26.3995 59.9802 26.0053C60.5976 25.602 61.2679 25.3911 62 25.3545C60.8798 25.2903 59.9361 24.8503 59.1599 24.0069C58.3837 23.1635 57.9956 22.1642 57.9956 21C57.9956 22.1642 57.6075 23.1635 56.8313 24.0069ZM81 25.3545C82.1114 25.2995 83.0551 24.8503 83.8313 24.0069C84.6075 23.1635 84.9956 22.1642 84.9956 21C84.9956 22.1642 85.3837 23.1635 86.1599 24.0069C86.9361 24.8503 87.8798 25.2903 89 25.3545C88.2679 25.3911 87.5976 25.602 86.9802 26.0053C86.3716 26.3995 85.8864 26.9312 85.5248 27.5913C85.172 28.2513 84.9956 28.9572 84.9956 29.7273C84.9956 28.563 84.6075 27.5546 83.8313 26.7112C83.0551 25.8587 82.1114 25.4095 81 25.3545ZM136 36.3545C137.111 36.2995 138.055 35.8503 138.831 35.0069C139.607 34.1635 139.996 33.1642 139.996 32C139.996 33.1642 140.384 34.1635 141.16 35.0069C141.936 35.8503 142.88 36.2903 144 36.3545C143.268 36.3911 142.598 36.602 141.98 37.0053C141.372 37.3995 140.886 37.9312 140.525 38.5913C140.172 39.2513 139.996 39.9572 139.996 40.7273C139.996 39.563 139.607 38.5546 138.831 37.7112C138.055 36.8587 137.111 36.4095 136 36.3545ZM101.831 49.0069C101.055 49.8503 100.111 50.2995 99 50.3545C100.111 50.4095 101.055 50.8587 101.831 51.7112C102.607 52.5546 102.996 53.563 102.996 54.7273C102.996 53.9572 103.172 53.2513 103.525 52.5913C103.886 51.9312 104.372 51.3995 104.98 51.0053C105.598 50.602 106.268 50.3911 107 50.3545C105.88 50.2903 104.936 49.8503 104.16 49.0069C103.384 48.1635 102.996 47.1642 102.996 46C102.996 47.1642 102.607 48.1635 101.831 49.0069Z"
+                          clip-rule="evenodd"
+                          fill-rule="evenodd"
+                        ></path>
+                      </svg>
+                    </div>
+                    <div class="theme-switch__circle-container">
+                      <div class="theme-switch__sun-moon-container">
+                        <div class="theme-switch__moon">
+                          <div class="theme-switch__spot"></div>
+                          <div class="theme-switch__spot"></div>
+                          <div class="theme-switch__spot"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="theme-switch__shooting-star"></div>
+                    <div class="theme-switch__shooting-star-2"></div>
+                    <div class="theme-switch__meteor"></div>
+                    <div class="theme-switch__stars-cluster">
+                      <div class="star"></div>
+                      <div class="star"></div>
+                      <div class="star"></div>
+                      <div class="star"></div>
+                      <div class="star"></div>
+                    </div>
+                    <div class="theme-switch__aurora"></div>
+                    <div class="theme-switch__comets">
+                      <div class="comet"></div>
+                      <div class="comet"></div>
+                    </div>
+                  </div>
+                </label>
             </div>
 
             <div class="nav-actions">
-                <a class="btn-login-nav" href="javascript:void(0)" onclick="navigateTo('login')">تسجيل الدخول <span class="en-label">Login</span></a>
-                <button class="btn-register-nav" onclick="navigateTo('register')">حساب جديد · <span class="en-label">Register</span></button>
+                <div id="menuToggle">
+                    <input id="checkbox" type="checkbox">
+                    <label class="toggle" for="checkbox" data-testid="navMenuToggle" title="القائمة">
+                        <div class="bar bar--top"></div>
+                        <div class="bar bar--middle"></div>
+                        <div class="bar bar--bottom"></div>
+                    </label>
+                    <div class="nav-dropdown-menu" id="navDropdownMenu">
+                        <a class="btn-login-nav" href="javascript:void(0)" onclick="navigateTo('login'); closeNavMenu();">
+                            <i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول <span class="en-label">Login</span>
+                        </a>
+                        <button class="btn-register-nav" onclick="navigateTo('register'); closeNavMenu();">
+                            <i class="fa-solid fa-user-plus"></i> حساب جديد · <span class="en-label">Register</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </nav>
     </header>
@@ -1411,7 +2812,6 @@
             <li onclick="navigateTo('my-courses'); toggleSidebar(false);"><i class="fa-solid fa-graduation-cap"></i> كورساتي المشترك فيها</li>
             <li onclick="navigateTo('account'); toggleSidebar(false);"><i class="fa-solid fa-user-gear"></i> تفاصيل حسابي</li>
             <li onclick="showToast('قسم المنتدى التعليمي متاح قريباً!')"><i class="fa-solid fa-users"></i> المنتدى <span class="badge-soon">قريباً</span></li>
-            <li onclick="showToast('لا توجد بثوث مباشرة مجدولة الآن')"><i class="fa-solid fa-video"></i> اللايفات المباشرة</li>
             <li onclick="toggleTheme()"><i class="fa-solid fa-moon"></i> الوضع الليلي / النهاري</li>
         </ul>
 
@@ -1436,7 +2836,7 @@
             <p class="hero-subtitle">
                 منصة <strong>أبو راضي</strong> التعليمية بتساعدك تذاكر صح، تتابع دروسك أول بأول، وتوصل لأعلى درجاتك في الثانوية العامة بكل سهولة وراحة.
             </p>
-            <button class="btn-cta-green" onclick="scrollToCourses()">
+            <button class="btn-cta-green" onclick="navigateTo('register')">
                 ابدأ رحلتك الآن
             </button>
 
@@ -1485,18 +2885,10 @@
 
                 <form onsubmit="handleLogin(event)">
                     <div class="form-group">
-                        <label for="loginEmail" class="sr-only">البريد الإلكتروني</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-envelope field-icon"></i>
-                            <input type="email" class="form-control ltr-input" id="loginEmail" data-field="email" placeholder="البريد الإلكتروني" autocomplete="email">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
                         <label for="loginPhone" class="sr-only">رقم الهاتف</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="tel" class="form-control" id="loginPhone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel">
+                            <input type="tel" class="form-control" id="loginPhone" data-field="phone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel" required>
                         </div>
                     </div>
 
@@ -1504,8 +2896,24 @@
                         <label for="loginPassword" class="sr-only">كلمة السر</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="loginPassword" data-field="password" placeholder="كلمة السر" autocomplete="current-password">
+                            <input type="password" class="form-control" id="loginPassword" data-field="password" placeholder="كلمة السر" autocomplete="current-password" required>
                             <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('loginPassword', this)"></i>
+                        </div>
+                    </div>
+
+                    <!-- خيار الدخول الاحتياطي بالبريد الإلكتروني -->
+                    <div id="emailBackupSection" style="margin-bottom: 14px;">
+                        <div style="text-align: right;">
+                            <button type="button" onclick="toggleEmailBackupLogin()" id="toggleEmailBackupBtn" style="background:none; border:none; color:var(--text-muted); font-size:12px; cursor:pointer; text-decoration:underline; padding:0;">
+                                <i class="fa-regular fa-envelope"></i> الدخول بالبريد الإلكتروني (طريقة احتياطية)
+                            </button>
+                        </div>
+                        <div class="form-group" id="loginEmailGroup" style="display:none; margin-top:10px;">
+                            <label for="loginEmail" class="sr-only">البريد الإلكتروني (احتياطي)</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-envelope field-icon"></i>
+                                <input type="email" class="form-control ltr-input" id="loginEmail" data-field="email" placeholder="البريد الإلكتروني (مثال: student@domain.com)" autocomplete="email">
+                            </div>
                         </div>
                     </div>
 
@@ -1530,11 +2938,24 @@
 
             <div class="progress-step-bar">
                 <div class="step-labels">
-                    <span>الخطوة الأولى</span>
-                    <span>30%</span>
+                    <span id="regStepTitle">الخطوة الأولى: البيانات الشخصية</span>
+                    <span id="regStepPercent">33%</span>
                 </div>
                 <div class="progress-track">
-                    <div class="progress-fill"></div>
+                    <div class="progress-fill" id="regProgressFill" style="width: 33%;"></div>
+                </div>
+            </div>
+
+            <!-- مؤشرات المراحل التفاعلية -->
+            <div class="step-wizard-nav" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 8px;">
+                <div class="step-indicator" id="stepIndicator1" onclick="setRegStep(1)" style="flex: 1; text-align: center; padding: 10px 6px; border-radius: 12px; background: rgba(0, 136, 255, 0.12); color: var(--primary-blue); font-weight: 800; font-size: 13px; border: 1.5px solid var(--primary-blue); cursor: pointer; transition: 0.3s ease;">
+                    <i class="fa-solid fa-user"></i> 1. الشخصية
+                </div>
+                <div class="step-indicator" id="stepIndicator2" onclick="nextRegStep(2)" style="flex: 1; text-align: center; padding: 10px 6px; border-radius: 12px; background: var(--bg-card); color: var(--text-muted); font-weight: 700; font-size: 13px; border: 1.5px solid var(--border-color); cursor: pointer; transition: 0.3s ease;">
+                    <i class="fa-solid fa-graduation-cap"></i> 2. الدراسية
+                </div>
+                <div class="step-indicator" id="stepIndicator3" onclick="nextRegStep(3)" style="flex: 1; text-align: center; padding: 10px 6px; border-radius: 12px; background: var(--bg-card); color: var(--text-muted); font-weight: 700; font-size: 13px; border: 1.5px solid var(--border-color); cursor: pointer; transition: 0.3s ease;">
+                    <i class="fa-solid fa-lock"></i> 3. الحساب
                 </div>
             </div>
 
@@ -1553,185 +2974,224 @@
                 </p>
 
                 <form onsubmit="handleRegister(event)">
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label for="regFirstName" class="sr-only">الاسم الأول</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regFirstName" data-field="name" placeholder="الاسم الأول" autocomplete="given-name">
+                    <!-- ================= المرحلة الأولى: البيانات الشخصية ================= -->
+                    <div class="reg-step" id="regStep1">
+                        <div style="background:rgba(0,136,255,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
+                            <i class="fa-solid fa-user"></i> 1. البيانات الشخصية للطالب
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="regFirstName" class="sr-only">الاسم الأول</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-user field-icon"></i>
+                                    <input type="text" class="form-control" id="regFirstName" data-field="name" placeholder="الاسم الأول" autocomplete="given-name">
+                                </div>
+                                <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                             </div>
-                            <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
-                        </div>
 
-                        <div class="form-group">
-                            <label for="regSecondName" class="sr-only">الاسم الثاني</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regSecondName" placeholder="الاسم الثاني" autocomplete="off">
+                            <div class="form-group">
+                                <label for="regSecondName" class="sr-only">الاسم الثاني</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-user field-icon"></i>
+                                    <input type="text" class="form-control" id="regSecondName" placeholder="الاسم الثاني" autocomplete="off">
+                                </div>
+                                <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                             </div>
-                            <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
-                        </div>
 
-                        <div class="form-group">
-                            <label for="regThirdName" class="sr-only">الاسم الثالث</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regThirdName" placeholder="الاسم الثالث" autocomplete="off">
+                            <div class="form-group">
+                                <label for="regThirdName" class="sr-only">الاسم الثالث</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-user field-icon"></i>
+                                    <input type="text" class="form-control" id="regThirdName" placeholder="الاسم الثالث" autocomplete="off">
+                                </div>
+                                <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                             </div>
-                            <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
-                        </div>
 
-                        <div class="form-group">
-                            <label for="regLastName" class="sr-only">الاسم الأخير</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" class="form-control" id="regLastName" placeholder="الاسم الأخير" autocomplete="family-name">
-                            </div>
-                            <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="regPhone" class="sr-only">رقم الهاتف</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="tel" class="form-control" id="regPhone" data-field="phone" placeholder="رقم الهاتف" autocomplete="tel">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="regEmail" class="sr-only">البريد الإلكتروني</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-envelope field-icon"></i>
-                            <input type="email" class="form-control ltr-input" id="regEmail" data-field="email" placeholder="البريد الإلكتروني (يتم إنشاؤه تلقائياً من رقم الهاتف)" autocomplete="email">
-                        </div>
-                        <span class="helper-hint">يتم إنشاء الإيميل تلقائياً من رقم الهاتف، ويمكنك تعديله إذا أردت</span>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="regGrade" class="sr-only">الصف الدراسي</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-graduation-cap field-icon"></i>
-                            <input type="text" class="form-control" id="regGrade" data-field="grade" placeholder="الصف الدراسي (مثال: 10)">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="regNationalId" class="sr-only">رقم الطالب القومي</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-id-card field-icon"></i>
-                            <input type="text" class="form-control" id="regNationalId" placeholder="رقم الطالب القومي (14 رقم)" maxlength="14" inputmode="numeric">
-                        </div>
-                        <span class="helper-hint">رقم بطاقة الطالب نفسه، مش ولي الأمر</span>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label for="regFatherPhone" class="sr-only">رقم هاتف الأب</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-phone-alt field-icon"></i>
-                                <input type="tel" class="form-control" id="regFatherPhone" placeholder="رقم هاتف الأب" autocomplete="tel">
+                            <div class="form-group">
+                                <label for="regLastName" class="sr-only">الاسم الأخير</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-user field-icon"></i>
+                                    <input type="text" class="form-control" id="regLastName" placeholder="الاسم الأخير" autocomplete="family-name">
+                                </div>
+                                <span class="helper-hint">اكتب اسمك بالعربي زي اللي موجود في البطاقة</span>
                             </div>
                         </div>
+
                         <div class="form-group">
-                            <label for="regMotherPhone" class="sr-only">رقم هاتف الأم</label>
+                            <label for="regNationalId" class="sr-only">رقم الطالب القومي</label>
                             <div class="input-wrapper">
-                                <i class="fa-solid fa-phone-alt field-icon"></i>
-                                <input type="tel" class="form-control" id="regMotherPhone" placeholder="رقم هاتف الأم" autocomplete="tel">
+                                <i class="fa-solid fa-id-card field-icon"></i>
+                                <input type="text" class="form-control" id="regNationalId" placeholder="رقم الطالب القومي (14 رقم)" maxlength="14" inputmode="numeric">
+                            </div>
+                            <span class="helper-hint">رقم بطاقة الطالب نفسه، مش ولي الأمر</span>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="regGovernorate" class="sr-only">المحافظة</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-map-marker-alt field-icon"></i>
+                                    <input type="text" class="form-control" id="regGovernorate" placeholder="المحافظة (مثال: القاهرة)">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="regGender" class="sr-only">النوع</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-venus-mars field-icon"></i>
+                                    <select class="form-control" id="regGender">
+                                        <option value="" disabled selected>اختر النوع</option>
+                                        <option value="ذكر">ذكر</option>
+                                        <option value="أنثى">أنثى</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
+
+                        <button type="button" class="btn-solid-blue" onclick="nextRegStep(2)" style="width:100%; padding:14px; font-size:16px; margin-top:10px;">
+                            المتابعة للبيانات الدراسية · <span class="en-label">Next</span> <i class="fa-solid fa-arrow-left"></i>
+                        </button>
                     </div>
 
-                    <div class="form-grid-2">
+                    <!-- ================= المرحلة الثانية: البيانات الدراسية وأولياء الأمور ================= -->
+                    <div class="reg-step" id="regStep2" style="display:none;">
+                        <div style="background:rgba(0,136,255,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
+                            <i class="fa-solid fa-graduation-cap"></i> 2. البيانات الدراسية وبيانات ولي الأمر
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regGrade" class="sr-only">الصف الدراسي</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-graduation-cap field-icon"></i>
+                                <input type="text" class="form-control" id="regGrade" data-field="grade" placeholder="الصف الدراسي (مثال: 10 أو 3 ثانوي)">
+                            </div>
+                        </div>
+
                         <div class="form-group">
                             <label for="regSchoolName" class="sr-only">اسم المدرسة</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-school field-icon"></i>
-                                <input type="text" class="form-control" id="regSchoolName" placeholder="اسم المدرسة">
+                                <input type="text" class="form-control" id="regSchoolName" placeholder="اسم المدرسة (اختياري)">
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label for="regGovernorate" class="sr-only">المحافظة</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-map-marker-alt field-icon"></i>
-                                <input type="text" class="form-control" id="regGovernorate" placeholder="المحافظة (مثال: القاهرة)" required>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label for="regSystem" class="sr-only">النظام الدراسي</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-book field-icon"></i>
-                                <select class="form-control" id="regSystem" required>
-                                    <option value="" disabled selected>اختر النظام الدراسي</option>
-                                    <option value="عام">ثانوية عامة</option>
-                                    <option value="أزهر">ثانوية أزهرية</option>
-                                    <option value="بكالوريا">بكالوريا / دبلومة</option>
-                                </select>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="regSystem" class="sr-only">النظام الدراسي</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-book field-icon"></i>
+                                    <select class="form-control" id="regSystem">
+                                        <option value="" disabled selected>اختر النظام الدراسي</option>
+                                        <option value="عام">ثانوية عامة</option>
+                                        <option value="أزهر">ثانوية أزهرية</option>
+                                        <option value="بكالوريا">بكالوريا / دبلومة</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="regTrack" class="sr-only">الشعبة / المسار</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-route field-icon"></i>
+                                    <select class="form-control" id="regTrack">
+                                        <option value="" disabled selected>اختر الشعبة / المسار</option>
+                                        <option value="علمي علوم">علمي علوم</option>
+                                        <option value="علمي رياضة">علمي رياضة</option>
+                                        <option value="أدبي">أدبي</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label for="regTrack" class="sr-only">الشعبة / المسار</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-route field-icon"></i>
-                                <select class="form-control" id="regTrack" required>
-                                    <option value="" disabled selected>اختر الشعبة / المسار</option>
-                                    <option value="علمي علوم">علمي علوم</option>
-                                    <option value="علمي رياضة">علمي رياضة</option>
-                                    <option value="أدبي">أدبي</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div class="form-grid-2">
                         <div class="form-group">
                             <label for="regReligionSubject" class="sr-only">مادة التربية الدينية</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-book-open field-icon"></i>
-                                <select class="form-control" id="regReligionSubject" required>
+                                <select class="form-control" id="regReligionSubject">
                                     <option value="" disabled selected>مادة التربية الدينية</option>
                                     <option value="إسلامي">التربية الإسلامية</option>
                                     <option value="مسيحي">التربية المسيحية</option>
                                 </select>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label for="regGender" class="sr-only">النوع</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-venus-mars field-icon"></i>
-                                <select class="form-control" id="regGender" required>
-                                    <option value="" disabled selected>اختر النوع</option>
-                                    <option value="ذكر">ذكر</option>
-                                    <option value="أنثى">أنثى</option>
-                                </select>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="regFatherPhone" class="sr-only">رقم هاتف الأب</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-phone-alt field-icon"></i>
+                                    <input type="tel" class="form-control" id="regFatherPhone" placeholder="رقم هاتف الأب (اختياري)" autocomplete="tel">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="regMotherPhone" class="sr-only">رقم هاتف الأم</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-phone-alt field-icon"></i>
+                                    <input type="tel" class="form-control" id="regMotherPhone" placeholder="رقم هاتف الأم (اختياري)" autocomplete="tel">
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="form-group">
-                        <label for="regPassword" class="sr-only">كلمة المرور</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="regPassword" data-field="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password">
-                            <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('regPassword', this)"></i>
+                        <div style="display:flex; gap:12px; margin-top:14px;">
+                            <button type="button" class="btn-outline-blue" onclick="setRegStep(1)" style="flex:1; padding:12px; font-size:15px;">
+                                <i class="fa-solid fa-arrow-right"></i> السابق · <span class="en-label">Back</span>
+                            </button>
+                            <button type="button" class="btn-solid-blue" onclick="nextRegStep(3)" style="flex:2; padding:12px; font-size:15px;">
+                                المتابعة لبيانات الحساب · <span class="en-label">Next</span> <i class="fa-solid fa-arrow-left"></i>
+                            </button>
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label for="regPasswordConfirm" class="sr-only">تأكيد كلمة المرور</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="regPasswordConfirm" data-field="confirmPassword" placeholder="تأكيد كلمة المرور" autocomplete="new-password">
-                            <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('regPasswordConfirm', this)"></i>
+                    <!-- ================= المرحلة الثالثة: بيانات الدخول والأمان ================= -->
+                    <div class="reg-step" id="regStep3" style="display:none;">
+                        <div style="background:rgba(0,136,255,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
+                            <i class="fa-solid fa-lock"></i> 3. بيانات تسجيل الدخول والأمان
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regPhone" class="sr-only">رقم الهاتف</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-phone field-icon"></i>
+                                <input type="tel" class="form-control" id="regPhone" data-field="phone" placeholder="رقم الهاتف الأساسي (يُستخدم لتسجيل الدخول)" autocomplete="tel">
+                            </div>
+                            <span class="helper-hint">هذا هو الرقم الذي ستسجل به الدخول للمنصة لاحقاً</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regEmail" class="sr-only">البريد الإلكتروني</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-envelope field-icon"></i>
+                                <input type="email" class="form-control ltr-input" id="regEmail" data-field="email" placeholder="البريد الإلكتروني (يتم إنشاؤه تلقائياً من رقم الهاتف)" autocomplete="email">
+                            </div>
+                            <span class="helper-hint">يتم إنشاء الإيميل تلقائياً من رقم الهاتف، ويمكنك تغييره إن أردت</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regPassword" class="sr-only">كلمة المرور</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-lock field-icon"></i>
+                                <input type="password" class="form-control" id="regPassword" data-field="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password">
+                                <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('regPassword', this)"></i>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regPasswordConfirm" class="sr-only">تأكيد كلمة المرور</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-lock field-icon"></i>
+                                <input type="password" class="form-control" id="regPasswordConfirm" data-field="confirmPassword" placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+                                <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('regPasswordConfirm', this)"></i>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:12px; margin-top:14px;">
+                            <button type="button" class="btn-outline-blue" onclick="setRegStep(2)" style="flex:1; padding:12px; font-size:15px;">
+                                <i class="fa-solid fa-arrow-right"></i> السابق · <span class="en-label">Back</span>
+                            </button>
+                            <button type="submit" class="btn-solid-blue" id="registerSubmitBtn" style="flex:2; padding:12px; font-size:15px;">
+                                إنشاء الحساب والمتابعة · <span class="en-label">Create Account</span>
+                            </button>
                         </div>
                     </div>
-
-                    <button type="submit" class="btn-solid-blue" id="registerSubmitBtn" style="width:100%; padding:14px; font-size:16px; margin-top:10px;">
-                        إنشاء الحساب والمتابعة · <span class="en-label">Create Account</span>
-                    </button>
                 </form>
             </div>
         </div>
@@ -1926,6 +3386,97 @@
             <h3 class="section-title" style="font-size:24px; margin-top:30px; margin-bottom:10px;">ملاحظاتي الدراسية</h3>
             <div id="noteDisplay" data-testid="noteDisplay" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:16px; padding:18px; min-height:90px; color:var(--text-muted); font-size:14.5px; line-height:1.8; white-space:pre-wrap;">
                 لا توجد ملاحظات بعد — افتح المفكرة من الزر العائم (Notes) لتدوين ملاحظاتك.
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= 7. 404 NOT FOUND VIEW (الصفحة غير موجودة) ================= -->
+    <!-- From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/fat-horse-65
+         MIT License, Copyright (c) Praashoo7 (Prashant) -->
+    <section id="view-404" class="view-section inactive" data-testid="view-404">
+        <div style="max-width: 800px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 65vh; padding: 20px 10px;">
+            <div class="tv-404-container">
+                <div class="main_wrapper">
+                    <div class="main">
+                        <div class="antenna">
+                            <div class="antenna_shadow"></div>
+                            <div class="a1"></div>
+                            <div class="a1d"></div>
+                            <div class="a2"></div>
+                            <div class="a2d"></div>
+                        </div>
+                        <div class="tv">
+                            <div class="cruve">
+                                <svg
+                                    class="curve_svg"
+                                    version="1.1"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    xmlns:xlink="http://www.w3.org/1999/xlink"
+                                    viewBox="0 0 189.929 189.929"
+                                    xml:space="preserve"
+                                >
+                                    <path
+                                        d="M70.343,70.343c-30.554,30.553-44.806,72.7-39.102,115.635l-29.738,3.951C-5.442,137.659,11.917,86.34,49.129,49.13
+                                        C86.34,11.918,137.664-5.445,189.928,1.502l-3.95,29.738C143.041,25.536,100.895,39.789,70.343,70.343z"
+                                    ></path>
+                                </svg>
+                            </div>
+                            <div class="display_div">
+                                <div class="screen_out">
+                                    <div class="screen_out1">
+                                        <div class="screen">
+                                            <span class="notfound_text">غير موجودة</span>
+                                        </div>
+                                        <div class="screenM">
+                                            <span class="notfound_text">غير موجودة</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="lines">
+                                <div class="line1"></div>
+                                <div class="line2"></div>
+                                <div class="line3"></div>
+                            </div>
+                            <div class="buttons_div">
+                                <div class="b1"><div></div></div>
+                                <div class="b2"></div>
+                                <div class="speakers">
+                                    <div class="g1">
+                                        <div class="g11"></div>
+                                        <div class="g12"></div>
+                                        <div class="g13"></div>
+                                    </div>
+                                    <div class="g"></div>
+                                    <div class="g"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bottom">
+                            <div class="base1"></div>
+                            <div class="base2"></div>
+                            <div class="base3"></div>
+                        </div>
+                    </div>
+                    <div class="text_404">
+                        <div class="text_4041">4</div>
+                        <div class="text_4042">0</div>
+                        <div class="text_4043">4</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px;">
+                <h2 style="font-size: 28px; font-weight: 800; color: var(--text-white); margin-bottom: 12px;">
+                    عفواً، الصفحة التي تبحث عنها غير موجودة!
+                </h2>
+                <p style="color: var(--text-muted); font-size: 16px; margin-bottom: 24px; max-width: 500px;">
+                    يبدو أن الرابط غير صحيح أو تم نقل الصفحة. لا تقلق، يمكنك العودة للصفحة الرئيسية دائماً.
+                </p>
+                <button class="btn-primary" onclick="navigateTo('home')" style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 28px; font-size: 16px; border-radius: 12px;">
+                    <i class="fa-solid fa-house"></i>
+                    الرجوع للرئيسية
+                </button>
             </div>
         </div>
     </section>
@@ -2155,6 +3706,9 @@
         onValue(coursesRef, (snapshot) => {
             coursesData = normalizeCourses(snapshot.val());
             renderCourses(coursesData);
+            if (typeof window.markDataReady === 'function') {
+                window.markDataReady();
+            }
         });
 
         // Escapes text before it is inserted via innerHTML, to prevent stored XSS
@@ -2292,9 +3846,17 @@
         function navigateTo(viewName) {
             document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
             const target = document.getElementById(`view-${viewName}`);
-            if (target) target.classList.add('active');
+            if (target) {
+                target.classList.add('active');
+            } else {
+                const notFound = document.getElementById('view-404');
+                if (notFound) notFound.classList.add('active');
+            }
             if (viewName === 'my-courses') {
                 renderEnrolledCourses();
+            }
+            if (viewName === 'register') {
+                setRegStep(1);
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -2330,20 +3892,43 @@
         }
         window.filterCoursesBySearch = filterCoursesBySearch;
 
-        // Theme Toggle
-        const themeBtn = document.getElementById('themeToggleBtn');
-        if (themeBtn) {
-            themeBtn.addEventListener('click', toggleTheme);
+        // Theme Toggle (Uiverse Cuddly Warthog)
+        const themeSwitchCheckbox = document.getElementById('themeSwitchCheckbox');
+        if (themeSwitchCheckbox) {
+            // Checked = night/dark mode (default), Unchecked = day/light mode
+            themeSwitchCheckbox.checked = !document.body.classList.contains('light-mode');
+            themeSwitchCheckbox.addEventListener('change', function () {
+                if (this.checked) {
+                    document.body.classList.remove('light-mode');
+                } else {
+                    document.body.classList.add('light-mode');
+                }
+            });
         }
 
         function toggleTheme() {
             document.body.classList.toggle('light-mode');
             const isLight = document.body.classList.contains('light-mode');
-            if (themeBtn) {
-                themeBtn.innerHTML = isLight ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+            if (themeSwitchCheckbox) {
+                themeSwitchCheckbox.checked = !isLight;
             }
         }
         window.toggleTheme = toggleTheme;
+
+        // Navigation Menu Toggle (Uiverse Lucky Owl)
+        function closeNavMenu() {
+            const cb = document.getElementById('checkbox');
+            if (cb) cb.checked = false;
+        }
+        window.closeNavMenu = closeNavMenu;
+
+        document.addEventListener('click', (e) => {
+            const toggle = document.getElementById('menuToggle');
+            const checkbox = document.getElementById('checkbox');
+            if (toggle && checkbox && checkbox.checked && !toggle.contains(e.target)) {
+                checkbox.checked = false;
+            }
+        });
 
         // Sidebar
         function toggleSidebar(open) {
@@ -2374,10 +3959,30 @@ function phoneToPseudoEmail(rawPhone) {
     return `${digitsOnly}@aburadi-students.local`;
 }
 
+function toggleEmailBackupLogin() {
+    const group = document.getElementById('loginEmailGroup');
+    const phoneInput = document.getElementById('loginPhone');
+    const btn = document.getElementById('toggleEmailBackupBtn');
+    if (!group) return;
+    if (group.style.display === 'none') {
+        group.style.display = 'block';
+        if (phoneInput) phoneInput.removeAttribute('required');
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-phone"></i> الدخول برقم الهاتف (الافتراضي)';
+    } else {
+        group.style.display = 'none';
+        if (phoneInput) phoneInput.setAttribute('required', 'required');
+        const emailEl = document.getElementById('loginEmail');
+        if (emailEl) emailEl.value = '';
+        if (btn) btn.innerHTML = '<i class="fa-regular fa-envelope"></i> الدخول بالبريد الإلكتروني (طريقة احتياطية)';
+    }
+}
+window.toggleEmailBackupLogin = toggleEmailBackupLogin;
+
 async function handleLogin(e) {
     e.preventDefault();
-    const phoneInput = document.getElementById('loginPhone').value.trim();
-    const emailInput = document.getElementById('loginEmail').value.trim();
+    const phoneInput = document.getElementById('loginPhone') ? document.getElementById('loginPhone').value.trim() : '';
+    const emailEl = document.getElementById('loginEmail');
+    const emailInput = emailEl ? emailEl.value.trim() : '';
     const passwordInput = document.getElementById('loginPassword').value;
 
     if (!passwordInput) {
@@ -2385,18 +3990,32 @@ async function handleLogin(e) {
         return;
     }
 
-    // Login accepts either the derived pseudo-email (from the phone number)
-    // or an explicitly entered email address.
-    const email = emailInput || phoneToPseudoEmail(phoneInput);
-    if (!emailInput) {
-        const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
-        if (digitsOnly.length < 10 || digitsOnly.length > 15) {
-            showToast('رقم الهاتف غير صالح');
+    let email = '';
+    if (emailInput) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput)) {
+            showToast('البريد الإلكتروني غير صالح');
             return;
         }
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showToast('البريد الإلكتروني غير صالح');
-        return;
+        email = emailInput;
+    } else {
+        if (!phoneInput) {
+            showToast('يرجى إدخال رقم الهاتف');
+            return;
+        }
+        if (phoneInput.includes('@')) {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(phoneInput)) {
+                showToast('البريد الإلكتروني غير صالح');
+                return;
+            }
+            email = phoneInput;
+        } else {
+            const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
+            if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+                showToast('رقم الهاتف غير صالح');
+                return;
+            }
+            email = phoneToPseudoEmail(digitsOnly);
+        }
     }
 
     const submitBtn = document.getElementById('loginSubmitBtn');
@@ -2450,6 +4069,126 @@ async function handleLogin(e) {
     }
 }
 window.handleLogin = handleLogin;
+
+// Multi-step Registration Wizard Logic
+let currentRegStep = 1;
+function setRegStep(step) {
+    currentRegStep = step;
+    const step1 = document.getElementById('regStep1');
+    const step2 = document.getElementById('regStep2');
+    const step3 = document.getElementById('regStep3');
+    const titleEl = document.getElementById('regStepTitle');
+    const percentEl = document.getElementById('regStepPercent');
+    const fillEl = document.getElementById('regProgressFill');
+    const ind1 = document.getElementById('stepIndicator1');
+    const ind2 = document.getElementById('stepIndicator2');
+    const ind3 = document.getElementById('stepIndicator3');
+
+    if (step === 1) {
+        if (step1) step1.style.display = 'block';
+        if (step2) step2.style.display = 'none';
+        if (step3) step3.style.display = 'none';
+        if (titleEl) titleEl.textContent = 'الخطوة الأولى: البيانات الشخصية';
+        if (percentEl) percentEl.textContent = '33%';
+        if (fillEl) fillEl.style.width = '33%';
+    } else if (step === 2) {
+        if (step1) step1.style.display = 'none';
+        if (step2) step2.style.display = 'block';
+        if (step3) step3.style.display = 'none';
+        if (titleEl) titleEl.textContent = 'الخطوة الثانية: البيانات الدراسية وأولياء الأمور';
+        if (percentEl) percentEl.textContent = '66%';
+        if (fillEl) fillEl.style.width = '66%';
+    } else if (step === 3) {
+        if (step1) step1.style.display = 'none';
+        if (step2) step2.style.display = 'none';
+        if (step3) step3.style.display = 'block';
+        if (titleEl) titleEl.textContent = 'الخطوة الثالثة: بيانات الدخول وتأكيد الحساب';
+        if (percentEl) percentEl.textContent = '100%';
+        if (fillEl) fillEl.style.width = '100%';
+    }
+
+    [ind1, ind2, ind3].forEach((ind, i) => {
+        if (!ind) return;
+        const s = i + 1;
+        if (s === step) {
+            ind.style.background = 'rgba(0, 136, 255, 0.12)';
+            ind.style.borderColor = 'var(--primary-blue)';
+            ind.style.color = 'var(--primary-blue)';
+            ind.style.fontWeight = '800';
+        } else if (s < step) {
+            ind.style.background = 'rgba(16, 185, 129, 0.1)';
+            ind.style.borderColor = 'var(--accent-mint)';
+            ind.style.color = 'var(--accent-mint)';
+            ind.style.fontWeight = '700';
+        } else {
+            ind.style.background = 'var(--bg-card)';
+            ind.style.borderColor = 'var(--border-color)';
+            ind.style.color = 'var(--text-muted)';
+            ind.style.fontWeight = '600';
+        }
+    });
+}
+window.setRegStep = setRegStep;
+
+function nextRegStep(step) {
+    if (step === 2) {
+        const firstName = document.getElementById('regFirstName') ? document.getElementById('regFirstName').value.trim() : '';
+        const gov = document.getElementById('regGovernorate') ? document.getElementById('regGovernorate').value.trim() : '';
+        const gender = document.getElementById('regGender') ? document.getElementById('regGender').value : '';
+        const nationalId = document.getElementById('regNationalId') ? document.getElementById('regNationalId').value.trim() : '';
+
+        if (!firstName) {
+            showToast('يرجى إدخال اسم الطالب');
+            document.getElementById('regFirstName')?.focus();
+            return;
+        }
+        if (nationalId && !/^[0-9]{14}$/.test(nationalId)) {
+            showToast('الرقم القومي يجب أن يتكون من 14 رقم');
+            document.getElementById('regNationalId')?.focus();
+            return;
+        }
+        if (!gov) {
+            showToast('يرجى كتابة المحافظة');
+            document.getElementById('regGovernorate')?.focus();
+            return;
+        }
+        if (!gender) {
+            showToast('يرجى اختيار النوع (ذكر / أنثى)');
+            document.getElementById('regGender')?.focus();
+            return;
+        }
+    } else if (step === 3) {
+        const grade = document.getElementById('regGrade') ? document.getElementById('regGrade').value.trim() : '';
+        const system = document.getElementById('regSystem') ? document.getElementById('regSystem').value : '';
+        const track = document.getElementById('regTrack') ? document.getElementById('regTrack').value : '';
+        const religion = document.getElementById('regReligionSubject') ? document.getElementById('regReligionSubject').value : '';
+
+        if (!grade) {
+            showToast('يرجى كتابة الصف الدراسي');
+            document.getElementById('regGrade')?.focus();
+            return;
+        }
+        if (!system) {
+            showToast('يرجى اختيار النظام الدراسي');
+            document.getElementById('regSystem')?.focus();
+            return;
+        }
+        if (!track) {
+            showToast('يرجى اختيار الشعبة / المسار');
+            document.getElementById('regTrack')?.focus();
+            return;
+        }
+        if (!religion) {
+            showToast('يرجى اختيار مادة التربية الدينية');
+            document.getElementById('regReligionSubject')?.focus();
+            return;
+        }
+    }
+    setRegStep(step);
+    const container = document.getElementById('view-register');
+    if (container) container.scrollIntoView({ behavior: 'smooth' });
+}
+window.nextRegStep = nextRegStep;
 
 async function handleRegister(e) {
     e.preventDefault();
@@ -2891,5 +4630,85 @@ document.getElementById('regPhone').addEventListener('input', function () {
             if (heroImg) {
                 heroImg.src = PLATFORM_ASSETS.heroIllustration;
             }
+        })();
+
+        // ================= WELCOME INTRO VIDEO SPLASH CONTROLLER =================
+        (function initWelcomeSplash() {
+            const splash = document.getElementById('welcomeSplash');
+            if (!splash) return;
+
+            // In emulator/test mode: bypass splash immediately
+            if (window.__USE_EMULATOR__) {
+                splash.style.display = 'none';
+                splash.remove();
+                return;
+            }
+
+            const video = document.getElementById('splashVideo');
+            let isDataLoaded = false;
+            let isDomLoaded = document.readyState === 'complete';
+            let minTimeElapsed = false;
+            let isDismissed = false;
+
+            // Autoplay video
+            if (video) {
+                const playPromise = video.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => {
+                        video.muted = true;
+                        video.play().catch(() => {});
+                    });
+                }
+                // When video naturally ends, transition to platform
+                video.addEventListener('ended', () => {
+                    dismissWelcomeSplash();
+                });
+            }
+
+            function checkAllReady() {
+                if (isDismissed) return;
+                if (isDataLoaded && isDomLoaded && minTimeElapsed) {
+                    dismissWelcomeSplash();
+                }
+            }
+
+            // Called when Firebase courses are fetched
+            window.markDataReady = function () {
+                if (isDataLoaded) return;
+                isDataLoaded = true;
+                checkAllReady();
+            };
+
+            if (!isDomLoaded) {
+                window.addEventListener('load', () => {
+                    isDomLoaded = true;
+                    checkAllReady();
+                });
+            }
+
+            // Allow the intro video to play smoothly for at least 2.5s before revealing platform
+            setTimeout(() => {
+                minTimeElapsed = true;
+                checkAllReady();
+            }, 2500);
+
+            // Fallback safety timeout (6s max) so user is never stuck
+            setTimeout(() => {
+                if (!isDismissed) {
+                    dismissWelcomeSplash();
+                }
+            }, 6000);
+
+            function dismissWelcomeSplash() {
+                if (isDismissed) return;
+                isDismissed = true;
+                const s = document.getElementById('welcomeSplash');
+                if (!s) return;
+                s.classList.add('splash-fade-out');
+                setTimeout(() => {
+                    s.remove();
+                }, 850);
+            }
+            window.dismissWelcomeSplash = dismissWelcomeSplash;
         })();
     </script>
