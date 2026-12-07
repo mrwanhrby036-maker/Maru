@@ -8,7 +8,8 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 
 test('رحلة الطالب الكاملة - Full student journey', async ({ page }) => {
-  // Navigate to register
+  // Open nav menu & navigate to register
+  await page.click('[data-testid="navMenuToggle"]');
   await page.click('text=Register');
   await page.waitForSelector('[data-field="name"]');
 
@@ -63,6 +64,7 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
   await page.click('text=Logout');
 
   // Re-login with same creds
+  await page.click('[data-testid="navMenuToggle"]');
   await page.click('text=Login');
   await page.fill('[data-field="phone"]', '0501234567');
   await page.fill('[data-field="password"]', 'password123');
@@ -79,6 +81,7 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
 });
 
 test('wrong password login rejects', async ({ page }) => {
+  await page.click('[data-testid="navMenuToggle"]');
   await page.click('text=Login');
   await page.fill('[data-field="phone"]', '0501234567');
   await page.fill('[data-field="password"]', 'wrongpassword');
