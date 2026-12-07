@@ -1111,20 +1111,25 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* ================= WELCOME VIDEO SPLASH SCREEN ================= */
+        /* ================= WELCOME INTRO VIDEO SPLASH ================= */
         .welcome-splash-screen {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100vw;
+            height: 100vh;
             z-index: 999999;
-            background: #080d15;
+            background: #000000;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 20px;
-            transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), visibility 1s ease;
             overflow: hidden;
-            backdrop-filter: blur(12px);
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s ease;
+            cursor: pointer;
+            margin: 0;
+            padding: 0;
         }
 
         .welcome-splash-screen.splash-fade-out {
@@ -1133,87 +1138,44 @@
             pointer-events: none;
         }
 
-        .splash-video-wrapper {
-            position: relative;
-            max-width: 92vw;
-            max-height: 70vh;
-            border-radius: 24px;
-            overflow: hidden;
-            box-shadow: 0 25px 60px -15px rgba(0, 136, 255, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #000;
-        }
-
-        .splash-video-element {
-            max-width: 100%;
-            max-height: 70vh;
-            width: auto;
-            height: auto;
-            display: block;
-            border-radius: 24px;
-            object-fit: contain;
-        }
-
-        .splash-controls-wrapper {
-            margin-top: 24px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
+        .splash-fullscreen-video {
             width: 100%;
-            max-width: 360px;
-        }
-
-        .splash-loader-bar {
-            width: 100%;
-            height: 5px;
-            background: rgba(255, 255, 255, 0.12);
-            border-radius: 99px;
-            overflow: hidden;
-        }
-
-        .splash-loader-progress {
-            width: 15%;
             height: 100%;
-            background: linear-gradient(90deg, #0088ff, #5ce69c);
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+            border: none;
+            outline: none;
+            border-radius: 0;
+            margin: 0;
+            padding: 0;
+        }
+
+        .splash-skip-pill {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
+            color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 18px;
             border-radius: 99px;
-            transition: width 0.4s ease;
-        }
-
-        .splash-status-text {
-            color: #94a3b8;
-            font-size: 13.5px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            text-align: center;
-        }
-
-        .splash-skip-btn {
-            background: rgba(255, 255, 255, 0.08);
-            color: #cbd5e1;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            padding: 7px 22px;
-            border-radius: 20px;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 8px;
             transition: all 0.25s ease;
-            backdrop-filter: blur(4px);
+            z-index: 2;
         }
 
-        .splash-skip-btn:hover {
-            background: rgba(0, 136, 255, 0.25);
-            border-color: #0088ff;
+        .splash-skip-pill:hover {
+            background: rgba(0, 0, 0, 0.75);
             color: #ffffff;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 14px rgba(0, 136, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: scale(1.04);
         }
 
         /* From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/fat-horse-65
@@ -2669,25 +2631,15 @@
 </head>
 <body>
 
-    <!-- ================= WELCOME VIDEO SPLASH SCREEN ================= -->
-    <div id="welcomeSplash" class="welcome-splash-screen" role="dialog" aria-modal="true" aria-label="شاشة البداية">
-        <div class="splash-video-wrapper">
-            <video id="splashVideo" class="splash-video-element" autoplay muted playsinline loop preload="auto">
-                <source src="welcome-video.mp4" type="video/mp4">
-            </video>
-        </div>
-        <div class="splash-controls-wrapper">
-            <div class="splash-loader-bar">
-                <div class="splash-loader-progress" id="splashProgressBar"></div>
-            </div>
-            <div class="splash-status-text" id="splashStatusText">
-                <i class="fa-solid fa-spinner fa-spin"></i> جاري تجهيز المنصة وتحميل البيانات...
-            </div>
-            <button type="button" class="splash-skip-btn" id="splashSkipBtn" onclick="dismissWelcomeSplash()">
-                <span>دخول المنصة</span>
-                <i class="fa-solid fa-arrow-left"></i>
-            </button>
-        </div>
+    <!-- ================= WELCOME INTRO VIDEO SPLASH ================= -->
+    <div id="welcomeSplash" class="welcome-splash-screen" onclick="dismissWelcomeSplash()" role="dialog" aria-modal="true" aria-label="شاشة البداية">
+        <video id="splashVideo" class="splash-fullscreen-video" autoplay muted playsinline preload="auto">
+            <source src="welcome-video.mp4" type="video/mp4">
+        </video>
+        <button type="button" class="splash-skip-pill" onclick="event.stopPropagation(); dismissWelcomeSplash();" aria-label="تخطي">
+            <span>تخطي</span>
+            <i class="fa-solid fa-forward-step"></i>
+        </button>
     </div>
 
     <!-- ================= GUEST PILL NAVBAR ================= -->
@@ -4645,7 +4597,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
             }
         })();
 
-        // ================= WELCOME VIDEO SPLASH CONTROLLER =================
+        // ================= WELCOME INTRO VIDEO SPLASH CONTROLLER =================
         (function initWelcomeSplash() {
             const splash = document.getElementById('welcomeSplash');
             if (!splash) return;
@@ -4658,65 +4610,54 @@ document.getElementById('regPhone').addEventListener('input', function () {
             }
 
             const video = document.getElementById('splashVideo');
-            const pBar = document.getElementById('splashProgressBar');
-            const pText = document.getElementById('splashStatusText');
-
             let isDataLoaded = false;
             let isDomLoaded = document.readyState === 'complete';
             let minTimeElapsed = false;
             let isDismissed = false;
 
-            // Ensure video starts playing immediately
+            // Autoplay video
             if (video) {
                 const playPromise = video.play();
                 if (playPromise !== undefined) {
                     playPromise.catch(() => {
-                        // In case autoplay policy requires muted
                         video.muted = true;
                         video.play().catch(() => {});
                     });
                 }
-            }
-
-            function setSplashProgress(pct, message) {
-                if (pBar) pBar.style.width = pct + '%';
-                if (pText && message) pText.innerHTML = message;
+                // When video naturally ends, transition to platform
+                video.addEventListener('ended', () => {
+                    dismissWelcomeSplash();
+                });
             }
 
             function checkAllReady() {
                 if (isDismissed) return;
                 if (isDataLoaded && isDomLoaded && minTimeElapsed) {
-                    setSplashProgress(100, '<i class="fa-solid fa-circle-check" style="color:var(--accent-mint,#5ce69c);"></i> تم تجهيز المنصة بنجاح!');
-                    setTimeout(() => {
-                        dismissWelcomeSplash();
-                    }, 400);
+                    dismissWelcomeSplash();
                 }
             }
 
+            // Called when Firebase courses are fetched
             window.markDataReady = function () {
                 if (isDataLoaded) return;
                 isDataLoaded = true;
-                setSplashProgress(75, '<i class="fa-solid fa-cloud-arrow-down" style="color:var(--primary-blue,#0088ff);"></i> تم تحميل بيانات الكورسات...');
                 checkAllReady();
             };
 
-            if (isDomLoaded) {
-                setSplashProgress(45, '<i class="fa-solid fa-spinner fa-spin"></i> جاري ربط قواعد البيانات...');
-            } else {
+            if (!isDomLoaded) {
                 window.addEventListener('load', () => {
                     isDomLoaded = true;
-                    setSplashProgress(45, '<i class="fa-solid fa-spinner fa-spin"></i> جاري ربط قواعد البيانات...');
                     checkAllReady();
                 });
             }
 
-            // Allow the intro video to play for at least 2.2 seconds for a smooth cinematic experience
+            // Allow the intro video to play smoothly for at least 2.5s before revealing platform
             setTimeout(() => {
                 minTimeElapsed = true;
                 checkAllReady();
-            }, 2200);
+            }, 2500);
 
-            // Fallback safety timeout (6 seconds max)
+            // Fallback safety timeout (6s max) so user is never stuck
             setTimeout(() => {
                 if (!isDismissed) {
                     dismissWelcomeSplash();
@@ -4731,7 +4672,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
                 s.classList.add('splash-fade-out');
                 setTimeout(() => {
                     s.remove();
-                }, 1000);
+                }, 850);
             }
             window.dismissWelcomeSplash = dismissWelcomeSplash;
         })();
