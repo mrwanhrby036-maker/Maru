@@ -1114,22 +1114,19 @@
         /* ================= WELCOME INTRO VIDEO SPLASH ================= */
         .welcome-splash-screen {
             position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            inset: 0;
             width: 100vw;
             height: 100vh;
             z-index: 999999;
-            background: #000000;
+            background: var(--bg-main, #0c131d);
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
             transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s ease;
             cursor: pointer;
+            padding: 16px;
             margin: 0;
-            padding: 0;
         }
 
         .welcome-splash-screen.splash-fade-out {
@@ -1138,27 +1135,63 @@
             pointer-events: none;
         }
 
-        .splash-fullscreen-video {
+        .splash-video-container {
             width: 100%;
-            height: 100%;
-            object-fit: cover;
+            max-width: 1100px;
+            max-height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: auto;
+        }
+
+        .splash-responsive-video {
+            width: 100%;
+            height: auto;
+            max-height: 80vh;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
             display: block;
             pointer-events: none;
-            border: none;
-            outline: none;
-            border-radius: 0;
-            margin: 0;
-            padding: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .splash-video-container {
+                max-width: 90vw;
+                max-height: 75vh;
+            }
+            .splash-responsive-video {
+                max-height: 75vh;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .welcome-splash-screen {
+                padding: 12px;
+            }
+            .splash-video-container {
+                max-width: 100%;
+                max-height: 70vh;
+            }
+            .splash-responsive-video {
+                max-height: 70vh;
+            }
+            .splash-skip-pill {
+                top: 16px;
+                left: 16px;
+                padding: 6px 14px;
+                font-size: 12px;
+            }
         }
 
         .splash-skip-pill {
             position: absolute;
             top: 24px;
             left: 24px;
-            background: rgba(0, 0, 0, 0.45);
+            background: rgba(15, 23, 42, 0.7);
             backdrop-filter: blur(8px);
-            color: rgba(255, 255, 255, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
             padding: 8px 18px;
             border-radius: 99px;
             font-size: 13px;
@@ -1172,10 +1205,10 @@
         }
 
         .splash-skip-pill:hover {
-            background: rgba(0, 0, 0, 0.75);
+            background: rgba(0, 136, 255, 0.35);
+            border-color: #0088ff;
             color: #ffffff;
-            border-color: rgba(255, 255, 255, 0.5);
-            transform: scale(1.04);
+            transform: scale(1.05);
         }
 
         /* From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/fat-horse-65
@@ -2633,9 +2666,11 @@
 
     <!-- ================= WELCOME INTRO VIDEO SPLASH ================= -->
     <div id="welcomeSplash" class="welcome-splash-screen" onclick="dismissWelcomeSplash()" role="dialog" aria-modal="true" aria-label="شاشة البداية">
-        <video id="splashVideo" class="splash-fullscreen-video" autoplay muted playsinline preload="auto">
-            <source src="welcome-video.mp4" type="video/mp4">
-        </video>
+        <div class="splash-video-container">
+            <video id="splashVideo" class="splash-responsive-video" autoplay muted playsinline preload="auto">
+                <source src="welcome-video.mp4" type="video/mp4">
+            </video>
+        </div>
         <button type="button" class="splash-skip-pill" onclick="event.stopPropagation(); dismissWelcomeSplash();" aria-label="تخطي">
             <span>تخطي</span>
             <i class="fa-solid fa-forward-step"></i>
