@@ -62,7 +62,7 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
 
   // Re-login with same creds
   await page.click('text=Login');
-  await page.fill('[data-field="email"]', '0501234567@aburadi-students.local');
+  await page.fill('[data-field="phone"]', '0501234567');
   await page.fill('[data-field="password"]', 'password123');
   await page.click('button:has-text("Login")');
   await page.waitForSelector('[data-testid="dashboardBalance"]');
@@ -78,7 +78,7 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
 
 test('wrong password login rejects', async ({ page }) => {
   await page.click('text=Login');
-  await page.fill('[data-field="email"]', '0501234567@aburadi-students.local');
+  await page.fill('[data-field="phone"]', '0501234567');
   await page.fill('[data-field="password"]', 'wrongpassword');
   await page.click('button:has-text("Login")');
 

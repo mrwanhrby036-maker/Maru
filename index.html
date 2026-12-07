@@ -1485,18 +1485,10 @@
 
                 <form onsubmit="handleLogin(event)">
                     <div class="form-group">
-                        <label for="loginEmail" class="sr-only">البريد الإلكتروني</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-envelope field-icon"></i>
-                            <input type="email" class="form-control ltr-input" id="loginEmail" data-field="email" placeholder="البريد الإلكتروني" autocomplete="email">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
                         <label for="loginPhone" class="sr-only">رقم الهاتف</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="tel" class="form-control" id="loginPhone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel">
+                            <input type="tel" class="form-control" id="loginPhone" data-field="phone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel" required>
                         </div>
                     </div>
 
@@ -1504,8 +1496,24 @@
                         <label for="loginPassword" class="sr-only">كلمة السر</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-lock field-icon"></i>
-                            <input type="password" class="form-control" id="loginPassword" data-field="password" placeholder="كلمة السر" autocomplete="current-password">
+                            <input type="password" class="form-control" id="loginPassword" data-field="password" placeholder="كلمة السر" autocomplete="current-password" required>
                             <i class="fa-solid fa-eye toggle-pass" onclick="togglePasswordVisibility('loginPassword', this)"></i>
+                        </div>
+                    </div>
+
+                    <!-- خيار الدخول الاحتياطي بالبريد الإلكتروني -->
+                    <div id="emailBackupSection" style="margin-bottom: 14px;">
+                        <div style="text-align: right;">
+                            <button type="button" onclick="toggleEmailBackupLogin()" id="toggleEmailBackupBtn" style="background:none; border:none; color:var(--text-muted); font-size:12px; cursor:pointer; text-decoration:underline; padding:0;">
+                                <i class="fa-regular fa-envelope"></i> الدخول بالبريد الإلكتروني (طريقة احتياطية)
+                            </button>
+                        </div>
+                        <div class="form-group" id="loginEmailGroup" style="display:none; margin-top:10px;">
+                            <label for="loginEmail" class="sr-only">البريد الإلكتروني (احتياطي)</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-envelope field-icon"></i>
+                                <input type="email" class="form-control ltr-input" id="loginEmail" data-field="email" placeholder="البريد الإلكتروني (مثال: student@domain.com)" autocomplete="email">
+                            </div>
                         </div>
                     </div>
 
@@ -2374,10 +2382,30 @@ function phoneToPseudoEmail(rawPhone) {
     return `${digitsOnly}@aburadi-students.local`;
 }
 
+function toggleEmailBackupLogin() {
+    const group = document.getElementById('loginEmailGroup');
+    const phoneInput = document.getElementById('loginPhone');
+    const btn = document.getElementById('toggleEmailBackupBtn');
+    if (!group) return;
+    if (group.style.display === 'none') {
+        group.style.display = 'block';
+        if (phoneInput) phoneInput.removeAttribute('required');
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-phone"></i> الدخول برقم الهاتف (الافتراضي)';
+    } else {
+        group.style.display = 'none';
+        if (phoneInput) phoneInput.setAttribute('required', 'required');
+        const emailEl = document.getElementById('loginEmail');
+        if (emailEl) emailEl.value = '';
+        if (btn) btn.innerHTML = '<i class="fa-regular fa-envelope"></i> الدخول بالبريد الإلكتروني (طريقة احتياطية)';
+    }
+}
+window.toggleEmailBackupLogin = toggleEmailBackupLogin;
+
 async function handleLogin(e) {
     e.preventDefault();
-    const phoneInput = document.getElementById('loginPhone').value.trim();
-    const emailInput = document.getElementById('loginEmail').value.trim();
+    const phoneInput = document.getElementById('loginPhone') ? document.getElementById('loginPhone').value.trim() : '';
+    const emailEl = document.getElementById('loginEmail');
+    const emailInput = emailEl ? emailEl.value.trim() : '';
     const passwordInput = document.getElementById('loginPassword').value;
 
     if (!passwordInput) {
@@ -2385,18 +2413,32 @@ async function handleLogin(e) {
         return;
     }
 
-    // Login accepts either the derived pseudo-email (from the phone number)
-    // or an explicitly entered email address.
-    const email = emailInput || phoneToPseudoEmail(phoneInput);
-    if (!emailInput) {
-        const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
-        if (digitsOnly.length < 10 || digitsOnly.length > 15) {
-            showToast('رقم الهاتف غير صالح');
+    let email = '';
+    if (emailInput) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput)) {
+            showToast('البريد الإلكتروني غير صالح');
             return;
         }
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showToast('البريد الإلكتروني غير صالح');
-        return;
+        email = emailInput;
+    } else {
+        if (!phoneInput) {
+            showToast('يرجى إدخال رقم الهاتف');
+            return;
+        }
+        if (phoneInput.includes('@')) {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(phoneInput)) {
+                showToast('البريد الإلكتروني غير صالح');
+                return;
+            }
+            email = phoneInput;
+        } else {
+            const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
+            if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+                showToast('رقم الهاتف غير صالح');
+                return;
+            }
+            email = phoneToPseudoEmail(digitsOnly);
+        }
     }
 
     const submitBtn = document.getElementById('loginSubmitBtn');
