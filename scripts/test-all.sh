@@ -15,6 +15,8 @@ export HOME=/tmp/fbhome
 export PLAYWRIGHT_BROWSERS_PATH=/home/user/.cache/ms-playwright
 mkdir -p "$HOME"
 
+node --test tests/videos.test.js
+
 echo "Running Firebase Emulator + Playwright tests..."
 
 # 1) Rules unit tests: emulators run WITH database.rules.json (from firebase.json)

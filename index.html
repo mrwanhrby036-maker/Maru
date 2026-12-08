@@ -425,65 +425,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* ================= HERO SECTION ================= */
-        .hero-section {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 40px 20px 20px;
-            text-align: center;
-        }
-
-        .hero-title {
-            font-size: clamp(2rem, 4.5vw, 3.2rem);
-            font-weight: 900;
-            line-height: 1.35;
-            margin-bottom: 16px;
-        }
-
-        .hero-title span {
-            color: var(--primary-blue);
-        }
-
-        .hero-subtitle {
-            color: var(--text-muted);
-            font-size: clamp(1rem, 1.8vw, 1.18rem);
-            max-width: 680px;
-            margin: 0 auto 28px;
-            line-height: 1.75;
-        }
-
-        .btn-cta-green {
-            background: var(--accent-green);
-            color: #ffffff;
-            border: none;
-            padding: 14px 42px;
-            border-radius: 12px;
-            font-size: 18px;
-            font-weight: 800;
-            cursor: pointer;
-            box-shadow: 0 8px 20px rgba(69, 160, 73, 0.35);
-            transition: var(--transition);
-        }
-
-        .btn-cta-green:hover {
-            transform: translateY(-3px);
-            background: #3d8e41;
-            box-shadow: 0 12px 25px rgba(69, 160, 73, 0.45);
-        }
-
-        .hero-illustration {
-            margin-top: 28px;
-            max-width: 820px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        .hero-illustration svg {
-            width: 100%;
-            height: auto;
-            filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.3));
-        }
-
         /* ================= COURSES SECTION ================= */
         .container {
             max-width: 1240px;
@@ -1312,7 +1253,6 @@
             .invoice-table { display: block; overflow-x: auto; white-space: nowrap; }
             .invoice-table th, .invoice-table td { padding: 12px 10px; font-size: 14px; }
             .footer-grid { gap: 22px; }
-            .hero-illustration { max-width: 100%; }
         }
 
         /* Accessible, visually-hidden labels: keeps the compact placeholder-driven
@@ -1425,25 +1365,8 @@
         </button>
     </aside>
 
-    <!-- ================= 1. HOME VIEW (HERO + COURSES) ================= -->
+    <!-- ================= 1. HOME VIEW (COURSES) ================= -->
     <main id="view-home" class="view-section active">
-        <!-- Hero Section -->
-        <section class="hero-section">
-            <h1 class="hero-title">
-                منصة متكاملة بها كل ما<br>
-                يحتاجه <span>الطالب ليتفوق</span>
-            </h1>
-            <p class="hero-subtitle">
-                منصة <strong>أبو راضي</strong> التعليمية بتساعدك تذاكر صح، تتابع دروسك أول بأول، وتوصل لأعلى درجاتك في الثانوية العامة بكل سهولة وراحة.
-            </p>
-            <button class="btn-cta-green" onclick="scrollToCourses()">
-                ابدأ رحلتك الآن
-            </button>
-
-            <!-- Custom Hand-Drawn Illustration (PNG) -->
-            <div class="hero-illustration"><img src="file_0000000092508210929540a8b0132aa0.png" alt="أبو راضي" style="width:100%; height:auto; object-fit:contain;"></div>
-        </section>
-
         <!-- Courses Section -->
         <section class="container" id="coursesSection">
             <div class="section-header">
@@ -1459,6 +1382,10 @@
             <div class="courses-grid" id="coursesGrid">
                 <!-- Courses rendered dynamically via JS -->
             </div>
+        </section>
+        <section class="container" id="lecturesSection" style="padding:30px 0;">
+            <h2 class="section-title">المحاضرات المنشورة</h2>
+            <div id="lecturesList" class="courses-grid" style="margin-top:20px;">سجل دخولك لعرض المحاضرات.</div>
         </section>
     </main>
 
@@ -2009,6 +1936,14 @@
         </div>
     </div>
 
+    <div class="modal-backdrop" id="lecturePlayerModal">
+        <div class="modal-box" style="max-width:960px; width:95%;">
+            <button class="modal-close" onclick="closeModal('lecturePlayerModal')" aria-label="إغلاق">×</button>
+            <h3 id="lecturePlayerTitle" style="margin-bottom:20px;"></h3>
+            <div id="lecturePlayer"></div>
+        </div>
+    </div>
+
     <!-- ================= TOAST NOTIFICATION ================= -->
     <div id="toastBox" style="position:fixed; top:85px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; border:1px solid var(--primary-blue); padding:12px 26px; border-radius:30px; font-weight:700; font-size:14px; z-index:4000; display:none; box-shadow:0 10px 25px rgba(0,0,0,0.4);"></div>
 
@@ -2049,6 +1984,7 @@
         </div>
     </footer>
 
+    <script src="js/video-utils.js"></script>
     <!-- ================= JAVASCRIPT LOGIC WITH FIREBASE ================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -2114,7 +2050,32 @@
             }
         }
 
+        let stopVideos = null;
+        let stopCourses = null;
         onAuthStateChanged(auth, (user) => {
+            if (stopVideos) { stopVideos(); stopVideos = null; }
+            if (stopCourses) { stopCourses(); stopCourses = null; }
+            coursesData = [];
+            renderCourses(coursesData);
+            publishedVideos = [];
+            renderLectures();
+            closeModal('lecturePlayerModal');
+            if (user) {
+                stopCourses = onValue(ref(db, 'courses'), snapshot => {
+                    coursesData = normalizeCourses(snapshot.val());
+                    renderCourses(coursesData);
+                    renderEnrolledCourses();
+                    renderLectures();
+                }, () => showToast('تعذر تحميل الكورسات، حاول لاحقاً'));
+                stopVideos = onValue(ref(db, 'videos'), snap => {
+                    publishedVideos = Object.entries(snap.val() || {}).filter(([, v]) => v && typeof v === 'object')
+                        .map(([id, video]) => ({ ...video, id }));
+                    renderLectures();
+                }, () => {
+                    document.getElementById('lecturesList').textContent = 'تعذر تحميل المحاضرات. أعد تسجيل الدخول أو حاول لاحقاً.';
+                });
+            }
+
             if (user) {
                 if (user.uid === restoredUid) return; // already handled by the login flow
                 restoredUid = user.uid;
@@ -2133,6 +2094,8 @@
         // Note: Anonymous auth removed - database rules now require admin authentication
         // Students must use proper login flow (handleLogin/handleRegister)
 
+        let publishedVideos = [];
+        let activeLectureCourse = null;
         let coursesData = [];
         let currentUser = null;
         let restoredUid = null;
@@ -2150,12 +2113,6 @@
             }
             return Object.entries(val).map(([key, c]) => ({ ...c, id: c?.id ?? key }));
         }
-
-        const coursesRef = ref(db, 'courses');
-        onValue(coursesRef, (snapshot) => {
-            coursesData = normalizeCourses(snapshot.val());
-            renderCourses(coursesData);
-        });
 
         // Escapes text before it is inserted via innerHTML, to prevent stored XSS
         // if a course field (admin-authored, but this page is public and
@@ -2287,6 +2244,64 @@
             });
         }
         window.renderEnrolledCourses = renderEnrolledCourses;
+
+        function renderLectures() {
+            const list = document.getElementById('lecturesList');
+            list.replaceChildren();
+            if (!auth.currentUser) {
+                activeLectureCourse = null;
+                list.textContent = 'سجل دخولك لعرض المحاضرات.';
+                return;
+            }
+            if (activeLectureCourse) {
+                const reset = document.createElement('button');
+                reset.className = 'btn-outline-blue';
+                reset.textContent = 'عرض كل المحاضرات';
+                reset.onclick = () => { activeLectureCourse = null; renderLectures(); };
+                list.append(reset);
+            }
+            const videos = publishedVideos.filter(v => !activeLectureCourse || VideoUtils.matchesCourse(v, activeLectureCourse));
+            if (!videos.length) {
+                list.append(document.createTextNode('لا توجد محاضرات منشورة حتى الآن.'));
+                return;
+            }
+            videos.forEach(video => {
+                const card = document.createElement('article');
+                card.className = 'course-card';
+                card.style.padding = '20px';
+                const title = document.createElement('h3');
+                title.textContent = video.title;
+                const meta = document.createElement('p');
+                meta.textContent = [video.course, video.grade, video.duration, video.description].filter(Boolean).join(' · ');
+                const button = document.createElement('button');
+                button.className = 'btn-solid-blue';
+                const playback = VideoUtils.playback(video.videoUrl || video.gumletUrl);
+                const url = playback.url;
+                const allowed = VideoUtils.canWatch(video, coursesData, enrolledCourses);
+                button.textContent = !url ? 'رابط الفيديو غير متوفر — تواصل مع الإدارة' : allowed ? 'مشاهدة المحاضرة' : 'للمشتركين في الكورس فقط';
+                button.disabled = !url || !allowed;
+                button.onclick = () => {
+                    if (!auth.currentUser || !VideoUtils.canWatch(video, coursesData, enrolledCourses)) return;
+                    const player = document.createElement(playback.embed ? 'iframe' : 'video');
+                    player.src = url;
+                    player.style.cssText = 'width:100%; aspect-ratio:16/9; border:0; background:#000;';
+                    if (player.tagName === 'IFRAME') {
+                        player.title = video.title;
+                        player.allow = 'fullscreen; picture-in-picture';
+                        player.allowFullscreen = true;
+                        player.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+                    } else {
+                        player.controls = true;
+                        player.playsInline = true;
+                    }
+                    document.getElementById('lecturePlayerTitle').textContent = video.title;
+                    document.getElementById('lecturePlayer').replaceChildren(player);
+                    document.getElementById('lecturePlayerModal').classList.add('active');
+                };
+                card.append(title, meta, button);
+                list.append(card);
+            });
+        }
 
         // Navigation
         function navigateTo(viewName) {
@@ -2584,6 +2599,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
             currentUser = { uid: studentUid, name, grade, phone };
             walletBalance = balance;
             enrolledCourses = enrolled;
+            renderLectures();
 
             document.getElementById('guestNavbar').style.display = 'none';
             document.getElementById('studentTopbar').classList.add('active');
@@ -2658,7 +2674,10 @@ document.getElementById('regPhone').addEventListener('input', function () {
                 return;
             }
             if (enrolledCourses.includes(id)) {
-                showToast('جاري فتح مشغل المحاضرات والملفات... بالتوفيق!');
+                activeLectureCourse = coursesData.find(c => c && c.id === id) || null;
+                renderLectures();
+                navigateTo('home');
+                document.getElementById('lecturesSection').scrollIntoView({ behavior: 'smooth' });
             } else {
                 showToast('أنت غير مشترك في هذا الكورس بعد. أرسل طلب اشتراك للإدارة للموافقة عليه');
                 // Auto-open invoice modal to request enrollment
@@ -2810,6 +2829,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
 
         function closeModal(modalId) {
             document.getElementById(modalId).classList.remove('active');
+            if (modalId === 'lecturePlayerModal') document.getElementById('lecturePlayer').replaceChildren();
         }
         window.closeModal = closeModal;
 
@@ -2876,8 +2896,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
 
         // روابط صور المنصة الرسمية (يمكنك تعديل اسم الملف أو الرابط هنا وسيتم تطبيقه تلقائياً في كل الموقع)
         const PLATFORM_ASSETS = {
-            logo: "file_00000000719082108b7195e8399729d6.png",        // شعار المتفوق أبو راضي
-            heroIllustration: "file_0000000092508210929540a8b0132aa0.png" // صورة الموبايل والقلم واللمبة
+            logo: "file_00000000719082108b7195e8399729d6.png" // شعار المتفوق أبو راضي
         };
 
         (function applyPlatformAssets() {
@@ -2887,9 +2906,5 @@ document.getElementById('regPhone').addEventListener('input', function () {
             document.querySelectorAll('.logo-icon img').forEach(img => {
                 img.src = PLATFORM_ASSETS.logo;
             });
-            const heroImg = document.querySelector('.hero-illustration img');
-            if (heroImg) {
-                heroImg.src = PLATFORM_ASSETS.heroIllustration;
-            }
         })();
     </script>
