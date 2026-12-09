@@ -1541,15 +1541,23 @@
         }
 
         async function deleteVideo(key) {
+            if (typeof key !== 'string' || !key.trim()) {
+                showToast('تعذر تحديد المحاضرة المراد حذفها');
+                return;
+            }
             if (!confirm('حذف هذه المحاضرة؟')) return;
+
             try {
-                // The video's database key is its own path; delete it directly.
-                // (Previously this looked up by an 'id' field that is never
-                // stored on upload, so the query returned nothing and delete
-                // silently did nothing.)
+                // Each entry is stored at videos/{pushKey}; it has no `id`
+                // property, so delete the exact child represented by the card.
                 await firebase.database().ref('videos').child(key).remove();
-                showToast('تم حذف المحاضرة');
-            } catch (err) { showToast('تعذر الحذف'); }
+                showToast('تم حذف المحاضرة من المنصة');
+            } catch (err) {
+                console.error('Video deletion failed:', err);
+                showToast(err && err.code === 'PERMISSION_DENIED'
+                    ? 'ليس لديك صلاحية حذف المحاضرة'
+                    : 'فشل حذف المحاضرة؛ تحقق من الاتصال وحاول مرة أخرى');
+            }
         }
 
         function renderVideos() {

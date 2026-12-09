@@ -69,6 +69,59 @@ test('database rejection preserves form and reports failure', async () => {
     assert.equal(h.btn.disabled, false);
     assert.match(h.messages[0], /تعذر/);
 });
+
+function deleteHarness({ confirmResult = true, fail = false } = {}) {
+    const source = fs.readFileSync('admin.html', 'utf8');
+    const fn = source.slice(source.indexOf('        async function deleteVideo'), source.indexOf('        function renderVideos'));
+    const calls = [], messages = [], errors = [];
+    const database = () => ({ ref: path => {
+        calls.push(['ref', path]);
+        return { child: key => {
+            calls.push(['child', key]);
+            return { remove: async () => {
+                calls.push(['remove']);
+                if (fail) throw Object.assign(Error('denied'), { code: 'PERMISSION_DENIED' });
+            } };
+        } };
+    } });
+    const ctx = vm.createContext({
+        firebase: { database },
+        confirm: () => confirmResult,
+        showToast: message => messages.push(message),
+        console: { error: (...args) => errors.push(args) }
+    });
+    vm.runInContext(fn, ctx);
+    return { calls, messages, errors, run: key => ctx.deleteVideo(key) };
+}
+
+test('admin deletes the selected video by its Firebase key', async () => {
+    const h = deleteHarness();
+    await h.run('-Oabc123');
+    assert.deepEqual(h.calls, [['ref', 'videos'], ['child', '-Oabc123'], ['remove']]);
+    assert.match(h.messages[0], /تم حذف/);
+});
+
+test('video deletion is cancelled without touching Firebase', async () => {
+    const h = deleteHarness({ confirmResult: false });
+    await h.run('-Oabc123');
+    assert.deepEqual(h.calls, []);
+    assert.deepEqual(h.messages, []);
+});
+
+test('video deletion reports permission failures instead of a false success', async () => {
+    const h = deleteHarness({ fail: true });
+    await h.run('-Oabc123');
+    assert.match(h.messages[0], /صلاحية/);
+    assert.equal(h.errors.length, 1);
+});
+
+test('invalid video key is rejected before confirmation or database access', async () => {
+    const h = deleteHarness();
+    await h.run('');
+    assert.deepEqual(h.calls, []);
+    assert.match(h.messages[0], /تحديد المحاضرة/);
+});
+
 test('all inline application scripts parse', () => {
     for (const path of ['admin.html', 'index.html']) {
         const html = fs.readFileSync(path, 'utf8');

@@ -4,22 +4,22 @@
     ".write": false,
 
     "admins": {
-      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
       "$admin_uid": {
         ".read": "auth != null && auth.uid === $admin_uid",
-        ".validate": "newData.isBoolean()"
+        ".validate": "newData.isBoolean() || newData.val() === 'true'"
       }
     },
 
     "students": {
-      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
       "$student_uid": {
         ".read": "auth != null && auth.uid === $student_uid",
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
 
         "profile": {
-          ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $student_uid && !data.exists()))",
+          ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && !data.exists()))",
           ".validate": "newData.hasChildren(['name', 'phone', 'grade']) && (data.exists() || newData.child('active').val() === false)",
           "name": { ".validate": "newData.isString() && newData.val().length > 2 && newData.val().length <= 100" },
           "phone": { ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 20" },
@@ -40,13 +40,13 @@
         },
 
         "notes": {
-          ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.uid === $student_uid)",
+          ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true' || auth.uid === $student_uid)",
           ".validate": "newData.isString() && newData.val().length <= 20000"
         },
 
         "purchaseRequests": {
           "$request_id": {
-            ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $student_uid && !data.exists()))",
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && !data.exists()))",
             ".validate": "newData.hasChildren(['price', 'requestedAt'])",
             "courseId": { ".validate": "newData.val() === null || newData.isString()" },
             "price": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100000" },
@@ -60,8 +60,8 @@
 
     "videos": {
       ".read": "auth != null",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$video_id": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
         ".validate": "newData.hasChildren(['title'])",
         "title": {
           ".validate": "newData.isString() && newData.val().length > 3"
@@ -71,7 +71,7 @@
 
     "courses": {
       ".read": "auth != null",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+      ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')"
     }
   }
 }

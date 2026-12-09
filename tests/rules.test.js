@@ -149,6 +149,48 @@ describe('Security Rules', () => {
         .set({ title: 'Test' });
       await assertSucceeds(result);
     });
+
+    it('should allow an admin to delete a video by its database key', async () => {
+      const admin = withAdmin();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref('videos/video-key-1').set({ title: 'Test video' });
+      });
+
+      await assertSucceeds(admin.database().ref('videos/video-key-1').remove());
+    });
+
+    it('should reject a regular student deleting a video', async () => {
+      const student = withAdmin('student-video-delete');
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('videos/video-key-2').set({ title: 'Test video' });
+      });
+
+      await assertFails(student.database().ref('videos/video-key-2').remove());
+    });
+
+    it('should accept legacy string-true admin records for admin writes', async () => {
+      const legacyAdmin = withAdmin('legacy-admin');
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('admins/legacy-admin').set('true');
+      });
+
+      await assertSucceeds(legacyAdmin.database().ref('videos/video-key-3').set({ title: 'Legacy admin video' }));
+    });
+  });
+
+  describe('Authenticated platform reads', () => {
+    it('should allow signed-in students to read courses and videos', async () => {
+      const student = withAdmin('reader-student');
+      await assertSucceeds(student.database().ref('courses').once('value'));
+      await assertSucceeds(student.database().ref('videos').once('value'));
+    });
+
+    it('should reject public unauthenticated reads of courses and videos', async () => {
+      const guest = env.unauthenticatedContext();
+      await assertFails(guest.database().ref('courses').once('value'));
+      await assertFails(guest.database().ref('videos').once('value'));
+    });
   });
 
   describe('Videos - video without title rejected', () => {
