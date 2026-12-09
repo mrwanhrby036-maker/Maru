@@ -1110,25 +1110,47 @@
             color: #fff;
         }
 
-        /* Sidebar logout: solid red, full width, sits in the bottom area of the
-           drawer where the empty blue gap used to be. */
-        .sidebar-drawer .btn-logout-sidebar {
-            background: var(--accent-red);
-            color: #ffffff;
-            border: none;
+        /* Sidebar logout: the illustrated card fills the button, edge to edge,
+           in the space that used to be an empty blue gap. The illustration has
+           a transparent background, so it sits on a white plate to keep the
+           black lettering readable. */
+        .sidebar-drawer .btn-logout-illustrated {
+            position: relative;
+            display: block;
             width: 100%;
-            padding: 15px 14px;
-            border-radius: 14px;
-            font-size: 16px;
-            font-weight: 900;
-            letter-spacing: 0.2px;
-            box-shadow: 0 8px 22px rgba(217, 56, 58, 0.45);
+            padding: 0;
+            border: 2px solid rgba(217, 56, 58, 0.9);
+            border-radius: 16px;
+            background: #ffffff;
+            overflow: hidden;
+            cursor: pointer;
+            line-height: 0;
+            box-shadow: 0 10px 24px rgba(217, 56, 58, 0.35);
+            transition: var(--transition);
         }
 
-        .sidebar-drawer .btn-logout-sidebar:hover {
-            background: #b91c1c;
-            transform: translateY(-2px);
-            box-shadow: 0 12px 26px rgba(217, 56, 58, 0.55);
+        .sidebar-drawer .btn-logout-illustrated img {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: 190px;
+            object-fit: contain;
+            object-position: center;
+        }
+
+        .sidebar-drawer .btn-logout-illustrated:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-red);
+            box-shadow: 0 14px 30px rgba(217, 56, 58, 0.5);
+        }
+
+        .sidebar-drawer .btn-logout-illustrated:active {
+            transform: translateY(0);
+        }
+
+        .sidebar-drawer .btn-logout-illustrated:focus-visible {
+            outline: 3px solid #ffffff;
+            outline-offset: 3px;
         }
 
         /* ================= VIEWS CONTAINER ================= */
@@ -2958,9 +2980,11 @@
             </span>
         </div>
 
-        <!-- Logout lives here, in the previously empty area, as a solid red button -->
-        <button class="btn-logout btn-logout-sidebar" onclick="logoutUser()">
-            <i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج
+        <!-- Logout lives here, in the previously empty area, as an illustrated
+             call-to-action that fills the whole button. -->
+        <button type="button" class="btn-logout-illustrated" onclick="logoutUser()"
+                aria-label="تسجيل الخروج" title="تسجيل الخروج">
+            <img src="logout-cta.png" alt="تسجيل الخروج" width="760" height="542" loading="lazy" decoding="async">
         </button>
     </aside>
 
