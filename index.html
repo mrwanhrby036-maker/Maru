@@ -1020,6 +1020,7 @@
             flex-direction: column;
             transition: right 0.35s ease;
             box-shadow: -10px 0 30px rgba(0,0,0,0.4);
+            overflow-y: auto;
         }
 
         .sidebar-drawer.active {
@@ -1040,7 +1041,13 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
+        }
+
+        /* Pushes the wallet + logout block to the bottom of the drawer so the
+           balance and the (red) logout never float in empty space. */
+        .sidebar-spacer {
             flex: 1;
+            min-height: 18px;
         }
 
         .sidebar-menu li {
@@ -1067,13 +1074,20 @@
         .sidebar-wallet-box {
             background: #ffffff;
             color: #0f172a;
-            padding: 12px 16px;
-            border-radius: 12px;
+            padding: 14px 16px;
+            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 10px;
             font-weight: 800;
             margin: 12px 0;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            transition: var(--transition);
+        }
+
+        .sidebar-wallet-box:hover {
+            transform: translateY(-2px);
         }
 
         .btn-logout {
@@ -1094,6 +1108,27 @@
         .btn-logout:hover {
             background: var(--accent-red);
             color: #fff;
+        }
+
+        /* Sidebar logout: solid red, full width, sits in the bottom area of the
+           drawer where the empty blue gap used to be. */
+        .sidebar-drawer .btn-logout-sidebar {
+            background: var(--accent-red);
+            color: #ffffff;
+            border: none;
+            width: 100%;
+            padding: 15px 14px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 0.2px;
+            box-shadow: 0 8px 22px rgba(217, 56, 58, 0.45);
+        }
+
+        .sidebar-drawer .btn-logout-sidebar:hover {
+            background: #b91c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(217, 56, 58, 0.55);
         }
 
         /* ================= VIEWS CONTAINER ================= */
@@ -2540,6 +2575,100 @@
             background: var(--primary-blue-hover);
         }
 
+        /* ================= LECTURE CARDS & PLAYER ================= */
+        .lecture-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+        }
+
+        .lecture-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--primary-blue);
+        }
+
+        .lecture-thumb {
+            position: relative;
+            height: 170px;
+            background: linear-gradient(135deg, #0b2e4f 0%, #0088ff 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lecture-thumb i.play-glyph {
+            font-size: 34px;
+            color: #fff;
+            opacity: 0.95;
+            filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4));
+        }
+
+        .lecture-lock {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 12, 22, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 6px;
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 800;
+        }
+
+        .lecture-lock i { font-size: 22px; }
+
+        .lecture-body { padding: 16px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+
+        .lecture-title { font-size: 15.5px; font-weight: 900; line-height: 1.5; }
+
+        .lecture-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .lecture-tag {
+            background: rgba(16, 185, 129, 0.14);
+            color: var(--accent-mint);
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .lecture-tag.locked {
+            background: rgba(148, 163, 184, 0.16);
+            color: var(--text-muted);
+        }
+
+        .lecture-skeleton {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: var(--text-muted);
+            padding: 34px;
+            font-size: 14px;
+        }
+
+        .lecture-player-frame {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: none;
+            border-radius: 14px;
+            background: #000;
+            display: block;
+        }
+
+        .modal-box.modal-wide { max-width: 900px; }
+
         /* ================= MODALS ================= */
         .modal-backdrop {
             position: fixed;
@@ -2809,19 +2938,29 @@
         <ul class="sidebar-menu">
             <li onclick="navigateTo('home'); toggleSidebar(false);"><i class="fa-solid fa-house"></i> الرئيسية</li>
             <li onclick="navigateTo('home'); scrollToCourses(); toggleSidebar(false);"><i class="fa-solid fa-book-open"></i> الكورسات المتاحة</li>
+            <li onclick="navigateTo('lectures'); toggleSidebar(false);"><i class="fa-solid fa-film"></i> المحاضرات والفيديوهات</li>
             <li onclick="navigateTo('my-courses'); toggleSidebar(false);"><i class="fa-solid fa-graduation-cap"></i> كورساتي المشترك فيها</li>
             <li onclick="navigateTo('account'); toggleSidebar(false);"><i class="fa-solid fa-user-gear"></i> تفاصيل حسابي</li>
             <li onclick="showToast('قسم المنتدى التعليمي متاح قريباً!')"><i class="fa-solid fa-users"></i> المنتدى <span class="badge-soon">قريباً</span></li>
             <li onclick="toggleTheme()"><i class="fa-solid fa-moon"></i> الوضع الليلي / النهاري</li>
         </ul>
 
-        <div class="sidebar-wallet-box" onclick="openChargeModal(); toggleSidebar(false);" style="cursor:pointer;">
-            <span>رصيد المحفظة</span>
-            <span style="color:var(--primary-blue);" id="sidebarBalance">250 جنيه</span>
+        <div class="sidebar-spacer"></div>
+
+        <!-- Balance card: large, labelled, clearly clickable (charges the wallet) -->
+        <div class="sidebar-wallet-box" onclick="openChargeModal(); toggleSidebar(false);" role="button" tabindex="0" title="اضغط لشحن الرصيد">
+            <div style="display:flex; flex-direction:column; line-height:1.3;">
+                <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); letter-spacing:0.3px;">فلوسك في أبو راضي</span>
+                <span style="font-size:19px; font-weight:900; color:var(--primary-blue);" id="sidebarBalance">250 جنيه</span>
+            </div>
+            <span style="background:var(--accent-mint); color:#044e32; font-size:12px; font-weight:900; padding:8px 12px; border-radius:10px; white-space:nowrap;">
+                <i class="fa-solid fa-plus"></i> شحن
+            </span>
         </div>
 
-        <button class="btn-logout" onclick="logoutUser()">
-            <i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج
+        <!-- Logout lives here, in the previously empty area, as a solid red button -->
+        <button class="btn-logout btn-logout-sidebar" onclick="logoutUser()">
+            <i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج
         </button>
     </aside>
 
@@ -2860,7 +2999,63 @@
                 <!-- Courses rendered dynamically via JS -->
             </div>
         </section>
+
+        <!-- ================= LATEST LECTURES (PUBLIC PREVIEW) ================= -->
+        <!-- Every published lecture is shown here as a card to anyone, so the
+             platform visibly has content. Playback of subscriber lectures
+             requires login + an active enrolment in the lecture's course. -->
+        <section class="container" id="lecturesSection" style="padding-top:0;">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">أحدث المحاضرات على المنصة</h2>
+                    <p style="color:var(--text-muted); font-size:14px; margin-top:8px;">
+                        المحاضرات معروضة للجميع — وفيه محاضرات معاينة مجانية تتفرج عليها فوراً.
+                        الباقي بيفتح تلقائياً بعد تسجيل الدخول والاشتراك في الكورس.
+                    </p>
+                </div>
+                <button class="filter-btn" onclick="navigateTo('lectures')" style="padding:9px 20px;">
+                    <i class="fa-solid fa-film"></i> كل المحاضرات
+                </button>
+            </div>
+
+            <div class="courses-grid" id="homeLecturesGrid">
+                <div class="lecture-skeleton">جاري تحميل المحاضرات...</div>
+            </div>
+        </section>
     </main>
+
+    <!-- ================= 1b. LECTURES VIEW (كل المحاضرات) ================= -->
+    <section id="view-lectures" class="view-section">
+        <div class="dashboard-container">
+            <div class="quick-nav-card">
+                <div class="quick-nav-item" onclick="navigateTo('home')">
+                    <span><i class="fa-solid fa-house" style="margin-left:10px;"></i> الصفحة الرئيسية</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </div>
+                <div class="quick-nav-item active-white">
+                    <span><i class="fa-solid fa-film" style="margin-left:10px;"></i> المحاضرات والفيديوهات</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </div>
+                <div class="quick-nav-item" onclick="navigateTo('my-courses')">
+                    <span><i class="fa-solid fa-graduation-cap" style="margin-left:10px;"></i> كورساتي المشترك فيها</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </div>
+            </div>
+
+            <div class="section-header" style="margin-top:20px;">
+                <h2 class="section-title" id="lecturesViewTitle">كل المحاضرات</h2>
+                <div class="filter-tabs">
+                    <button class="filter-btn active" onclick="clearLectureCourseFilter(); filterLectures('all', this)">الكل</button>
+                    <button class="filter-btn" onclick="filterLectures('free', this)">معاينة مجانية</button>
+                    <button class="filter-btn" onclick="filterLectures('subscribers', this)">للمشتركين</button>
+                </div>
+            </div>
+
+            <div class="courses-grid" id="allLecturesGrid">
+                <div class="lecture-skeleton">جاري تحميل المحاضرات...</div>
+            </div>
+        </div>
+    </section>
 
     <!-- ================= 2. LOGIN VIEW ================= -->
     <section id="view-login" class="view-section">
@@ -3494,6 +3689,17 @@
         </button>
     </div>
 
+    <!-- ================= MODAL: LECTURE PLAYER ================= -->
+    <div class="modal-backdrop" id="lecturePlayerModal">
+        <div class="modal-box modal-wide">
+            <button class="modal-close" onclick="closeLecturePlayer()"><i class="fa-solid fa-xmark"></i></button>
+            <h3 id="playerLectureTitle" style="font-size:19px; font-weight:900; margin-bottom:6px; padding-left:44px;">عنوان المحاضرة</h3>
+            <p id="playerLectureMeta" style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;"></p>
+            <div id="playerLectureStage"></div>
+            <p id="playerLectureDesc" style="font-size:13.5px; color:var(--text-muted); line-height:1.8; margin-top:14px;"></p>
+        </div>
+    </div>
+
     <!-- ================= MODAL: COURSE DETAILS ================= -->
     <div class="modal-backdrop" id="courseDetailsModal">
         <div class="modal-box">
@@ -3504,7 +3710,7 @@
             <div style="background:var(--bg-input); padding:14px; border-radius:12px; margin-bottom:20px;">
                 <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
                     <span>عدد المحاضرات:</span>
-                    <strong>12 محاضرة شرح + حل</strong>
+                    <strong id="modalCourseLectureCount">—</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between;">
                     <span>سعر الاشتراك:</span>
@@ -3702,6 +3908,296 @@
             return Object.entries(val).map(([key, c]) => ({ ...c, id: c?.id ?? key }));
         }
 
+        // ===================== LECTURES (videos) =====================
+        let lecturesData = [];
+        let lectureFilter = 'all';
+        let lectureCourseFilter = null;
+
+        // Same normalisation the admin panel applies: a Gumlet share link
+        // (gumlet.tv/watch/<id>) is turned into the embeddable player URL so it
+        // can be shown inside an iframe here.
+        function parseGumletUrl(rawUrl) {
+            const raw = (rawUrl || '').trim();
+            if (!raw) return null;
+            if (/^[A-Za-z0-9]{16,40}$/.test(raw)) {
+                return { assetId: raw, embedUrl: `https://play.gumlet.io/embed/${raw}` };
+            }
+            let url;
+            try { url = new URL(raw); } catch (e) { return null; }
+            if (!/^https?:$/.test(url.protocol)) return null;
+            const host = url.hostname.replace(/^www\./, '');
+            if (!/(^|\.)gumlet\.(io|tv|com)$/.test(host)) return null;
+            const parts = url.pathname.split('/').filter(Boolean);
+            // video.gumlet.io/<libraryId>/<assetId>/<file> — the asset is the
+            // second segment. Everywhere else the asset is the last one.
+            const assetId = host === 'video.gumlet.io' ? (parts[1] || parts[0]) : parts[parts.length - 1];
+            if (!assetId || !/^[A-Za-z0-9_-]{8,60}$/.test(assetId)) return null;
+            return { assetId, embedUrl: `https://play.gumlet.io/embed/${assetId}` };
+        }
+
+        // A lecture is "free" when the admin marked it as a preview; everything
+        // else needs an enrolment in the lecture's course.
+        function isFreeLecture(lecture) {
+            const a = lecture && lecture.access;
+            return a === 'free' || a === 'محاضرة مجانية تجريبية';
+        }
+
+        function lectureCourseId(lecture) {
+            if (!lecture) return '';
+            return lecture.courseId || '';
+        }
+
+        function isEnrolledIn(lecture) {
+            const cid = lectureCourseId(lecture);
+            if (cid) return enrolledCourses.includes(cid);
+            // Legacy lectures were saved with only a course *label* and no id.
+            // Match them by title so old uploads don't stay locked forever.
+            const label = (lecture.course || '').trim();
+            if (!label) return false;
+            return enrolledCourses.some(id => {
+                const c = courseById(id);
+                return c && ((c.title || '').trim() === label || (c.bannerHeading || '').trim() === label);
+            });
+        }
+
+        function canWatchLecture(lecture) {
+            if (!lecture) return false;
+            if (isFreeLecture(lecture)) return true;
+            return isEnrolledIn(lecture);
+        }
+
+        function normalizeLectures(val) {
+            if (!val) return [];
+            return Object.entries(val)
+                .map(([key, v]) => (v && typeof v === 'object' ? { ...v, id: key } : null))
+                .filter(Boolean)
+                .sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+        }
+
+        // Guests receive only the public lecture cards (no playable url).
+        // Signed-in students subscribe to the full videos node, which is where
+        // gumletUrl + access are stored.
+        let publicLecturesData = [];
+        let guestLecturesUnsubscribe = null;
+
+        function renderGuestLectures() {
+            lecturesData = publicLecturesData;
+            renderLectures();
+        }
+
+        function subscribeGuestLectures() {
+            if (guestLecturesUnsubscribe) return;
+            guestLecturesUnsubscribe = onValue(ref(db, 'publicLectures'), (snapshot) => {
+                const val = snapshot.val() || {};
+                publicLecturesData = Object.entries(val)
+                    .map(([key, v]) => ({ ...v, id: key, _public: true }))
+                    .sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+                if (!currentUser) renderGuestLectures();
+            }, (error) => {
+                console.warn('Public lectures read failed:', error && error.code);
+                if (!currentUser) { publicLecturesData = []; renderGuestLectures(); }
+            });
+        }
+
+        let studentLecturesUnsubscribe = null;
+
+        function subscribeStudentLectures() {
+            // Only one live subscription: repeated logins must not stack
+            // listeners, and logout detaches it so lecture urls never stay in
+            // memory for a signed-out visitor.
+            if (studentLecturesUnsubscribe) return;
+            studentLecturesUnsubscribe = onValue(ref(db, 'videos'), (snapshot) => {
+                lecturesData = normalizeLectures(snapshot.val());
+                renderLectures();
+            }, (error) => {
+                console.warn('Lectures read failed:', error && error.code);
+                // Fall back to the public cards if the full read is denied.
+                if (publicLecturesData.length) renderGuestLectures();
+            });
+        }
+
+        function unsubscribeStudentLectures() {
+            if (typeof studentLecturesUnsubscribe === 'function') {
+                studentLecturesUnsubscribe();
+            }
+            studentLecturesUnsubscribe = null;
+        }
+
+        // Boot: everyone sees the public cards first; the full lecture list
+        // replaces them as soon as a student signs in.
+        subscribeGuestLectures();
+
+        function lectureCardHtml(lecture) {
+            const unlocked = canWatchLecture(lecture);
+            const free = isFreeLecture(lecture);
+            const title = escapeHtml(lecture.title || 'محاضرة');
+            const courseName = escapeHtml(lecture.course || courseTitleForLecture(lecture));
+            const grade = escapeHtml(lecture.grade || '—');
+            const duration = escapeHtml(lecture.duration || '—');
+            return `
+                <div class="lecture-thumb">
+                    <i class="fa-solid fa-circle-play play-glyph"></i>
+                    ${unlocked ? '' : `<div class="lecture-lock"><i class="fa-solid fa-lock"></i> للمشتركين فقط</div>`}
+                </div>
+                <div class="lecture-body">
+                    <h4 class="lecture-title">${title}</h4>
+                    <div class="lecture-meta">
+                        <span><i class="fa-solid fa-graduation-cap"></i> ${grade}</span>
+                        <span><i class="fa-regular fa-clock"></i> ${duration}</span>
+                    </div>
+                    <div class="lecture-meta">
+                        <span><i class="fa-solid fa-folder-open"></i> ${courseName}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:auto; padding-top:6px;">
+                        <span class="lecture-tag ${free ? '' : 'locked'}">${free ? 'معاينة مجانية' : 'للمشتركين'}</span>
+                        <button class="btn-sm ${unlocked ? 'btn-view' : 'btn-outline-blue'} lecture-open-btn" style="padding:8px 14px;">
+                            <i class="fa-solid ${unlocked ? 'fa-play' : 'fa-lock'}"></i>
+                            ${unlocked ? 'مشاهدة' : 'اشترك للمشاهدة'}
+                        </button>
+                    </div>
+                </div>`;
+        }
+
+        function courseTitleForLecture(lecture) {
+            const cid = lectureCourseId(lecture);
+            const found = coursesData.find(c => c && c.id === cid);
+            return (found && found.title) || cid || 'بدون كورس';
+        }
+
+        function renderLectures() {
+            const homeGrid = document.getElementById('homeLecturesGrid');
+            const allGrid = document.getElementById('allLecturesGrid');
+
+            if (lecturesData.length === 0) {
+                const empty = `<div class="lecture-skeleton">
+                    لا توجد محاضرات منشورة بعد — أول ما تنزل المحاضرات هتظهر هنا فوراً.
+                </div>`;
+                if (homeGrid) homeGrid.innerHTML = empty;
+                if (allGrid) allGrid.innerHTML = empty;
+                return;
+            }
+
+            const build = (list) => list.map(lecture => {
+                const card = document.createElement('div');
+                card.className = 'lecture-card';
+                card.innerHTML = lectureCardHtml(lecture);
+                card.querySelector('.lecture-open-btn').addEventListener('click', () => openLecture(lecture.id));
+                return card;
+            });
+
+            if (homeGrid) {
+                homeGrid.innerHTML = '';
+                build(lecturesData.slice(0, 6)).forEach(c => homeGrid.appendChild(c));
+            }
+
+            const heading = document.getElementById('lecturesViewTitle');
+            if (heading) {
+                const c = lectureCourseFilter ? courseById(lectureCourseFilter) : null;
+                heading.textContent = c ? `محاضرات: ${c.title}` : 'كل المحاضرات';
+            }
+
+            if (allGrid) {
+                const filtered = lecturesData.filter(l => {
+                    if (lectureCourseFilter && lectureCourseId(l) !== lectureCourseFilter) return false;
+                    if (lectureFilter === 'free') return isFreeLecture(l);
+                    if (lectureFilter === 'subscribers') return !isFreeLecture(l);
+                    return true;
+                });
+                allGrid.innerHTML = '';
+                if (filtered.length === 0) {
+                    allGrid.innerHTML = `<div class="lecture-skeleton">لا توجد محاضرات في هذا التصنيف حالياً.</div>`;
+                } else {
+                    build(filtered).forEach(c => allGrid.appendChild(c));
+                }
+            }
+        }
+        window.renderLectures = renderLectures;
+
+        function courseById(id) {
+            return coursesData.find(c => c && c.id === id) || null;
+        }
+
+        // Opens the lectures list filtered to a single course (used by the
+        // "الدخول للكورس" button once the student is enrolled).
+        function openCourseLectures(courseId) {
+            lectureCourseFilter = courseId || null;
+            lectureFilter = 'all';
+            document.querySelectorAll('#view-lectures .filter-btn').forEach(b => b.classList.remove('active'));
+            const first = document.querySelector('#view-lectures .filter-btn');
+            if (first) first.classList.add('active');
+            renderLectures();
+            navigateTo('lectures');
+        }
+        window.openCourseLectures = openCourseLectures;
+
+        // Clears the course filter when the student clicks "كل المحاضرات".
+        function clearLectureCourseFilter() {
+            lectureCourseFilter = null;
+            renderLectures();
+        }
+        window.clearLectureCourseFilter = clearLectureCourseFilter;
+
+        function filterLectures(kind, btn) {
+            lectureFilter = kind;
+            document.querySelectorAll('#view-lectures .filter-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderLectures();
+        }
+        window.filterLectures = filterLectures;
+
+        // Opens a lecture. Free lectures play for everyone; subscriber lectures
+        // require a logged-in student enrolled in the lecture's course.
+        function openLecture(id) {
+            const lecture = lecturesData.find(l => l.id === id);
+            if (!lecture) return;
+
+            if (!canWatchLecture(lecture)) {
+                if (!currentUser) {
+                    showToast('سجّل دخولك الأول، وبعدها اشترك في الكورس لمشاهدة المحاضرة');
+                    navigateTo('login');
+                    return;
+                }
+                // Logged in but not enrolled → send them to the invoice flow.
+                const cid = lectureCourseId(lecture);
+                if (cid) {
+                    startSubscription(cid);
+                } else {
+                    showToast('هذه المحاضرة غير مرتبطة بكورس — تواصل مع الدعم');
+                }
+                return;
+            }
+
+            const parsed = parseGumletUrl(lecture.gumletUrl || '');
+            if (!parsed) {
+                showToast('رابط المحاضرة غير صالح، تواصل مع الإدارة');
+                return;
+            }
+            // Defensive: only ever inject the normalised Gumlet embed URL.
+            if (!/^https:\/\/play\.gumlet\.io\/embed\/[A-Za-z0-9_-]+$/.test(parsed.embedUrl)) {
+                showToast('رابط المحاضرة غير صالح');
+                return;
+            }
+
+            document.getElementById('playerLectureTitle').textContent = lecture.title || 'محاضرة';
+            document.getElementById('playerLectureMeta').textContent =
+                `${lecture.grade || ''} · ${courseTitleForLecture(lecture)} · ${lecture.duration || ''}`;
+            document.getElementById('playerLectureDesc').textContent = lecture.desc || '';
+            document.getElementById('playerLectureStage').innerHTML =
+                `<iframe class="lecture-player-frame" src="${parsed.embedUrl}"
+                         title="${escapeHtml(lecture.title || 'محاضرة')}"
+                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                         allowfullscreen></iframe>`;
+            document.getElementById('lecturePlayerModal').classList.add('active');
+        }
+        window.openLecture = openLecture;
+
+        function closeLecturePlayer() {
+            const stage = document.getElementById('playerLectureStage');
+            if (stage) stage.innerHTML = ''; // stops playback
+            document.getElementById('lecturePlayerModal').classList.remove('active');
+        }
+        window.closeLecturePlayer = closeLecturePlayer;
+
         const coursesRef = ref(db, 'courses');
         onValue(coursesRef, (snapshot) => {
             coursesData = normalizeCourses(snapshot.val());
@@ -3854,6 +4350,9 @@
             }
             if (viewName === 'my-courses') {
                 renderEnrolledCourses();
+            }
+            if (viewName === 'lectures' || viewName === 'home') {
+                renderLectures();
             }
             if (viewName === 'register') {
                 setRegStep(1);
@@ -4335,6 +4834,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
             updateAcademicStatsUI(watchPct, examAvg);
             renderStudentNotes(notes);
             renderEnrolledCourses();
+            subscribeStudentLectures();
             navigateTo('account');
         }
 
@@ -4369,6 +4869,12 @@ document.getElementById('regPhone').addEventListener('input', function () {
             document.getElementById('guestNavbar').style.display = 'block';
             document.getElementById('studentTopbar').classList.remove('active');
             document.getElementById('motivationBanner').classList.remove('active');
+            enrolledCourses = [];
+            lectureCourseFilter = null;
+            closeLecturePlayer();
+            unsubscribeStudentLectures();
+            lecturesData = [];
+            renderGuestLectures();
             navigateTo('home');
             showToast('تم تسجيل الخروج بنجاح');
         }
@@ -4382,6 +4888,9 @@ document.getElementById('regPhone').addEventListener('input', function () {
             document.getElementById('modalCourseTitle').textContent = course.title;
             document.getElementById('modalCourseDesc').textContent = course.desc;
             document.getElementById('modalCoursePrice').textContent = `${course.price} جنيه`;
+            const count = lecturesData.filter(l => lectureCourseId(l) === course.id).length;
+            const countEl = document.getElementById('modalCourseLectureCount');
+            if (countEl) countEl.textContent = count ? `${count} محاضرة متاحة` : 'لم تُنشر محاضرات بعد';
             document.getElementById('modalSubscribeBtn').onclick = () => {
                 closeModal('courseDetailsModal');
                 startSubscription(course.id);
@@ -4397,7 +4906,8 @@ document.getElementById('regPhone').addEventListener('input', function () {
                 return;
             }
             if (enrolledCourses.includes(id)) {
-                showToast('جاري فتح مشغل المحاضرات والملفات... بالتوفيق!');
+                openCourseLectures(id);
+                showToast('تم فتح محاضرات الكورس — بالتوفيق!');
             } else {
                 showToast('أنت غير مشترك في هذا الكورس بعد. أرسل طلب اشتراك للإدارة للموافقة عليه');
                 // Auto-open invoice modal to request enrollment

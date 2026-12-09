@@ -993,6 +993,14 @@
                     <span class="nav-badge" id="studentsCountBadge">5</span>
                 </li>
 
+                <li class="nav-item" data-tab="courses" onclick="switchAdminTab('courses', this)">
+                    <div class="nav-item-left">
+                        <i class="fa-solid fa-book-open"></i>
+                        <span>الكورسات والباقات <span class="en-label">(Courses)</span></span>
+                    </div>
+                    <span class="nav-badge" id="coursesCountBadge">0</span>
+                </li>
+
                 <li class="nav-item" data-tab="admins" onclick="switchAdminTab('admins', this)">
                     <div class="nav-item-left">
                         <i class="fa-solid fa-key"></i>
@@ -1102,21 +1110,16 @@
                             </div>
 
                             <form onsubmit="handleVideoUpload(event)">
-                                <div class="dropzone" id="videoDropzone" onclick="document.getElementById('videoFileInput').click()">
+                                <!-- Video files are NOT stored in Firebase Realtime Database
+                                     (it cannot hold binaries). Upload to Gumlet first, then
+                                     paste the link below — that is what the student page plays. -->
+                                <div class="dropzone" style="cursor:default; text-align:center;">
                                     <i class="fa-solid fa-cloud-arrow-up"></i>
-                                    <h4 style="font-size:16px; font-weight:800; margin-bottom:6px;" id="selectedFileName">اسحب ملف الفيديو هنا أو اضغط للاختيار</h4>
-                                    <p style="font-size:12.5px; color:var(--text-muted);">يدعم صيغ MP4, MKV, MOV بجودة تصل إلى 4K (الحد الأقصى 2GB)</p>
-                                    <input type="file" id="videoFileInput" accept="video/*" style="display:none;" onchange="onVideoFileSelected(this)">
-                                </div>
-
-                                <div class="upload-progress-box" id="uploadProgressBox">
-                                    <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700;">
-                                        <span>جاري رفع ومعالجة الفيديو...</span>
-                                        <span id="uploadPercentText">0%</span>
-                                    </div>
-                                    <div class="progress-bar-bg">
-                                        <div class="progress-bar-fill" id="uploadProgressFill"></div>
-                                    </div>
+                                    <h4 style="font-size:15.5px; font-weight:800; margin-bottom:6px;">ارفع الفيديو على Gumlet أولاً</h4>
+                                    <p style="font-size:12.5px; color:var(--text-muted); line-height:1.7;">
+                                        من حسابك على gumlet.com ارفع الفيديو، وبعد ما يخلص الرفع انسخ رابطه والصقه في الخانة اللي تحت.
+                                        <br>قاعدة البيانات بتحفظ <strong>الرابط</strong> فقط (مش الملف)، وعشان كده الحذف والنشر فوريين.
+                                    </p>
                                 </div>
 
                                 <div class="form-group">
@@ -1135,12 +1138,12 @@
                                     </div>
 
                                     <div class="form-group">
-                                        <label class="form-label">الكورس / الباقة التابع لها</label>
+                                        <label class="form-label">الكورس التابع لها (من كورسات المنصة)</label>
+                                        <!-- Filled from the courses node so a lecture is always
+                                             linked to a real course id; the student page matches
+                                             enrolledCourses against exactly this id. -->
                                         <select class="form-control no-icon" id="videoCourseSelect">
-                                            <option value="الباقة المخفضة الثانية (3 شهور)">الباقة المخفضة الثانية (3 شهور)</option>
-                                            <option value="الشهر الرابع «نظام مرن»">الشهر الرابع «نظام مرن»</option>
-                                            <option value="الشهر الرابع «نظام إلزامي»">الشهر الرابع «نظام إلزامي»</option>
-                                            <option value="كورس المراجعة النهائية">كورس المراجعة النهائية</option>
+                                            <option value="">— اختر الكورس —</option>
                                         </select>
                                     </div>
                                 </div>
@@ -1154,23 +1157,39 @@
                                     <div class="form-group">
                                         <label class="form-label">نوع الوصول</label>
                                         <select class="form-control no-icon" id="videoAccessSelect">
-                                            <option value="للمشتركين فقط">للمشتركين في الكورس فقط</option>
-                                            <option value="محاضرة مجانية تجريبية">محاضرة مجانية تجريبية</option>
+                                            <option value="subscribers">للمشتركين في الكورس فقط</option>
+                                            <option value="free">معاينة مجانية (تظهر للجميع بدون اشتراك)</option>
                                         </select>
+                                        <small style="color:var(--text-muted); font-size:12px;">
+                                            كل المحاضرات تظهر ككروت للجميع، لكن المشاهدة الكاملة للمشتركين فقط.
+                                        </small>
                                     </div>
                                 </div>
 
-                                <div class="form-group">
-                                    <label class="form-label">خدمة استضافة الفيديو</label>
-                                    <select class="form-control no-icon" id="videoHostSelect" onchange="toggleGumletUrlInput(this.value)">
-                                        <option value="firebase">Firebase Realtime Database (محلي)</option>
-                                        <option value="gumlet">Gumlet Cloud Hosting</option>
-                                    </select>
-                                </div>
+                                <!-- Host is always Gumlet: the Realtime Database only
+                                     stores the link. Kept as a value so the save logic
+                                     stays explicit. -->
+                                <select id="videoHostSelect" style="display:none;">
+                                    <option value="gumlet" selected>gumlet</option>
+                                </select>
 
-                                <div class="form-group" id="gumletUrlGroup" style="display:none;">
-                                    <label class="form-label">رابط فيديو Gumlet (الرابط المنسوخ من موقع Gumlet)</label>
-                                    <input type="url" class="form-control no-icon" id="videoGumletUrlInput" placeholder="https://play.gumlet.io/embed/...">
+                                <div class="form-group" id="gumletUrlGroup">
+                                    <label class="form-label">رابط فيديو Gumlet (الصق أي رابط من Gumlet)</label>
+                                    <div class="input-wrapper">
+                                        <i class="fa-solid fa-link field-icon"></i>
+                                        <input type="text" class="form-control ltr-input" id="videoGumletUrlInput"
+                                               placeholder="https://gumlet.tv/watch/xxxx أو https://play.gumlet.io/embed/xxxx"
+                                               oninput="updateGumletPreview()">
+                                    </div>
+                                    <small id="gumletUrlHint" style="font-size:12px; color:var(--text-muted); display:block; margin-top:6px;">
+                                        يقبل المنصة روابط <code>gumlet.tv/watch/...</code> و <code>play.gumlet.io/embed/...</code> ويحوّلها تلقائياً لصيغة التشغيل.
+                                    </small>
+                                    <div id="gumletPreviewBox" style="display:none; margin-top:10px;">
+                                        <span style="font-size:12px; color:var(--accent-mint); font-weight:800;">
+                                            <i class="fa-solid fa-circle-check"></i> سيتم تشغيله داخل المنصة بهذا الرابط:
+                                        </span>
+                                        <code id="gumletPreviewUrl" style="display:block; word-break:break-all; font-size:11.5px; color:var(--text-muted); margin-top:4px;"></code>
+                                    </div>
                                 </div>
 
                                 <div class="form-group">
@@ -1192,6 +1211,20 @@
 
                             <div id="uploadedVideosList">
                                 <!-- Rendered dynamically -->
+                            </div>
+
+                            <!-- One-click repair for lectures saved before the
+                                 course-id linking (their course label never
+                                 matched, so students stayed locked out). -->
+                            <div id="relinkLegacyBox" style="display:none; margin-top:18px; padding:14px; border-radius:12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35);">
+                                <p style="font-size:12.5px; color:var(--accent-amber); line-height:1.7; margin-bottom:10px;">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                    <strong id="relinkLegacyCount">0</strong> محاضرة قديمة غير مرتبطة بكورس (اترفعت قبل التحديث)،
+                                    ولهذا مش بتظهر للطلاب. اضغط الزرار لربطها بالكورس المطابق لاسمها.
+                                </p>
+                                <button class="btn-mint" style="padding:9px 16px; font-size:13px;" onclick="relinkLegacyLectures()">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> ربط المحاضرات القديمة بالكورسات
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1237,6 +1270,100 @@
                 </section>
 
                 <!-- ==================== TAB 3: ADD / MANAGE ADMINS (UID KEY : VALUE) ==================== -->
+
+                <!-- ==================== TAB: COURSES ==================== -->
+                <section id="tab-courses" class="tab-view">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">الكورسات والباقات المعروضة على المنصة</h1>
+                            <p class="page-subtitle">
+                                الطالب لا يرى أي محاضرة إلا داخل كورس. أضف الكورس هنا، وبعدها اربط كل محاضرة به
+                                من صفحة «رفع الفيديوهات» — الاشتراك يمنح الطالب مشاهدة كل محاضرات الكورس.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="upload-grid">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i class="fa-solid fa-book-medical" style="color:var(--primary-blue);"></i> إضافة كورس جديد</h3>
+                            </div>
+
+                            <form onsubmit="handleAddCourse(event)">
+                                <input type="hidden" id="courseEditId" value="">
+
+                                <div class="form-group">
+                                    <label class="form-label">عنوان الكورس</label>
+                                    <input type="text" class="form-control no-icon" id="courseTitleInput" placeholder="مثال: الباقة المخفضة الثانية (3 شهور)" required>
+                                </div>
+
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label">الصف الدراسي</label>
+                                        <select class="form-control no-icon" id="courseGradeInput">
+                                            <option value="3sec">الصف الثالث الثانوي</option>
+                                            <option value="2sec">الصف الثاني الثانوي</option>
+                                            <option value="1sec">الصف الأول الثانوي</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">السعر (جنيه)</label>
+                                        <input type="number" class="form-control no-icon" id="coursePriceInput" placeholder="175" min="0" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label">تاريخ البدء</label>
+                                        <input type="text" class="form-control no-icon" id="courseStartInput" placeholder="مثال: 1 أكتوبر 2026">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">تاريخ الانتهاء</label>
+                                        <input type="text" class="form-control no-icon" id="courseEndInput" placeholder="مثال: 31 ديسمبر 2026">
+                                    </div>
+                                </div>
+
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label">عنوان البانر</label>
+                                        <input type="text" class="form-control no-icon" id="courseBannerHeadingInput" placeholder="مثال: الشهر الرابع">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">لون البانر</label>
+                                        <select class="form-control no-icon" id="courseBannerClassInput">
+                                            <option value="banner-green">أخضر</option>
+                                            <option value="banner-red">أحمر</option>
+                                            <option value="banner-teal">تركواز</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">وصف الكورس</label>
+                                    <textarea class="form-control no-icon" id="courseDescInput" rows="3" placeholder="وصف مختصر يظهر للطالب في الكارت"></textarea>
+                                </div>
+
+                                <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; margin-bottom:16px;">
+                                    <input type="checkbox" id="courseMandatoryInput"> كورس إلزامي
+                                </label>
+
+                                <button type="submit" class="btn-primary" style="width:100%; padding:13px;">
+                                    <i class="fa-solid fa-plus"></i> حفظ الكورس
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i class="fa-solid fa-list-check" style="color:var(--accent-mint);"></i> الكورسات المسجلة</h3>
+                            </div>
+                            <div id="coursesListContainer">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <section id="tab-admins" class="tab-view">
                     <div class="page-header">
                         <div>
@@ -1350,6 +1477,18 @@
             <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:14px; padding:16px; margin-bottom:20px;">
                 <h4 style="font-size:15px; font-weight:800; margin-bottom:10px;"><i class="fa-solid fa-book-open" style="color:var(--primary-blue);"></i> الكورسات المشترك بها الطالب:</h4>
                 <ul id="modalStudentCoursesList" style="list-style:none; display:flex; flex-direction:column; gap:8px; font-size:13.5px;"></ul>
+
+                <!-- Enrolment is what actually unlocks the lectures: without a
+                     course in enrolledCourses the student sees the course but no
+                     video plays. Approved requests are applied here. -->
+                <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+                    <select class="form-control no-icon" id="modalEnrollCourseSelect" style="flex:1; min-width:170px; padding:9px 12px; font-size:13px;">
+                        <option value="">— اختر كورساً لتفعيله للطالب —</option>
+                    </select>
+                    <button class="btn-mint" style="padding:9px 14px; font-size:13px;" onclick="enrollCurrentStudent()">
+                        <i class="fa-solid fa-plus"></i> تفعيل الاشتراك
+                    </button>
+                </div>
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
@@ -1381,6 +1520,7 @@
 
         let studentsCache = {};
         let videosCache = [];
+        let coursesCache = {};
         let adminsCache = {};
         let currentStudentUid = null;
         let currentLoggedUid = null;
@@ -1523,17 +1663,75 @@
         }
 
         // Video Upload & Gumlet Integration
-        function onVideoFileSelected(input) {
-            if (input.files && input.files[0]) {
-                const file = input.files[0];
-                document.getElementById('selectedFileName').innerHTML = `<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> تم اختيار: ${file.name}</span>`;
+        // Gumlet shares the same asset under 3 different link shapes:
+        //   https://gumlet.tv/watch/<assetId>          (the share/watch page)
+        //   https://play.gumlet.io/embed/<assetId>     (the embeddable player)
+        //   https://video.gumlet.io/<libraryId>/<assetId>/...  (direct mp4/hls)
+        // Only the embed shape can be dropped into an <iframe>, so whatever the
+        // admin pastes is normalised to { embedUrl, assetId } here. This is the
+        // one place that decides how a lecture is played.
+        function parseGumletUrl(rawUrl) {
+            const raw = (rawUrl || '').trim();
+            if (!raw) return null;
+            // Accept a bare asset id as well ("6b1716bbda5c7ebac0e148f6").
+            if (/^[A-Za-z0-9]{16,40}$/.test(raw)) {
+                return { assetId: raw, embedUrl: `https://play.gumlet.io/embed/${raw}` };
             }
+            let url;
+            try {
+                url = new URL(raw);
+            } catch (e) {
+                return null;
+            }
+            if (!/^https?:$/.test(url.protocol)) return null;
+            const host = url.hostname.replace(/^www\./, '');
+            if (!/(^|\.)gumlet\.(io|tv|com)$/.test(host)) return null;
+            const parts = url.pathname.split('/').filter(Boolean);
+            // video.gumlet.io/<libraryId>/<assetId>/<file> — the asset is the
+            // second segment. Everywhere else the asset is the last one.
+            const assetId = host === 'video.gumlet.io' ? (parts[1] || parts[0]) : parts[parts.length - 1];
+            if (!assetId || !/^[A-Za-z0-9_-]{8,60}$/.test(assetId)) return null;
+            return { assetId, embedUrl: `https://play.gumlet.io/embed/${assetId}` };
         }
 
-        function toggleGumletUrlInput(host) {
-            const group = document.getElementById('gumletUrlGroup');
-            if (group) {
-                group.style.display = (host === 'gumlet') ? 'block' : 'none';
+        function updateGumletPreview() {
+            const input = document.getElementById('videoGumletUrlInput');
+            const box = document.getElementById('gumletPreviewBox');
+            const out = document.getElementById('gumletPreviewUrl');
+            const hint = document.getElementById('gumletUrlHint');
+            if (!input || !box || !out) return;
+            const raw = input.value.trim();
+            if (!raw) {
+                box.style.display = 'none';
+                if (hint) { hint.style.color = 'var(--text-muted)'; hint.innerHTML = 'يقبل المنصة روابط <code>gumlet.tv/watch/...</code> و <code>play.gumlet.io/embed/...</code> ويحوّلها تلقائياً لصيغة التشغيل.'; }
+                return;
+            }
+            const parsed = parseGumletUrl(raw);
+            if (!parsed) {
+                box.style.display = 'none';
+                if (hint) { hint.style.color = 'var(--accent-red)'; hint.textContent = 'الرابط غير صحيح — انسخ رابط الفيديو من Gumlet كما هو.'; }
+                return;
+            }
+            out.textContent = parsed.embedUrl;
+            box.style.display = 'block';
+            if (hint) { hint.style.color = 'var(--accent-mint)'; hint.textContent = 'رابط صحيح ✓'; }
+        }
+
+        // Populates the "course" dropdown from the real courses node, so a
+        // lecture is linked by course id (the same id stored in the student's
+        // enrolledCourses) instead of a hard-coded label that never matched.
+        function renderCourseOptions() {
+            const select = document.getElementById('videoCourseSelect');
+            if (!select) return;
+            const previous = select.value;
+            const entries = Object.entries(coursesCache || {})
+                .map(([key, c]) => ({ id: (c && c.id) || key, title: (c && c.title) || key }))
+                .sort((a, b) => String(a.title).localeCompare(String(b.title), 'ar'));
+            select.innerHTML = '<option value="">— اختر الكورس —</option>' + entries.map(c =>
+                `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`
+            ).join('');
+            if (previous && entries.some(c => c.id === previous)) {
+                select.value = previous;
             }
         }
 
@@ -1541,9 +1739,10 @@
             e.preventDefault();
             const title = document.getElementById('videoTitleInput').value.trim();
             const grade = document.getElementById('videoGradeSelect').value;
-            const course = document.getElementById('videoCourseSelect').value;
+            const courseId = document.getElementById('videoCourseSelect').value;
             const duration = document.getElementById('videoDurationInput').value || "45 دقيقة";
             const access = document.getElementById('videoAccessSelect').value;
+            const desc = document.getElementById('videoDescInput').value.trim();
 
             // Mirrors the database rule's own requirements so the admin gets an
             // immediate, specific message instead of a rejected write.
@@ -1551,106 +1750,365 @@
                 showToast('عنوان المحاضرة يجب أن يكون أكثر من 3 أحرف');
                 return;
             }
-            if (!grade || !course || !access) {
-                showToast('يرجى استكمال كل بيانات المحاضرة قبل الرفع');
+            if (!grade) {
+                showToast('يرجى اختيار الصف الدراسي');
+                return;
+            }
+            if (!courseId) {
+                showToast('يرجى اختيار الكورس التابع له المحاضرة (أضِف كورساً أولاً إن لم يوجد)');
                 return;
             }
 
             const submitBtn = e.target.querySelector('button[type="submit"]');
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.originalText = submitBtn.textContent; submitBtn.textContent = 'جاري الرفع...'; }
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.originalText = submitBtn.textContent; submitBtn.textContent = 'جاري النشر...'; }
 
             try {
                 const hostSelect = document.getElementById('videoHostSelect');
                 const host = hostSelect ? hostSelect.value : 'firebase';
 
-                const dbRef = firebase.database().ref('videos');
+                const courseTitle = (coursesCache[courseId] && coursesCache[courseId].title) || courseId;
+
+                const payload = {
+                    title,
+                    grade,
+                    courseId,
+                    course: courseTitle, // kept for display/compatibility
+                    duration,
+                    access,
+                    publishedAt: Date.now(),
+                    createdBy: currentLoggedUid || null
+                };
+                if (desc) payload.desc = desc;
 
                 if (host === 'gumlet') {
                     const gumletUrlInput = document.getElementById('videoGumletUrlInput');
-                    const gumletUrl = gumletUrlInput ? gumletUrlInput.value.trim() : '';
-                    if (!gumletUrl) {
-                        showToast('يرجى إدخال رابط فيديو Gumlet المنسوخ من الموقع');
+                    const rawUrl = gumletUrlInput ? gumletUrlInput.value.trim() : '';
+                    const parsed = parseGumletUrl(rawUrl);
+                    if (!parsed) {
+                        showToast('رابط Gumlet غير صحيح — انسخ الرابط من صفحة الفيديو كما هو');
                         return;
                     }
-                    const newVideoRef = dbRef.push();
-                    await newVideoRef.set({
-                        title, grade, course, duration, access,
-                        gumletUrl,
-                        host: 'gumlet'
-                    });
-                    showToast('تم حفظ رابط Gumlet ونشر المحاضرة للطلاب بنجاح! 🎬');
+                    payload.host = 'gumlet';
+                    payload.gumletUrl = parsed.embedUrl;
+                    payload.gumletAssetId = parsed.assetId;
+                    payload.sourceUrl = rawUrl;
+                    const newVideoRef = firebase.database().ref('videos').push();
+                    await newVideoRef.set(payload);
+                    // Public mirror WITHOUT the playable url: the guest home
+                    // shows lecture cards (title/course/grade) from here while
+                    // the actual embed url stays readable only to signed-in
+                    // students. visitors never receive a link they could share.
+                    const publicCard = {
+                        title: payload.title,
+                        courseId: payload.courseId,
+                        course: payload.course,
+                        grade: payload.grade,
+                        duration: payload.duration,
+                        access: payload.access,
+                        publishedAt: payload.publishedAt
+                    };
+                    // Preview lectures are meant to be watched without an
+                    // account, so only those carry the player url in the public
+                    // card (the rules enforce it). Paid lectures never do.
+                    if (payload.access === 'free') publicCard.gumletUrl = payload.gumletUrl;
+                    await firebase.database().ref('publicLectures/' + newVideoRef.key).set(publicCard);
+                    showToast('تم نشر المحاضرة للطلاب بنجاح! 🎬');
                 } else {
-                    // Firebase upload (existing behavior)
-                    const newVideoRef = dbRef.push();
-                    await newVideoRef.set({ title, grade, course, duration, access });
-                    showToast('تم رفع الفيديو ونشره للطلاب بنجاح! 🎬');
+                    // Defensive: the host select only offers Gunlet now.
+                    showToast('ارفع الفيديو على Gumlet أولاً ثم الصق الرابط هنا');
+                    return;
                 }
 
                 e.target.reset();
-                document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";
-                toggleGumletUrlInput('firebase');
+                const previewBox = document.getElementById('gumletPreviewBox');
+                if (previewBox) previewBox.style.display = 'none';
+                renderCourseOptions();
             } catch (err) {
                 console.error('Video upload failed:', err);
-                showToast('تعذر رفع المحاضرة، تحقق من البيانات وحاول مرة أخرى');
+                showToast('تعذر نشر المحاضرة، تحقق من البيانات وحاول مرة أخرى');
             } finally {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.originalText; }
             }
         }
 
         async function deleteVideo(key) {
-            if (!confirm('حذف هذه المحاضرة؟')) return;
+            const video = videosCache.find(v => v._key === key) || {};
+            const label = video.title ? `"${video.title}"` : 'هذه المحاضرة';
+            if (!confirm(`حذف ${label} نهائياً؟ سيتم إزالتها من صفحة الطلاب فوراً.`)) return;
             try {
                 // The video's database key is its own path; delete it directly.
-                // (Previously this looked up by an 'id' field that is never
-                // stored on upload, so the query returned nothing and delete
-                // silently did nothing.)
-                await firebase.database().ref('videos').child(key).remove();
-                showToast('تم حذف المحاضرة');
-            } catch (err) { showToast('تعذر الحذف'); }
+                // The key is passed as a JS string literal (it is a push id) so
+                // it can never be mangled into a broken expression.
+                await firebase.database().ref('videos/' + key).remove();
+                // Remove the public card too, otherwise a deleted lecture
+                // would stay visible on the guest home page.
+                await firebase.database().ref('publicLectures/' + key).remove();
+                videosCache = videosCache.filter(v => v._key !== key);
+                renderVideos();
+                showToast('تم حذف المحاضرة ✓');
+            } catch (err) {
+                console.error('Delete video failed:', err);
+                showToast('تعذر الحذف — تأكد أنك مسجل دخول كأدمن');
+            }
+        }
+        window.deleteVideo = deleteVideo;
+
+        // Lectures saved before the course-id linking only carry a course
+        // *label*. Try to match each one to a real course (by title or banner
+        // heading) and write the missing courseId, so the student page can
+        // unlock it. Nothing is deleted or renamed.
+        async function relinkLegacyLectures() {
+            const legacy = videosCache.filter(v => !v.courseId && (v.course || '').trim());
+            if (legacy.length === 0) {
+                showToast('كل المحاضرات مرتبطة بكورس بالفعل ✓');
+                return;
+            }
+            const courses = Object.entries(coursesCache || {}).map(([key, c]) => ({ ...c, id: (c && c.id) || key }));
+            let fixed = 0;
+            for (const video of legacy) {
+                const label = String(video.course || '').trim();
+                const match = courses.find(c =>
+                    String(c.title || '').trim() === label ||
+                    String(c.bannerHeading || '').trim() === label
+                );
+                if (!match) continue;
+                try {
+                    await firebase.database().ref('videos/' + video._key).update({
+                        courseId: match.id,
+                        course: match.title || label
+                    });
+                    // The public mirror may not exist for older lectures, so the
+                    // full card is written (rules require title + courseId).
+                    const relinkCard = {
+                        title: video.title || 'محاضرة',
+                        courseId: match.id,
+                        course: match.title || label,
+                        grade: video.grade || '—',
+                        duration: video.duration || '—',
+                        access: video.access || 'subscribers',
+                        publishedAt: video.publishedAt || Date.now()
+                    };
+                    const isPreview = video.access === 'free' || video.access === 'محاضرة مجانية تجريبية';
+                    if (isPreview && video.gumletUrl) relinkCard.gumletUrl = video.gumletUrl;
+                    await firebase.database().ref('publicLectures/' + video._key).set(relinkCard);
+                    fixed += 1;
+                } catch (err) {
+                    console.error('Relink failed for', video._key, err);
+                }
+            }
+            if (fixed) {
+                showToast(`تم ربط ${fixed} محاضرة بالكورس الصحيح ✓`);
+            } else {
+                showToast('مفيش كورس مطابق لاسم المحاضرات القديمة — أضف الكورس بنفس الاسم أو أعد نشر المحاضرة');
+            }
+        }
+        window.relinkLegacyLectures = relinkLegacyLectures;
+
+        function renderLegacyRelink() {
+            const box = document.getElementById('relinkLegacyBox');
+            const countEl = document.getElementById('relinkLegacyCount');
+            if (!box || !countEl) return;
+            const legacyCount = videosCache.filter(v => !v.courseId && (v.course || '').trim()).length;
+            countEl.textContent = legacyCount;
+            box.style.display = legacyCount > 0 ? 'block' : 'none';
         }
 
         function renderVideos() {
             const container = document.getElementById('uploadedVideosList');
+            if (!container) return;
             container.innerHTML = '';
             document.getElementById('videosCountBadge').textContent = videosCache.length;
             document.getElementById('kpiVideos').textContent = videosCache.length;
 
-            videosCache.forEach(video => {
-                const host = video.host || 'firebase';
-                const displayTitle = escapeHtml(video.title);
-                const gumletUrl = video.gumletUrl || '';
-                const videoLink = host === 'gumlet' && gumletUrl
-                    ? `<a href="${gumletUrl}" target="_blank" style="color:var(--primary-blue); text-decoration:underline;">${displayTitle}</a>`
-                    : displayTitle;
+            if (videosCache.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:26px; font-size:13.5px;">
+                    لا توجد محاضرات منشورة بعد — انشر أول محاضرة من الفورم بجانبك.
+                </p>`;
+                return;
+            }
 
-                const div = document.createElement('div');
-                div.className = 'video-item-card';
-                div.innerHTML = `
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        <div class="video-thumb"><i class="fa-solid fa-play"></i></div>
-                        <div>
-                            <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${videoLink}</h4>
-                            <div style="font-size:12px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
-                                <span><i class="fa-solid fa-graduation-cap" style="color:var(--primary-blue);"></i> ${escapeHtml(video.grade)}</span>
-                                <span><i class="fa-solid fa-folder-open"></i> ${escapeHtml(video.course)}</span>
-                                <span><i class="fa-regular fa-clock"></i> ${escapeHtml(video.duration)}</span>
+            videosCache
+                .slice()
+                .sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))
+                .forEach(video => {
+                    const host = video.host || 'firebase';
+                    const parsed = parseGumletUrl(video.gumletUrl || '');
+                    const playUrl = parsed ? parsed.embedUrl : (video.gumletUrl || '');
+                    const displayTitle = escapeHtml(video.title || 'بدون عنوان');
+                    const courseLabel = escapeHtml(video.course || video.courseId || '—');
+                    const accessLabel = (video.access === 'free' || video.access === 'محاضرة مجانية تجريبية')
+                        ? '<span class="status-badge status-active">معاينة مجانية</span>'
+                        : '<span class="status-badge status-pending">للمشتركين</span>';
+
+                    const div = document.createElement('div');
+                    div.className = 'video-item-card';
+                    div.innerHTML = `
+                        <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                            <div class="video-thumb"><i class="fa-solid fa-play"></i></div>
+                            <div style="min-width:0;">
+                                <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px; word-break:break-word;">${displayTitle}</h4>
+                                <div style="font-size:12px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
+                                    <span><i class="fa-solid fa-graduation-cap" style="color:var(--primary-blue);"></i> ${escapeHtml(video.grade || '—')}</span>
+                                    <span><i class="fa-solid fa-folder-open"></i> ${courseLabel}</span>
+                                    <span><i class="fa-regular fa-clock"></i> ${escapeHtml(video.duration || '—')}</span>
+                                    ${accessLabel}
+                                </div>
+                                ${playUrl
+                                    ? `<div style="font-size:11px; color:var(--accent-mint); margin-top:6px; word-break:break-all;">
+                                        <i class="fa-solid fa-cloud"></i> Gumlet: ${escapeHtml(playUrl)}
+                                    </div>`
+                                    : `<div style="font-size:11px; color:var(--accent-red); margin-top:6px;">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> لا يوجد رابط تشغيل — أعد نشر المحاضرة برابط Gumlet
+                                    </div>`}
                             </div>
-                            ${gumletUrl
-                                ? `<div style="font-size:11px; color:var(--accent-mint); margin-top:6px;">
-                                    <i class="fa-solid fa-cloud"></i> Gumlet: ${gumletUrl}
-                                </div>`
-                                : ''}
                         </div>
-                    </div>
-                    <button class="btn-sm btn-delete" onclick="deleteVideo(${video._key})" title="حذف الفيديو">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                `;
-                container.appendChild(div);
-            });
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            ${playUrl ? `<a class="btn-sm btn-view" href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" title="معاينة"><i class="fa-solid fa-eye"></i></a>` : ''}
+                            <button class="btn-sm btn-delete" data-video-key="${escapeHtml(video._key)}" title="حذف الفيديو">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                    const delBtn = div.querySelector('.btn-delete');
+                    if (delBtn) delBtn.addEventListener('click', () => deleteVideo(video._key));
+                    container.appendChild(div);
+                });
+
+            renderLegacyRelink();
         }
 
+        // ==================== COURSES (admin) ====================
+        const GRADE_LABELS = {
+            '3sec': 'الصف الثالث الثانوي',
+            '2sec': 'الصف الثاني الثانوي',
+            '1sec': 'الصف الأول الثانوي'
+        };
 
+        function populateCoursesAdminForm(course) {
+            const id = course && course.id;
+            document.getElementById('courseEditId').value = id || '';
+            document.getElementById('courseTitleInput').value = (course && course.title) || '';
+            document.getElementById('courseGradeInput').value = (course && (course.grade || course.gradeLabel)) || '3sec';
+            document.getElementById('coursePriceInput').value = (course && course.price) || '';
+            document.getElementById('courseStartInput').value = (course && course.startDate) || '';
+            document.getElementById('courseEndInput').value = (course && course.endDate) || '';
+            document.getElementById('courseBannerHeadingInput').value = (course && course.bannerHeading) || '';
+            document.getElementById('courseBannerClassInput').value = (course && course.bannerClass) || 'banner-green';
+            document.getElementById('courseDescInput').value = (course && course.desc) || '';
+            document.getElementById('courseMandatoryInput').checked = !!(course && course.mandatory);
+        }
+
+        async function handleAddCourse(e) {
+            e.preventDefault();
+            const editId = document.getElementById('courseEditId').value.trim();
+            const title = document.getElementById('courseTitleInput').value.trim();
+            const grade = document.getElementById('courseGradeInput').value;
+            const priceRaw = document.getElementById('coursePriceInput').value.trim();
+            const price = Number(priceRaw);
+
+            if (title.length < 3) { showToast('عنوان الكورس قصير جداً'); return; }
+            if (!Number.isFinite(price) || price < 0) { showToast('سعر الكورس غير صحيح'); return; }
+
+            const payload = {
+                title,
+                price,
+                gradeLabel: GRADE_LABELS[grade] || 'الصف الثالث الثانوي',
+                bannerHeading: document.getElementById('courseBannerHeadingInput').value.trim() || title,
+                bannerClass: document.getElementById('courseBannerClassInput').value || 'banner-green',
+                startDate: document.getElementById('courseStartInput').value.trim() || '—',
+                endDate: document.getElementById('courseEndInput').value.trim() || '—',
+                desc: document.getElementById('courseDescInput').value.trim(),
+                mandatory: document.getElementById('courseMandatoryInput').checked
+            };
+
+            try {
+                if (editId) {
+                    // Merge so existing fields (bannerSub, etc.) stay intact.
+                    await firebase.database().ref('courses/' + editId).update(payload);
+                    showToast('تم تحديث الكورس ✓');
+                } else {
+                    // A push key is used as the course id — the same id that is
+                    // written to students/{uid}/enrolledCourses on enrolment.
+                    payload.createdAt = Date.now();
+                    await firebase.database().ref('courses').push().set(payload);
+                    showToast('تم إضافة الكورس — اربط به المحاضرات الآن ✓');
+                }
+                e.target.reset();
+                document.getElementById('courseEditId').value = '';
+            } catch (err) {
+                console.error('Save course failed:', err);
+                showToast('تعذر حفظ الكورس، تأكد من صلاحيات الأدمن');
+            }
+        }
+        window.handleAddCourse = handleAddCourse;
+
+        async function deleteCourse(id) {
+            const course = coursesCache[id] || {};
+            const name = course.title || id;
+            const linked = videosCache.filter(v => (v.courseId || '') === id).length;
+            const extra = linked ? `\nتنبيه: هناك ${linked} محاضرة مرتبطة بهذا الكورس وستبقى منشورة بدون كورس.` : '';
+            const enrolled = Object.values(studentsCache || {}).filter(s =>
+                s && s.enrolledCourses && Object.keys(s.enrolledCourses).some(k => k === id ||
+                    (s.enrolledCourses[k] && s.enrolledCourses[k].courseId === id))
+            ).length;
+            if (!confirm(`حذف كورس "${name}"؟${extra}${enrolled ? `\n(${enrolled} طالب مشترك فيه)` : ''}`)) return;
+            try {
+                await firebase.database().ref('courses/' + id).remove();
+                showToast('تم حذف الكورس');
+            } catch (err) {
+                console.error('Delete course failed:', err);
+                showToast('تعذر حذف الكورس');
+            }
+        }
+        window.deleteCourse = deleteCourse;
+
+        function editCourse(id) {
+            const course = coursesCache[id];
+            if (!course) return;
+            populateCoursesAdminForm({ ...course, id });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        window.editCourse = editCourse;
+
+        function renderCoursesAdmin() {
+            const box = document.getElementById('coursesListContainer');
+            if (!box) return;
+            const entries = Object.entries(coursesCache || {})
+                .map(([key, c]) => ({ ...c, id: (c && c.id) || key }));
+
+            const badge = document.getElementById('coursesCountBadge');
+            if (badge) badge.textContent = entries.length;
+
+            if (entries.length === 0) {
+                box.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:26px; font-size:13.5px;">
+                    لا توجد كورسات بعد. أضف أول كورس من الفورم، ثم اربط به المحاضرات.
+                </p>`;
+                return;
+            }
+
+            box.innerHTML = entries.map(c => {
+                const lectures = videosCache.filter(v => (v.courseId || '') === c.id).length;
+                return `<div class="course-admin-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid var(--border-color);">
+                    <div style="min-width:0;">
+                        <strong style="font-size:14.5px; display:block; word-break:break-word;">${escapeHtml(c.title)}</strong>
+                        <small style="color:var(--text-muted); font-size:12px;">
+                            ${escapeHtml(c.gradeLabel || '—')} · ${escapeHtml(String(c.price))} جنيه · ${lectures} محاضرة
+                        </small>
+                        <small style="display:block; color:var(--text-muted); font-size:11px; font-family:monospace;">id: ${escapeHtml(c.id)}</small>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-shrink:0;">
+                        <button class="btn-sm btn-view" data-edit-course="${escapeHtml(c.id)}" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn-sm btn-delete" data-del-course="${escapeHtml(c.id)}" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            box.querySelectorAll('[data-edit-course]').forEach(btn =>
+                btn.addEventListener('click', () => editCourse(btn.dataset.editCourse)));
+            box.querySelectorAll('[data-del-course]').forEach(btn =>
+                btn.addEventListener('click', () => deleteCourse(btn.dataset.delCourse)));
+        }
+        window.renderCoursesAdmin = renderCoursesAdmin;
 
         let activeStudentModalId = null;
 
@@ -1665,7 +2123,7 @@
     tbody.innerHTML = entries.map(([uid, s]) => {
         const p = s.profile || {};
         const wallet = s.wallet || 0;
-        const enrolled = s.enrolledCourses ? Object.keys(s.enrolledCourses).length : 0;
+        const enrolled = getEnrolledCourseIds(s).length;
         const isActive = p.active !== false;
         const safeUid = escapeHtml(uid);
         return `<tr data-testid="studentRow-${safeUid}">
@@ -1714,14 +2172,93 @@
     document.getElementById('modalStudentWallet').textContent = (s.wallet || 0);
     document.getElementById('modalStudentWatchPct').textContent = (p.watchPct || 0) + '%';
     document.getElementById('modalStudentExamAvg').textContent = (p.examAvg || 0) + '%';
-    const courses = s.enrolledCourses ? Object.keys(s.enrolledCourses).map(c => escapeHtml(c)).join(', ') : 'لا يوجد';
-    document.getElementById('modalStudentCoursesList').innerHTML = `<li>${courses}</li>`;
+    renderStudentCoursesList(uid);
     const isActive = p.active !== false;
     document.getElementById('modalStudentStatusBadge').innerHTML =
         `<span class="status-badge ${isActive ? 'status-active' : 'status-pending'}">${isActive ? 'نشط' : 'قيد المراجعة'}</span>`;
     document.getElementById('modalApproveBtn').style.display = isActive ? 'none' : 'inline-flex';
     document.getElementById('studentDetailsModal').classList.add('active');
 }
+
+        // Resolves the ids stored in enrolledCourses (plain string ids or legacy
+        // { courseId } objects) into real course titles.
+        function getEnrolledCourseIds(student) {
+            const raw = (student && student.enrolledCourses) || {};
+            return Object.entries(raw).map(([key, v]) =>
+                typeof v === 'string' ? v : ((v && v.courseId) || key)
+            );
+        }
+
+        function courseTitleById(id) {
+            const c = coursesCache[id];
+            if (c && c.title) return c.title;
+            const found = Object.values(coursesCache || {}).find(x => x && x.id === id);
+            return (found && found.title) || id;
+        }
+
+        function renderStudentCoursesList(uid) {
+            const student = studentsCache[uid];
+            const list = document.getElementById('modalStudentCoursesList');
+            const select = document.getElementById('modalEnrollCourseSelect');
+            const ids = getEnrolledCourseIds(student);
+
+            if (list) {
+                list.innerHTML = ids.length === 0
+                    ? '<li style="color:var(--text-muted);">لا يوجد — الطالب غير مشترك في أي كورس بعد</li>'
+                    : ids.map(id => `<li style="display:flex; justify-content:space-between; gap:8px;">
+                            <span><i class="fa-solid fa-check" style="color:var(--accent-mint);"></i> ${escapeHtml(courseTitleById(id))}</span>
+                            <button class="btn-sm btn-delete" data-remove-course="${escapeHtml(id)}" title="إلغاء الاشتراك"><i class="fa-solid fa-xmark"></i></button>
+                        </li>`).join('');
+                list.querySelectorAll('[data-remove-course]').forEach(btn =>
+                    btn.addEventListener('click', () => removeEnrollment(uid, btn.dataset.removeCourse)));
+            }
+
+            if (select) {
+                const available = Object.entries(coursesCache || {})
+                    .map(([key, c]) => ({ id: (c && c.id) || key, title: (c && c.title) || key }))
+                    .filter(c => !ids.includes(c.id));
+                select.innerHTML = '<option value="">— اختر كورساً لتفعيله للطالب —</option>' +
+                    available.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join('');
+            }
+        }
+
+        async function enrollCurrentStudent() {
+            if (!currentStudentUid) return;
+            const select = document.getElementById('modalEnrollCourseSelect');
+            const courseId = select ? select.value : '';
+            if (!courseId) { showToast('اختر الكورس أولاً'); return; }
+            try {
+                // true is the shape the student page reads (enrolledCourses/{id}: true)
+                await firebase.database().ref(`students/${currentStudentUid}/enrolledCourses/${courseId}`).set(true);
+                if (studentsCache[currentStudentUid]) {
+                    studentsCache[currentStudentUid].enrolledCourses = {
+                        ...(studentsCache[currentStudentUid].enrolledCourses || {}),
+                        [courseId]: true
+                    };
+                }
+                renderStudentCoursesList(currentStudentUid);
+                showToast('تم تفعيل الكورس للطالب ✓');
+            } catch (err) {
+                console.error('Enroll failed:', err);
+                showToast('تعذر تفعيل الاشتراك');
+            }
+        }
+        window.enrollCurrentStudent = enrollCurrentStudent;
+
+        async function removeEnrollment(uid, courseId) {
+            if (!confirm('إلغاء اشتراك الطالب في هذا الكورس؟')) return;
+            try {
+                await firebase.database().ref(`students/${uid}/enrolledCourses/${courseId}`).remove();
+                if (studentsCache[uid] && studentsCache[uid].enrolledCourses) {
+                    delete studentsCache[uid].enrolledCourses[courseId];
+                }
+                renderStudentCoursesList(uid);
+                showToast('تم إلغاء الاشتراك');
+            } catch (err) {
+                console.error('Remove enrollment failed:', err);
+                showToast('تعذر إلغاء الاشتراك');
+            }
+        }
 
         function closeStudentModal() {
     document.getElementById('studentDetailsModal').classList.remove('active');
@@ -1855,6 +2392,11 @@
         const v = snap.val() || {};
         videosCache = Object.entries(v).map(([k, val]) => ({ ...val, _key: k }));
         renderVideos();
+    });
+    firebase.database().ref('courses').on('value', snap => {
+        coursesCache = snap.val() || {};
+        renderCourseOptions();
+        renderCoursesAdmin();
     });
 }
     </script>
