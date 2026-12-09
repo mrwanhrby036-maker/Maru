@@ -1485,6 +1485,21 @@
             }
         }
 
+        // Public cards only expose fields needed to preview the lecture list.
+        // Descriptions can contain PDF/homework links, so keep them private.
+        function publicVideoCard(metadata) {
+            const card = { title: metadata.title };
+            ['grade', 'course', 'duration', 'access'].forEach(field => {
+                if (typeof metadata[field] === 'string') card[field] = metadata[field];
+            });
+            if (metadata.courseId) card.courseId = String(metadata.courseId);
+            if (typeof metadata.createdAt === 'number'
+                || (metadata.createdAt && metadata.createdAt['.sv'] === 'timestamp')) {
+                card.createdAt = metadata.createdAt;
+            }
+            return card;
+        }
+
         // Video Upload & Gumlet Integration
         function toggleGumletUrlInput(host) {
             document.getElementById('videoGumletUrlInput').placeholder = host === 'gumlet'
@@ -1499,8 +1514,6 @@
             const duration = document.getElementById('videoDurationInput').value || "45 دقيقة";
             const access = document.getElementById('videoAccessSelect').value;
 
-            // Mirrors the database rule's own requirements so the admin gets an
-            // immediate, specific message instead of a rejected write.
             if (title.length <= 3) {
                 showToast('عنوان المحاضرة يجب أن يكون أكثر من 3 أحرف');
                 return;
@@ -1513,6 +1526,7 @@
             const submitBtn = e.target.querySelector('button[type="submit"]');
             if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.originalText = submitBtn.textContent; submitBtn.textContent = 'جاري الرفع...'; }
 
+            let videoKey = null;
             try {
                 const host = document.getElementById('videoHostSelect').value;
                 const videoUrl = VideoUtils.safeUrl(document.getElementById('videoGumletUrlInput').value.trim());
@@ -1521,35 +1535,105 @@
                     return;
                 }
                 const courseOption = document.getElementById('videoCourseSelect').selectedOptions[0];
-                const payload = {
-                    title, grade, course, duration, access, host, videoUrl,
+                const metadata = {
+                    title, grade, course, duration, access, host,
                     description: document.getElementById('videoDescInput').value.trim(),
                     createdAt: firebase.database.ServerValue.TIMESTAMP
                 };
-                if (courseOption.dataset.courseId) payload.courseId = courseOption.dataset.courseId;
-                if (host === 'gumlet') payload.gumletUrl = videoUrl;
-                await firebase.database().ref('videos').push().set(payload);
-                showToast('تم حفظ رابط الفيديو ونشر المحاضرة للطلاب بنجاح! 🎬');
+                const db = firebase.database();
+                let courseId = courseOption && courseOption.dataset && courseOption.dataset.courseId;
+                if (!courseId) {
+                    const courseSnapshot = await db.ref('courses').once('value');
+                    const matchingCourse = Object.entries(courseSnapshot.val() || {}).find(([, item]) =>
+                        item && item.title === course && (!item.gradeLabel || item.gradeLabel === grade));
+                    if (matchingCourse) courseId = matchingCourse[1].id ?? matchingCourse[0];
+                }
+                if (!courseId) {
+                    showToast('الكورس غير مربوط بقاعدة البيانات؛ حدّث قائمة الكورسات أولاً');
+                    return;
+                }
+                metadata.courseId = String(courseId);
+
+                videoKey = db.ref('videos').push().key;
+                if (!videoKey) throw new Error('Could not create a video key');
+
+                // Keep public card metadata separate from the protected playback URL.
+                const content = { videoUrl, host };
+                const description = document.getElementById('videoDescInput').value.trim();
+                if (description) content.description = description;
+                await db.ref(`videoContent/${videoKey}`).set(content);
+                await db.ref(`videos/${videoKey}`).set(metadata);
+                await db.ref(`videoCatalog/${videoKey}`).set(publicVideoCard(metadata));
+                showToast('تم نشر المحاضرة؛ ستظهر للزوار ويحتاج تشغيلها إلى تسجيل الدخول والاشتراك 🎬');
                 e.target.reset();
                 toggleGumletUrlInput('direct');
             } catch (err) {
                 console.error('Video upload failed:', err);
-                showToast('تعذر رفع المحاضرة، تحقق من البيانات وحاول مرة أخرى');
+                if (videoKey) {
+                    const db = firebase.database();
+                    await Promise.allSettled([
+                        db.ref(`videoContent/${videoKey}`).remove(),
+                        db.ref(`videos/${videoKey}`).remove(),
+                        db.ref(`videoCatalog/${videoKey}`).remove()
+                    ]);
+                }
+                showToast('تعذر نشر المحاضرة؛ تحقق من اتصالك وصلاحيات المشرف');
             } finally {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.originalText; }
             }
         }
 
-        async function deleteVideo(key) {
-            if (!confirm('حذف هذه المحاضرة؟')) return;
+        const legacyVideoMigrations = new Set();
+        async function migrateLegacyVideo(key, video) {
+            if (!key || !video || legacyVideoMigrations.has(key)) return;
+            const rawUrl = video.videoUrl || video.gumletUrl;
+            const videoUrl = VideoUtils.safeUrl(rawUrl || '');
+            if (!videoUrl) return;
+
+            legacyVideoMigrations.add(key);
+            const metadata = { ...video };
+            delete metadata.videoUrl;
+            delete metadata.gumletUrl;
+            delete metadata._key;
+            const db = firebase.database();
             try {
-                // The video's database key is its own path; delete it directly.
-                // (Previously this looked up by an 'id' field that is never
-                // stored on upload, so the query returned nothing and delete
-                // silently did nothing.)
-                await firebase.database().ref('videos').child(key).remove();
-                showToast('تم حذف المحاضرة');
-            } catch (err) { showToast('تعذر الحذف'); }
+                if (!metadata.courseId && metadata.course) {
+                    const courses = (await db.ref('courses').once('value')).val() || {};
+                    const match = Object.entries(courses).find(([, item]) => item && item.title === metadata.course
+                        && (!item.gradeLabel || item.gradeLabel === metadata.grade));
+                    if (match) metadata.courseId = String(match[1].id ?? match[0]);
+                }
+                const content = { videoUrl, host: video.host || 'gumlet' };
+                if (typeof video.description === 'string' && video.description) content.description = video.description;
+                await db.ref(`videoContent/${key}`).set(content);
+                await db.ref(`videoCatalog/${key}`).set(publicVideoCard(metadata));
+                await db.ref(`videos/${key}`).update({ videoUrl: null, gumletUrl: null });
+            } finally {
+                legacyVideoMigrations.delete(key);
+            }
+        }
+
+        async function deleteVideo(key) {
+            if (typeof key !== 'string' || !key.trim()) {
+                showToast('تعذر تحديد المحاضرة المراد حذفها');
+                return;
+            }
+            if (!confirm('حذف هذه المحاضرة؟')) return;
+
+            try {
+                const db = firebase.database();
+                await Promise.all([
+                    db.ref(`videos/${key}`).remove(),
+                    db.ref(`videoCatalog/${key}`).remove(),
+                    db.ref(`videoContent/${key}`).remove()
+                ]);
+                showToast('تم حذف المحاضرة من المنصة');
+            } catch (err) {
+                console.error('Video deletion failed:', err);
+                showToast(err && err.code === 'PERMISSION_DENIED'
+                    ? 'ليس لديك صلاحية حذف المحاضرة'
+                    : 'فشل حذف المحاضرة؛ تحقق من الاتصال وحاول مرة أخرى');
+            }
         }
 
         function renderVideos() {
@@ -1559,30 +1643,20 @@
             document.getElementById('kpiVideos').textContent = videosCache.length;
 
             videosCache.forEach(video => {
-                const host = video.host || 'firebase';
                 const displayTitle = escapeHtml(video.title);
-                const gumletUrl = VideoUtils.safeUrl(video.videoUrl || video.gumletUrl || '');
-                const videoLink = host === 'gumlet' && gumletUrl
-                    ? `<a href="${escapeHtml(gumletUrl)}" target="_blank" style="color:var(--primary-blue); text-decoration:underline;">${displayTitle}</a>`
-                    : displayTitle;
-
                 const div = document.createElement('div');
                 div.className = 'video-item-card';
                 div.innerHTML = `
                     <div style="display:flex; align-items:center; gap:12px;">
                         <div class="video-thumb"><i class="fa-solid fa-play"></i></div>
                         <div>
-                            <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${videoLink}</h4>
+                            <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${displayTitle}</h4>
                             <div style="font-size:12px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
                                 <span><i class="fa-solid fa-graduation-cap" style="color:var(--primary-blue);"></i> ${escapeHtml(video.grade)}</span>
                                 <span><i class="fa-solid fa-folder-open"></i> ${escapeHtml(video.course)}</span>
                                 <span><i class="fa-regular fa-clock"></i> ${escapeHtml(video.duration)}</span>
+                                <span><i class="fa-solid fa-lock"></i> رابط التشغيل محمي</span>
                             </div>
-                            ${gumletUrl
-                                ? `<div style="font-size:11px; color:var(--accent-mint); margin-top:6px;">
-                                    <i class="fa-solid fa-cloud"></i> Gumlet: ${escapeHtml(gumletUrl)}
-                                </div>`
-                                : ''}
                         </div>
                     </div>
                     <button class="btn-sm btn-delete" data-video-key="${escapeHtml(video._key)}" title="حذف الفيديو">
@@ -1808,8 +1882,14 @@
     });
     firebase.database().ref('videos').on('value', snap => {
         const v = snap.val() || {};
-        videosCache = Object.entries(v).map(([k, val]) => ({ ...val, _key: k }));
+        videosCache = Object.entries(v).filter(([, val]) => val && typeof val === 'object')
+            .map(([k, val]) => ({ ...val, _key: k }));
         renderVideos();
+        Object.entries(v).forEach(([key, video]) => {
+            if (video && (video.videoUrl || video.gumletUrl)) {
+                migrateLegacyVideo(key, video).catch(err => console.error('Legacy video migration failed:', err));
+            }
+        });
     });
 }
     </script>
