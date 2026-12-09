@@ -150,6 +150,20 @@ describe('Security Rules', () => {
       await assertSucceeds(result);
     });
 
+    it('should let admin write a protected video URL and reject URLs in public metadata', async () => {
+      const admin = withAdmin();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+
+      await assertSucceeds(admin.database().ref('videoContent/video-key').set({
+        videoUrl: 'https://play.gumlet.io/embed/test', host: 'gumlet'
+      }));
+      await assertFails(admin.database().ref('videoCatalog/video-key').set({
+        title: 'Physics lesson', course: 'Physics', grade: '12', videoUrl: 'https://play.gumlet.io/embed/test'
+      }));
+    });
+
     it('should allow an admin to delete a video by its database key', async () => {
       const admin = withAdmin();
       await env.withSecurityRulesDisabled(async (owner) => {
@@ -180,13 +194,59 @@ describe('Security Rules', () => {
   });
 
   describe('Authenticated platform reads', () => {
-    it('should allow signed-in students to read courses and videos', async () => {
+    it('should allow signed-in students to read courses but keep private video records admin-only', async () => {
       const student = withAdmin('reader-student');
       await assertSucceeds(student.database().ref('courses').once('value'));
-      await assertSucceeds(student.database().ref('videos').once('value'));
+      await assertFails(student.database().ref('videos').once('value'));
     });
 
-    it('should reject public unauthenticated reads of courses and videos', async () => {
+    it('should allow the public to read the safe video catalog, but not playback URLs', async () => {
+      const guest = env.unauthenticatedContext();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('videoCatalog/video-1').set({ title: 'Public card', course: 'Physics', grade: '12' });
+        await owner.database().ref('videos/video-1').set({ title: 'Public card', courseId: 'physics-1', access: 'للمشتركين فقط' });
+        await owner.database().ref('videoContent/video-1').set({ videoUrl: 'https://play.gumlet.io/embed/demo' });
+      });
+
+      await assertSucceeds(guest.database().ref('videoCatalog').once('value'));
+      await assertFails(guest.database().ref('videoContent/video-1').once('value'));
+    });
+
+    it('should allow a logged-in but unsubscribed student to see cards, not playback URLs', async () => {
+      const student = withAdmin('unsubscribed-student');
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('videoCatalog/video-2').set({ title: 'Public card', course: 'Physics', grade: '12' });
+        await owner.database().ref('videos/video-2').set({ title: 'Public card', courseId: 'physics-1', access: 'للمشتركين فقط' });
+        await owner.database().ref('videoContent/video-2').set({ videoUrl: 'https://play.gumlet.io/embed/demo' });
+      });
+
+      await assertSucceeds(student.database().ref('videoCatalog/video-2').once('value'));
+      await assertFails(student.database().ref('videos/video-2').once('value'));
+      await assertFails(student.database().ref('videoContent/video-2').once('value'));
+    });
+
+    it('should allow video playback only for students enrolled in its course', async () => {
+      const student = withAdmin('enrolled-student');
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('videos/video-3').set({ title: 'Physics lecture', courseId: 'physics-1', access: 'للمشتركين فقط' });
+        await owner.database().ref('videoContent/video-3').set({ videoUrl: 'https://play.gumlet.io/embed/demo' });
+        await owner.database().ref('students/enrolled-student/enrolledCourses/physics-1').set(true);
+      });
+
+      await assertSucceeds(student.database().ref('videoContent/video-3').once('value'));
+    });
+
+    it('should allow signed-in users to play explicitly free preview videos', async () => {
+      const student = withAdmin('preview-student');
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('videos/free-video').set({ title: 'Free sample', access: 'محاضرة مجانية تجريبية' });
+        await owner.database().ref('videoContent/free-video').set({ videoUrl: 'https://play.gumlet.io/embed/free' });
+      });
+
+      await assertSucceeds(student.database().ref('videoContent/free-video').once('value'));
+    });
+
+    it('should reject public unauthenticated reads of courses and private metadata', async () => {
       const guest = env.unauthenticatedContext();
       await assertFails(guest.database().ref('courses').once('value'));
       await assertFails(guest.database().ref('videos').once('value'));

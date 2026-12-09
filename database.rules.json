@@ -17,7 +17,6 @@
       "$student_uid": {
         ".read": "auth != null && auth.uid === $student_uid",
         ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
-
         "profile": {
           ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && !data.exists()))",
           ".validate": "newData.hasChildren(['name', 'phone', 'grade']) && (data.exists() || newData.child('active').val() === false)",
@@ -30,20 +29,16 @@
           "examAvg": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
           "$other": { ".validate": true }
         },
-
         "wallet": {
           ".validate": "newData.isNumber() && newData.val() >= 0"
         },
-
         "enrolledCourses": {
           ".validate": "newData.hasChildren()"
         },
-
         "notes": {
           ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true' || auth.uid === $student_uid)",
           ".validate": "newData.isString() && newData.val().length <= 20000"
         },
-
         "purchaseRequests": {
           "$request_id": {
             ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && !data.exists()))",
@@ -58,14 +53,43 @@
       }
     },
 
-    "videos": {
-      ".read": "auth != null",
+    "videoCatalog": {
+      ".read": true,
       "$video_id": {
         ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
         ".validate": "newData.hasChildren(['title'])",
-        "title": {
-          ".validate": "newData.isString() && newData.val().length > 3"
-        }
+        "title": { ".validate": "newData.isString() && newData.val().length > 3" },
+        "grade": { ".validate": "!newData.exists() || newData.isString()" },
+        "course": { ".validate": "!newData.exists() || newData.isString()" },
+        "courseId": { ".validate": "!newData.exists() || newData.isString()" },
+        "duration": { ".validate": "!newData.exists() || newData.isString()" },
+        "access": { ".validate": "!newData.exists() || newData.isString()" },
+        "createdAt": { ".validate": "!newData.exists() || newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "videos": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
+      "$video_id": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
+        ".validate": "newData.hasChildren(['title'])",
+        "title": { ".validate": "newData.isString() && newData.val().length > 3" },
+        "videoUrl": { ".validate": false },
+        "gumletUrl": { ".validate": false },
+        "url": { ".validate": false }
+      }
+    },
+
+    "videoContent": {
+      "$video_id": {
+        ".read": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || root.child('videos').child($video_id).child('access').val() === 'محاضرة مجانية تجريبية' || (root.child('videos').child($video_id).child('courseId').isString() && root.child('students').child(auth.uid).child('enrolledCourses').child(root.child('videos').child($video_id).child('courseId').val()).exists()))",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
+        ".validate": "newData.hasChildren(['videoUrl'])",
+        "videoUrl": { ".validate": "newData.isString() && newData.val().length > 0" },
+        "host": { ".validate": "!newData.exists() || newData.isString()" },
+        "description": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 20000)" },
+        "$other": { ".validate": false }
       }
     },
 

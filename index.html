@@ -1385,7 +1385,7 @@
         </section>
         <section class="container" id="lecturesSection" style="padding:30px 0;">
             <h2 class="section-title">المحاضرات المنشورة</h2>
-            <div id="lecturesList" class="courses-grid" style="margin-top:20px;">سجل دخولك لعرض المحاضرات.</div>
+            <div id="lecturesList" class="courses-grid" style="margin-top:20px;">جاري تحميل المحاضرات...</div>
         </section>
     </main>
 
@@ -2067,14 +2067,14 @@
                     renderEnrolledCourses();
                     renderLectures();
                 }, () => showToast('تعذر تحميل الكورسات، حاول لاحقاً'));
-                stopVideos = onValue(ref(db, 'videos'), snap => {
-                    publishedVideos = Object.entries(snap.val() || {}).filter(([, v]) => v && typeof v === 'object')
-                        .map(([id, video]) => ({ ...video, id }));
-                    renderLectures();
-                }, () => {
-                    document.getElementById('lecturesList').textContent = 'تعذر تحميل المحاضرات. أعد تسجيل الدخول أو حاول لاحقاً.';
-                });
             }
+            stopVideos = onValue(ref(db, 'videoCatalog'), snap => {
+                publishedVideos = Object.entries(snap.val() || {}).filter(([, video]) => video && typeof video === 'object')
+                    .map(([id, video]) => ({ ...video, id }));
+                renderLectures();
+            }, () => {
+                document.getElementById('lecturesList').textContent = 'تعذر تحميل قائمة المحاضرات. حاول مرة أخرى لاحقاً.';
+            });
 
             if (user) {
                 if (user.uid === restoredUid) return; // already handled by the login flow
@@ -2247,12 +2247,8 @@
 
         function renderLectures() {
             const list = document.getElementById('lecturesList');
+            if (!list) return;
             list.replaceChildren();
-            if (!auth.currentUser) {
-                activeLectureCourse = null;
-                list.textContent = 'سجل دخولك لعرض المحاضرات.';
-                return;
-            }
             if (activeLectureCourse) {
                 const reset = document.createElement('button');
                 reset.className = 'btn-outline-blue';
@@ -2270,33 +2266,74 @@
                 card.className = 'course-card';
                 card.style.padding = '20px';
                 const title = document.createElement('h3');
-                title.textContent = video.title;
+                title.textContent = video.title || 'محاضرة';
                 const meta = document.createElement('p');
                 meta.textContent = [video.course, video.grade, video.duration, video.description].filter(Boolean).join(' · ');
                 const button = document.createElement('button');
                 button.className = 'btn-solid-blue';
-                const playback = VideoUtils.playback(video.videoUrl || video.gumletUrl);
-                const url = playback.url;
-                const allowed = VideoUtils.canWatch(video, coursesData, enrolledCourses);
-                button.textContent = !url ? 'رابط الفيديو غير متوفر — تواصل مع الإدارة' : allowed ? 'مشاهدة المحاضرة' : 'للمشتركين في الكورس فقط';
-                button.disabled = !url || !allowed;
-                button.onclick = () => {
-                    if (!auth.currentUser || !VideoUtils.canWatch(video, coursesData, enrolledCourses)) return;
-                    const player = document.createElement(playback.embed ? 'iframe' : 'video');
-                    player.src = url;
-                    player.style.cssText = 'width:100%; aspect-ratio:16/9; border:0; background:#000;';
-                    if (player.tagName === 'IFRAME') {
-                        player.title = video.title;
-                        player.allow = 'fullscreen; picture-in-picture';
-                        player.allowFullscreen = true;
-                        player.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
-                    } else {
-                        player.controls = true;
-                        player.playsInline = true;
+                let privateDescriptionShown = false;
+                const signedIn = Boolean(auth.currentUser);
+                const allowed = signedIn && VideoUtils.canWatch(video, coursesData, enrolledCourses);
+                button.textContent = !signedIn
+                    ? 'سجّل الدخول للمشاهدة أو الاشتراك'
+                    : allowed ? 'مشاهدة المحاضرة' : 'اشترك لمشاهدة المحاضرة';
+                button.onclick = async () => {
+                    if (!auth.currentUser) {
+                        showToast('سجّل الدخول أو أنشئ حساباً جديداً أولاً');
+                        navigateTo('login');
+                        return;
                     }
-                    document.getElementById('lecturePlayerTitle').textContent = video.title;
-                    document.getElementById('lecturePlayer').replaceChildren(player);
-                    document.getElementById('lecturePlayerModal').classList.add('active');
+                    if (!VideoUtils.canWatch(video, coursesData, enrolledCourses)) {
+                        const course = coursesData.find(item => String(item.id) === String(video.courseId))
+                            || coursesData.find(item => item.title === video.course);
+                        if (course) startSubscription(course.id);
+                        else showToast('الكورس غير متاح حالياً؛ تواصل مع الإدارة');
+                        return;
+                    }
+
+                    button.disabled = true;
+                    button.textContent = 'جاري تحميل الفيديو...';
+                    try {
+                        // The public catalog contains no playback URL. Fetch the URL
+                        // only on click; database rules independently check entitlement.
+                        const contentSnap = await get(ref(db, `videoContent/${video.id}`));
+                        const content = contentSnap.exists() ? contentSnap.val() : {};
+                        if (content.description && !privateDescriptionShown) {
+                            const privateDescription = document.createElement('p');
+                            privateDescription.textContent = content.description;
+                            privateDescription.style.marginTop = '10px';
+                            card.append(privateDescription);
+                            privateDescriptionShown = true;
+                        }
+                        const playback = VideoUtils.playback(content.videoUrl || content.gumletUrl || '');
+                        if (!playback.url) {
+                            showToast('رابط الفيديو غير متوفر؛ تواصل مع الإدارة');
+                            return;
+                        }
+                        const player = document.createElement(playback.embed ? 'iframe' : 'video');
+                        player.src = playback.url;
+                        player.style.cssText = 'width:100%; aspect-ratio:16/9; border:0; background:#000;';
+                        if (player.tagName === 'IFRAME') {
+                            player.title = video.title || 'المحاضرة';
+                            player.allow = 'fullscreen; picture-in-picture';
+                            player.allowFullscreen = true;
+                            player.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+                        } else {
+                            player.controls = true;
+                            player.playsInline = true;
+                        }
+                        document.getElementById('lecturePlayerTitle').textContent = video.title || 'المحاضرة';
+                        document.getElementById('lecturePlayer').replaceChildren(player);
+                        document.getElementById('lecturePlayerModal').classList.add('active');
+                    } catch (error) {
+                        console.error('Video playback request failed:', error);
+                        showToast(error.code === 'PERMISSION_DENIED'
+                            ? 'اشترك في الكورس أولاً لمشاهدة المحاضرة'
+                            : 'تعذر تحميل الفيديو؛ حاول مرة أخرى');
+                    } finally {
+                        button.disabled = false;
+                        button.textContent = 'مشاهدة المحاضرة';
+                    }
                 };
                 card.append(title, meta, button);
                 list.append(card);
