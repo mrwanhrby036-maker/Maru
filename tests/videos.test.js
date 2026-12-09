@@ -174,6 +174,15 @@ test('public visitors see video cards and clicking one asks them to sign in', ()
     assert.match(messages[0], /سجّل الدخول/);
 });
 
+test('student sidebar places a visible red logout button above the wallet balance', () => {
+    const html = fs.readFileSync('index.html', 'utf8');
+    const sidebar = html.slice(html.indexOf('<aside class="sidebar-drawer"'), html.indexOf('</aside>'));
+    assert.match(sidebar, /class="btn-logout sidebar-logout"/);
+    assert.ok(sidebar.indexOf('sidebar-logout') < sidebar.indexOf('sidebar-wallet-box'));
+    assert.match(html, /\.sidebar-drawer \.sidebar-logout\s*\{[^}]*background:\s*#dc2626/s);
+    assert.match(html, /\.sidebar-menu\s*\{[^}]*flex:\s*0 0 auto/s);
+});
+
 test('all inline application scripts parse', () => {
     for (const path of ['admin.html', 'index.html']) {
         const html = fs.readFileSync(path, 'utf8');
