@@ -36,7 +36,10 @@
         },
 
         "enrolledCourses": {
-          ".validate": "newData.hasChildren()"
+          ".validate": "newData.val() === null || newData.hasChildren()",
+          "$course_id": {
+            ".validate": "newData.isBoolean() || newData.isString() || (newData.hasChildren(['courseId']) && newData.child('courseId').isString())"
+          }
         },
 
         "notes": {
@@ -62,15 +65,51 @@
       ".read": "auth != null",
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$video_id": {
-        ".validate": "newData.hasChildren(['title'])",
+        ".validate": "newData.val() === null || newData.hasChildren(['title'])",
         "title": {
           ".validate": "newData.isString() && newData.val().length > 3"
-        }
+        },
+        "gumletUrl": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+        },
+        "host": {
+          ".validate": "newData.val() === 'gumlet' || newData.val() === 'firebase'"
+        },
+        "courseId": {
+          ".validate": "newData.val() === null || newData.isString()"
+        },
+        "access": {
+          ".validate": "newData.val() === 'free' || newData.val() === 'subscribers' || newData.val() === 'محاضرة مجانية تجريبية' || newData.val() === 'للمشتركين فقط'"
+        },
+        "grade": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "course": { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "duration": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "desc": { ".validate": "newData.isString() && newData.val().length <= 5000" },
+        "$other": { ".validate": true }
+      }
+    },
+
+    "publicLectures": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$video_id": {
+        ".validate": "newData.val() === null || newData.hasChildren(['title', 'courseId'])",
+        "title": { ".validate": "newData.isString() && newData.val().length > 3 && newData.val().length <= 200" },
+        "courseId": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120" },
+        "course": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "grade": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "duration": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "access": { ".validate": "newData.isString()" },
+        "publishedAt": { ".validate": "newData.isNumber()" },
+        "gumletUrl": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "$other": { ".validate": true }
       }
     },
 
     "courses": {
-      ".read": "auth != null",
+      ".read": true,
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
     }
   }

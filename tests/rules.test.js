@@ -161,4 +161,145 @@ describe('Security Rules', () => {
       await assertFails(result);
     });
   });
+
+  // ---- Lectures: the shapes the admin actually writes -------------------
+  describe('Videos - real upload payload (gumlet link + course id)', () => {
+    it('should accept the payload produced by the admin upload form', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+      const admin = withAdmin();
+
+      const result = admin.database().ref('videos/-Nlecture1').set({
+        title: 'المحاضرة الأولى - الباب الأول',
+        grade: 'الصف الثالث الثانوي',
+        courseId: '-Ncourse1',
+        course: 'الباقة المخفضة الثانية',
+        duration: '55 دقيقة',
+        access: 'subscribers',
+        host: 'gumlet',
+        gumletUrl: 'https://play.gumlet.io/embed/6b1716bbda5c7ebac0e148f6',
+        gumletAssetId: '6b1716bbda5c7ebac0e148f6',
+        sourceUrl: 'https://gumlet.tv/watch/6b1716bbda5c7ebac0e148f6',
+        publishedAt: 1700000000000,
+        createdBy: ADMIN_UID
+      });
+      await assertSucceeds(result);
+    });
+
+    it('should let a signed-in student read the lecture list', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('videos/-Nlecture1').set({
+          title: 'محاضرة تجريبية',
+          courseId: '-Ncourse1',
+          gumletUrl: 'https://play.gumlet.io/embed/6b1716bbda5c7ebac0e148f6'
+        });
+      });
+      const student = withAdmin('student-uid6');
+      await assertSucceeds(student.database().ref('videos').once('value'));
+    });
+  });
+
+  // ---- publicLectures: guest-visible cards, never the playable url -------
+  describe('publicLectures - guest cards', () => {
+    it('should let an unauthenticated visitor read the public cards', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('publicLectures/-Nlecture1').set({
+          title: 'محاضرة تجريبية',
+          courseId: '-Ncourse1',
+          course: 'الباقة المخفضة الثانية',
+          grade: 'الصف الثالث الثانوي',
+          duration: '55 دقيقة',
+          access: 'subscribers',
+          publishedAt: 1700000000000
+        });
+      });
+      const anon = env.unauthenticatedContext();
+      await assertSucceeds(anon.database().ref('publicLectures').once('value'));
+    });
+
+    it('should not expose gumletUrl of a subscriber lecture to a guest', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('videos/-Nlecture1').set({
+          title: 'محاضرة للمشتركين',
+          courseId: '-Ncourse1',
+          access: 'subscribers',
+          gumletUrl: 'https://play.gumlet.io/embed/6b1716bbda5c7ebac0e148f6'
+        });
+        await owner.database().ref('publicLectures/-Nlecture1').set({
+          title: 'محاضرة للمشتركين',
+          courseId: '-Ncourse1',
+          access: 'subscribers'
+        });
+      });
+      const anon = env.unauthenticatedContext();
+      await assertFails(anon.database().ref('videos/-Nlecture1/gumletUrl').once('value'));
+    });
+
+    it('should not let a student publish public lecture cards', async () => {
+      const student = withAdmin('student-uid7');
+      const result = student.database().ref('publicLectures/-Nfake').set({
+        title: 'محاضرة مزيفة',
+        courseId: '-Ncourse1'
+      });
+      await assertFails(result);
+    });
+  });
+
+  // ---- Courses: public catalogue, admin-only writes ---------------------
+  describe('Courses - catalogue', () => {
+    it('should let an unauthenticated visitor read courses', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('courses/-Ncourse1').set({ title: 'كورس', price: 175 });
+      });
+      const anon = env.unauthenticatedContext();
+      await assertSucceeds(anon.database().ref('courses').once('value'));
+    });
+
+    it('should reject a student creating a course', async () => {
+      const student = withAdmin('student-uid8');
+      const result = student.database().ref('courses/-NcourseX').set({ title: 'كورس مزيف', price: 1 });
+      await assertFails(result);
+    });
+  });
+
+  // ---- Enrolment: what actually unlocks a lecture -----------------------
+  describe('Enrolment - enrolledCourses shapes', () => {
+    it('should allow an admin to enrol a student with enrolledCourses/{id}: true', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref('students/student-uid9/profile').set({
+          name: 'طالب', phone: '01000000000', grade: '3sec', active: true
+        });
+      });
+      const admin = withAdmin();
+      const result = admin.database().ref('students/student-uid9/enrolledCourses/-Ncourse1').set(true);
+      await assertSucceeds(result);
+    });
+
+    it('should still accept the legacy { courseId } enrolment object', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref('students/student-uid10/profile').set({
+          name: 'طالب', phone: '01000000000', grade: '3sec', active: true
+        });
+      });
+      const admin = withAdmin();
+      const result = admin.database().ref('students/student-uid10/enrolledCourses/-Ncourse1')
+        .set({ courseId: '-Ncourse1' });
+      await assertSucceeds(result);
+    });
+
+    it('should reject a non-string enrolment value', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref('students/student-uid11/profile').set({
+          name: 'طالب', phone: '01000000000', grade: '3sec', active: true
+        });
+      });
+      const admin = withAdmin();
+      const result = admin.database().ref('students/student-uid11/enrolledCourses/-Ncourse1').set(42);
+      await assertFails(result);
+    });
+  });
 });
