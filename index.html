@@ -21,15 +21,15 @@
             --bg-main: #0c131d;
             --bg-card: #151f2e;
             --bg-input: #101824;
-            --primary-blue: #0088ff;
-            --primary-blue-hover: #0073d8;
+            --primary-blue: #ff3333;
+            --primary-blue-hover: #e02e2e;
             --accent-green: #45a049;
             --accent-mint: #5ce69c;
             --accent-red: #d9383a;
             --text-white: #ffffff;
             --text-muted: #94a3b8;
             --border-color: #243247;
-            --nav-gradient: linear-gradient(90deg, #0084ff 0%, #0099ff 100%);
+            --nav-gradient: linear-gradient(90deg, #e62b2b 0%, #ff4444 100%);
             --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
             --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
@@ -80,13 +80,13 @@
         }
 
         .pill-navbar {
-            background: #0088ff;
+            background: #ff3333;
             border-radius: 999px;
             padding: 10px 28px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 8px 25px rgba(0, 136, 255, 0.25);
+            box-shadow: 0 8px 25px rgba(255, 51, 51, 0.25);
             max-width: 1350px;
             margin: 0 auto;
         }
@@ -162,7 +162,7 @@
           --container-width: 5.625em;
           --container-height: 2.5em;
           --container-radius: 0.38em;
-          --container-light-bg: #5caad4;
+          --container-light-bg: #e25656;
           --container-night-bg: #1b1e36;
           --circle-container-diameter: 3.375em;
           --sun-moon-diameter: 2.125em;
@@ -174,7 +174,7 @@
           );
           --stars-color: #fff8e1;
           --clouds-color: #f4f4f4;
-          --back-clouds-color: #bacfe0;
+          --back-clouds-color: #e0b9b9;
           --transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
           --circle-transition: 0.3s cubic-bezier(0, -0.02, 0.35, 1.17);
           display: inline-block;
@@ -202,7 +202,7 @@
           background-image: linear-gradient(
             to bottom,
             var(--container-light-bg) 0%,
-            #4a92bd 100%
+            #c04343 100%
           );
           transition: all var(--transition);
           box-shadow:
@@ -848,8 +848,8 @@
         }
 
         .btn-login-nav {
-            background: #e0f7fa;
-            color: #026aa7;
+            background: #fdecea;
+            color: #c1121f;
             border: none;
             padding: 11px 28px;
             border-radius: 10px;
@@ -1109,106 +1109,6 @@
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(12px); }
             to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* ================= WELCOME INTRO VIDEO SPLASH ================= */
-        .welcome-splash-screen {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 999999;
-            background: var(--bg-main, #0c131d);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s ease;
-            cursor: pointer;
-            padding: 16px;
-            margin: 0;
-        }
-
-        .welcome-splash-screen.splash-fade-out {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
-
-        .splash-video-container {
-            width: 100%;
-            max-width: 1100px;
-            max-height: 80vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: auto;
-        }
-
-        .splash-responsive-video {
-            width: 100%;
-            height: auto;
-            max-height: 80vh;
-            aspect-ratio: 16 / 9;
-            object-fit: contain;
-            display: block;
-            pointer-events: none;
-        }
-
-        @media (max-width: 1024px) {
-            .splash-video-container {
-                max-width: 90vw;
-                max-height: 75vh;
-            }
-            .splash-responsive-video {
-                max-height: 75vh;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .welcome-splash-screen {
-                padding: 12px;
-            }
-            .splash-video-container {
-                max-width: 100%;
-                max-height: 70vh;
-            }
-            .splash-responsive-video {
-                max-height: 70vh;
-            }
-            .splash-skip-pill {
-                top: 16px;
-                left: 16px;
-                padding: 6px 14px;
-                font-size: 12px;
-            }
-        }
-
-        .splash-skip-pill {
-            position: absolute;
-            top: 24px;
-            left: 24px;
-            background: rgba(15, 23, 42, 0.7);
-            backdrop-filter: blur(8px);
-            color: rgba(255, 255, 255, 0.9);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 8px 18px;
-            border-radius: 99px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.25s ease;
-            z-index: 2;
-        }
-
-        .splash-skip-pill:hover {
-            background: rgba(0, 136, 255, 0.35);
-            border-color: #0088ff;
-            color: #ffffff;
-            transform: scale(1.05);
         }
 
         /* From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/fat-horse-65
@@ -1775,7 +1675,7 @@
         }
 
         .btn-cta-green {
-            background: var(--accent-green);
+            background: var(--primary-blue);
             color: #ffffff;
             border: none;
             padding: 14px 42px;
@@ -1783,14 +1683,14 @@
             font-size: 18px;
             font-weight: 800;
             cursor: pointer;
-            box-shadow: 0 8px 20px rgba(69, 160, 73, 0.35);
+            box-shadow: 0 8px 20px rgba(255, 51, 51, 0.35);
             transition: var(--transition);
         }
 
         .btn-cta-green:hover {
             transform: translateY(-3px);
-            background: #3d8e41;
-            box-shadow: 0 12px 25px rgba(69, 160, 73, 0.45);
+            background: var(--primary-blue-hover);
+            box-shadow: 0 12px 25px rgba(255, 51, 51, 0.45);
         }
 
         .hero-illustration {
@@ -2007,7 +1907,7 @@
         }
 
         .grade-pill {
-            background: rgba(0, 136, 255, 0.15);
+            background: rgba(255, 51, 51, 0.15);
             color: var(--primary-blue);
             padding: 4px 10px;
             border-radius: 8px;
@@ -2071,7 +1971,7 @@
         }
 
         .btn-outline-blue:hover {
-            background: rgba(0, 136, 255, 0.1);
+            background: rgba(255, 51, 51, 0.1);
         }
 
         .btn-solid-blue {
@@ -2088,7 +1988,7 @@
 
         .btn-solid-blue:hover {
             background: var(--primary-blue-hover);
-            box-shadow: 0 5px 15px rgba(0, 136, 255, 0.35);
+            box-shadow: 0 5px 15px rgba(255, 51, 51, 0.35);
         }
 
         /* ================= AUTH PAGES (LOGIN & REGISTER) ================= */
@@ -2202,7 +2102,7 @@
 
         .form-control:focus {
             border-color: var(--primary-blue);
-            box-shadow: 0 0 0 3px rgba(0, 136, 255, 0.15);
+            box-shadow: 0 0 0 3px rgba(255, 51, 51, 0.15);
         }
 
         .helper-hint {
@@ -2342,7 +2242,7 @@
         }
 
         .student-profile-banner {
-            background: linear-gradient(135deg, #0077e6 0%, #0099ff 100%);
+            background: linear-gradient(135deg, #e62b2b 0%, #ff4444 100%);
             border-radius: 20px;
             padding: 28px;
             color: #fff;
@@ -2352,7 +2252,7 @@
             justify-content: space-between;
             gap: 20px;
             margin-bottom: 24px;
-            box-shadow: 0 10px 25px rgba(0, 136, 255, 0.25);
+            box-shadow: 0 10px 25px rgba(255, 51, 51, 0.25);
         }
 
         .student-info-main {
@@ -2529,7 +2429,7 @@
             align-items: center;
             gap: 10px;
             cursor: pointer;
-            box-shadow: 0 8px 25px rgba(0, 136, 255, 0.45);
+            box-shadow: 0 8px 25px rgba(255, 51, 51, 0.45);
             font-size: 15px;
             font-weight: 800;
             transition: var(--transition);
@@ -2663,19 +2563,6 @@
     </style>
 </head>
 <body>
-
-    <!-- ================= WELCOME INTRO VIDEO SPLASH ================= -->
-    <div id="welcomeSplash" class="welcome-splash-screen" onclick="dismissWelcomeSplash()" role="dialog" aria-modal="true" aria-label="شاشة البداية">
-        <div class="splash-video-container">
-            <video id="splashVideo" class="splash-responsive-video" autoplay muted playsinline preload="auto">
-                <source src="welcome-video.mp4" type="video/mp4">
-            </video>
-        </div>
-        <button type="button" class="splash-skip-pill" onclick="event.stopPropagation(); dismissWelcomeSplash();" aria-label="تخطي">
-            <span>تخطي</span>
-            <i class="fa-solid fa-forward-step"></i>
-        </button>
-    </div>
 
     <!-- ================= GUEST PILL NAVBAR ================= -->
     <header class="navbar-wrapper" id="guestNavbar">
@@ -2948,7 +2835,7 @@
 
             <!-- مؤشرات المراحل التفاعلية -->
             <div class="step-wizard-nav" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 8px;">
-                <div class="step-indicator" id="stepIndicator1" onclick="setRegStep(1)" style="flex: 1; text-align: center; padding: 10px 6px; border-radius: 12px; background: rgba(0, 136, 255, 0.12); color: var(--primary-blue); font-weight: 800; font-size: 13px; border: 1.5px solid var(--primary-blue); cursor: pointer; transition: 0.3s ease;">
+                <div class="step-indicator" id="stepIndicator1" onclick="setRegStep(1)" style="flex: 1; text-align: center; padding: 10px 6px; border-radius: 12px; background: rgba(255, 51, 51, 0.12); color: var(--primary-blue); font-weight: 800; font-size: 13px; border: 1.5px solid var(--primary-blue); cursor: pointer; transition: 0.3s ease;">
                     <i class="fa-solid fa-user"></i> 1. الشخصية
                 </div>
                 <div class="step-indicator" id="stepIndicator2" onclick="nextRegStep(2)" style="flex: 1; text-align: center; padding: 10px 6px; border-radius: 12px; background: var(--bg-card); color: var(--text-muted); font-weight: 700; font-size: 13px; border: 1.5px solid var(--border-color); cursor: pointer; transition: 0.3s ease;">
@@ -2976,7 +2863,7 @@
                 <form onsubmit="handleRegister(event)">
                     <!-- ================= المرحلة الأولى: البيانات الشخصية ================= -->
                     <div class="reg-step" id="regStep1">
-                        <div style="background:rgba(0,136,255,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
+                        <div style="background:rgba(255,51,51,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
                             <i class="fa-solid fa-user"></i> 1. البيانات الشخصية للطالب
                         </div>
 
@@ -3055,7 +2942,7 @@
 
                     <!-- ================= المرحلة الثانية: البيانات الدراسية وأولياء الأمور ================= -->
                     <div class="reg-step" id="regStep2" style="display:none;">
-                        <div style="background:rgba(0,136,255,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
+                        <div style="background:rgba(255,51,51,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
                             <i class="fa-solid fa-graduation-cap"></i> 2. البيانات الدراسية وبيانات ولي الأمر
                         </div>
 
@@ -3143,7 +3030,7 @@
 
                     <!-- ================= المرحلة الثالثة: بيانات الدخول والأمان ================= -->
                     <div class="reg-step" id="regStep3" style="display:none;">
-                        <div style="background:rgba(0,136,255,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
+                        <div style="background:rgba(255,51,51,0.06); padding:10px 14px; border-radius:10px; margin-bottom:18px; border-right:4px solid var(--primary-blue); font-size:14px; font-weight:700; color:var(--primary-blue);">
                             <i class="fa-solid fa-lock"></i> 3. بيانات تسجيل الدخول والأمان
                         </div>
 
@@ -4111,7 +3998,7 @@ function setRegStep(step) {
         if (!ind) return;
         const s = i + 1;
         if (s === step) {
-            ind.style.background = 'rgba(0, 136, 255, 0.12)';
+            ind.style.background = 'rgba(255, 51, 51, 0.12)';
             ind.style.borderColor = 'var(--primary-blue)';
             ind.style.color = 'var(--primary-blue)';
             ind.style.fontWeight = '800';
@@ -4632,83 +4519,4 @@ document.getElementById('regPhone').addEventListener('input', function () {
             }
         })();
 
-        // ================= WELCOME INTRO VIDEO SPLASH CONTROLLER =================
-        (function initWelcomeSplash() {
-            const splash = document.getElementById('welcomeSplash');
-            if (!splash) return;
-
-            // In emulator/test mode: bypass splash immediately
-            if (window.__USE_EMULATOR__) {
-                splash.style.display = 'none';
-                splash.remove();
-                return;
-            }
-
-            const video = document.getElementById('splashVideo');
-            let isDataLoaded = false;
-            let isDomLoaded = document.readyState === 'complete';
-            let minTimeElapsed = false;
-            let isDismissed = false;
-
-            // Autoplay video
-            if (video) {
-                const playPromise = video.play();
-                if (playPromise !== undefined) {
-                    playPromise.catch(() => {
-                        video.muted = true;
-                        video.play().catch(() => {});
-                    });
-                }
-                // When video naturally ends, transition to platform
-                video.addEventListener('ended', () => {
-                    dismissWelcomeSplash();
-                });
-            }
-
-            function checkAllReady() {
-                if (isDismissed) return;
-                if (isDataLoaded && isDomLoaded && minTimeElapsed) {
-                    dismissWelcomeSplash();
-                }
-            }
-
-            // Called when Firebase courses are fetched
-            window.markDataReady = function () {
-                if (isDataLoaded) return;
-                isDataLoaded = true;
-                checkAllReady();
-            };
-
-            if (!isDomLoaded) {
-                window.addEventListener('load', () => {
-                    isDomLoaded = true;
-                    checkAllReady();
-                });
-            }
-
-            // Allow the intro video to play smoothly for at least 2.5s before revealing platform
-            setTimeout(() => {
-                minTimeElapsed = true;
-                checkAllReady();
-            }, 2500);
-
-            // Fallback safety timeout (6s max) so user is never stuck
-            setTimeout(() => {
-                if (!isDismissed) {
-                    dismissWelcomeSplash();
-                }
-            }, 6000);
-
-            function dismissWelcomeSplash() {
-                if (isDismissed) return;
-                isDismissed = true;
-                const s = document.getElementById('welcomeSplash');
-                if (!s) return;
-                s.classList.add('splash-fade-out');
-                setTimeout(() => {
-                    s.remove();
-                }, 850);
-            }
-            window.dismissWelcomeSplash = dismissWelcomeSplash;
-        })();
     </script>
