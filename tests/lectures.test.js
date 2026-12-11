@@ -210,7 +210,7 @@ describe('index.html lectures (videos node)', () => {
     const listenerAt = src.indexOf('onAuthStateChanged(auth,');
     assert.ok(listenerAt > 0);
 
-    for (const name of ['currentUser', 'lecturesData', 'lecturesUnlocked', 'coursesData', 'enrolledCourses']) {
+    for (const name of ['currentUser', 'lecturesData', 'lecturesUnlocked', 'coursesData', 'enrolledCourses', 'studentProfile']) {
       const declAt = src.search(new RegExp(`let\\s+${name}\\s*=`));
       assert.ok(declAt >= 0, `${name} must be declared`);
       assert.ok(declAt < listenerAt, `${name} is declared after onAuthStateChanged -> TDZ crash on load`);
@@ -266,5 +266,49 @@ describe('course presentation (courses node)', () => {
     const present = loadPresentCourse();
     assert.strictEqual(present(null), null);
     assert.strictEqual(present(undefined), null);
+  });
+});
+
+describe('student UI: sidebar + account status', () => {
+  const html = () => fs.readFileSync(INDEX_PATH, 'utf8');
+
+  it('keeps wallet and logout above the menu (reachable on a phone)', () => {
+    const src = html();
+    const walletAt = src.indexOf('id="sidebarBalance"');
+    const logoutAt = src.indexOf('<button class="btn-logout" onclick="logoutUser()">');
+    const menuAt = src.indexOf('<ul class="sidebar-menu">');
+
+    assert.ok(walletAt > 0 && logoutAt > 0 && menuAt > 0, 'sidebar pieces must exist');
+    assert.ok(walletAt < menuAt, 'wallet balance must sit above the menu, not at the drawer bottom');
+    assert.ok(logoutAt < menuAt, 'logout must sit above the menu, not at the drawer bottom');
+  });
+
+  it('has exactly one sidebarBalance element (no duplicate ids)', () => {
+    const matches = html().match(/id="sidebarBalance"/g) || [];
+    assert.strictEqual(matches.length, 1);
+  });
+
+  it('lets the drawer scroll instead of clipping its contents', () => {
+    const src = html();
+    const drawer = src.slice(src.indexOf('.sidebar-drawer {'), src.indexOf('.sidebar-drawer {') + 700);
+    assert.match(drawer, /overflow-y:\s*auto/, 'drawer needs overflow-y:auto so nothing is cut off');
+  });
+
+  it('does not tell an active student that their account is "active"', () => {
+    // The dashboard only renders for an active account, so the tile was noise
+    // that made the platform feel like it was addressed to children.
+    const src = html();
+    assert.ok(!src.includes('نشط ومفعل'), 'the "نشط ومفعل" status tile must be gone');
+    assert.ok(!src.includes('<small>حالة الحساب</small>'), 'the status field label must be gone too');
+  });
+
+  it('shows real study system / track, not hardcoded sample values', () => {
+    const src = html();
+    assert.ok(!src.includes('أونلاين + متابعة دورية'), 'hardcoded study system must be gone');
+    assert.ok(src.includes('id="studentDisplaySystem"'), 'system field must be data-driven');
+    assert.ok(src.includes('id="studentDisplayTrack"'), 'track field must be data-driven');
+    assert.match(src, /studentDisplaySystem/, 'system field must be wired');
+    assert.match(src, /studentProfile\.studySystem/, 'system must come from the profile, not a literal');
+    assert.match(src, /studentProfile\.track/, 'track must come from the profile, not a literal');
   });
 });

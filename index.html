@@ -903,8 +903,20 @@
         .topbar-right {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
+            min-width: 0;      /* lets the wallet pill shrink instead of overflowing */
         }
+
+        /* Topbar logout: full bilingual label on roomy screens, short label on
+           narrow ones so the wallet balance never gets pushed off-screen. */
+        .topbar-logout {
+            padding: 7px 14px;
+            font-size: 13px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .logout-label-short { display: none; }
 
         .hamburger-btn {
             background: var(--primary-blue);
@@ -989,14 +1001,17 @@
             right: -320px;
             width: 300px;
             height: 100vh;
+            height: 100dvh; /* real mobile viewport (excludes browser chrome) */
             background: var(--primary-blue);
             color: #fff;
             z-index: 2000;
-            padding: 24px 18px;
+            padding: 20px 18px;
             display: flex;
             flex-direction: column;
             transition: right 0.35s ease;
             box-shadow: -10px 0 30px rgba(0,0,0,0.4);
+            overflow-y: auto;
+            overscroll-behavior: contain;
         }
 
         .sidebar-drawer.active {
@@ -1007,21 +1022,22 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding-bottom: 20px;
+            padding-bottom: 16px;
             border-bottom: 1px solid rgba(255,255,255,0.2);
-            margin-bottom: 20px;
+            margin-bottom: 16px;
+            flex-shrink: 0;
         }
 
         .sidebar-menu {
             list-style: none;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            flex: 1;
+            gap: 6px;
+            flex: 1 1 auto;
         }
 
         .sidebar-menu li {
-            padding: 12px 16px;
+            padding: 11px 16px;
             border-radius: 12px;
             display: flex;
             align-items: center;
@@ -1036,16 +1052,35 @@
             background: rgba(255, 255, 255, 0.15);
         }
 
+        /* Wallet + logout, pinned under the drawer header (see the markup
+           comment): on a phone the drawer is taller than the screen, so
+           actions that live at the very bottom were effectively unreachable. */
+        .sidebar-actions-top {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-bottom: 16px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            flex-shrink: 0;
+        }
+
         .sidebar-wallet-box {
             background: #ffffff;
             color: #0f172a;
-            padding: 12px 16px;
+            padding: 11px 16px;
             border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 10px;
             font-weight: 800;
-            margin: 12px 0;
+            font-size: 15px;
+        }
+
+        .sidebar-wallet-box i {
+            color: var(--primary-blue);
+            margin-left: 4px;
         }
 
         .btn-logout {
@@ -2592,6 +2627,18 @@
             border-radius: 20px;
             margin-right: 6px;
         }
+
+        /* ---- Student topbar on small phones: keep wallet + logout visible ---- */
+        @media (max-width: 520px) {
+            .logout-label-full { display: none; }
+            .logout-label-short { display: inline; }
+            .topbar-logout { padding: 8px 11px; font-size: 12.5px; }
+            .student-topbar { padding: 10px 3%; }
+            .topbar-right { gap: 8px; }
+            .wallet-pill { padding: 6px 11px; font-size: 13px; }
+            .avatar-circle { width: 36px; height: 36px; font-size: 16px; }
+        }
+
     </style>
 </head>
 <body>
@@ -2687,17 +2734,19 @@
 
     <!-- ================= LOGGED-IN STUDENT TOPBAR ================= -->
     <header class="student-topbar" id="studentTopbar">
-            <div class="topbar-right">
-                <button class="hamburger-btn" onclick="toggleSidebar(true)">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-                <button class="btn-logout" style="padding:6px 14px; font-size:13px;" onclick="logoutUser()">
-                    <i class="fa-solid fa-right-from-bracket"></i> Logout · تسجيل خروج
-                </button>
-                <div class="wallet-pill" onclick="openChargeModal()">
+        <div class="topbar-right">
+            <button class="hamburger-btn" onclick="toggleSidebar(true)" aria-label="القائمة">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="wallet-pill" onclick="openChargeModal()">
                 <i class="fa-solid fa-wallet"></i>
                 <span id="topbarBalance">0 جنيه</span>
             </div>
+            <button class="btn-logout topbar-logout" onclick="logoutUser()">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span class="logout-label-full">Logout · تسجيل خروج</span>
+                <span class="logout-label-short">خروج</span>
+            </button>
         </div>
 
         <div class="avatar-circle" onclick="navigateTo('account')" title="تفاصيل حسابي">
@@ -2719,6 +2768,19 @@
             <button class="theme-toggle" onclick="toggleSidebar(false)"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
 
+        <!-- Wallet + logout sit right under the header so they are reachable
+             on a phone without scrolling the drawer to the bottom. -->
+        <div class="sidebar-actions-top">
+            <div class="sidebar-wallet-box" onclick="openChargeModal(); toggleSidebar(false);" style="cursor:pointer;">
+                <span><i class="fa-solid fa-wallet"></i> رصيد المحفظة</span>
+                <span style="color:var(--primary-blue);" id="sidebarBalance">0 جنيه</span>
+            </div>
+
+            <button class="btn-logout" onclick="logoutUser()">
+                <i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج
+            </button>
+        </div>
+
         <ul class="sidebar-menu">
             <li onclick="navigateTo('home'); toggleSidebar(false);"><i class="fa-solid fa-house"></i> الرئيسية</li>
             <li onclick="navigateTo('home'); scrollToCourses(); toggleSidebar(false);"><i class="fa-solid fa-book-open"></i> الكورسات المتاحة</li>
@@ -2728,15 +2790,6 @@
             <li onclick="showToast('قسم المنتدى التعليمي متاح قريباً!')"><i class="fa-solid fa-users"></i> المنتدى <span class="badge-soon">قريباً</span></li>
             <li onclick="toggleTheme()"><i class="fa-solid fa-moon"></i> الوضع الليلي / النهاري</li>
         </ul>
-
-        <div class="sidebar-wallet-box" onclick="openChargeModal(); toggleSidebar(false);" style="cursor:pointer;">
-            <span>رصيد المحفظة</span>
-            <span style="color:var(--primary-blue);" id="sidebarBalance">0 جنيه</span>
-        </div>
-
-        <button class="btn-logout" onclick="logoutUser()">
-            <i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج
-        </button>
     </aside>
 
     <!-- ================= 1. HOME VIEW (HERO + COURSES) ================= -->
@@ -3286,15 +3339,11 @@
                     </div>
                     <div class="detail-field-box">
                         <small>النظام</small>
-                        <strong>أونلاين + متابعة دورية</strong>
+                        <strong id="studentDisplaySystem">—</strong>
                     </div>
                     <div class="detail-field-box">
                         <small>الشعبة / المسار</small>
-                        <strong>علمي / أدبي</strong>
-                    </div>
-                    <div class="detail-field-box">
-                        <small>حالة الحساب</small>
-                        <strong style="color:var(--accent-mint);">نشط ومفعل ✓</strong>
+                        <strong id="studentDisplayTrack">—</strong>
                     </div>
                 </div>
 
@@ -3611,6 +3660,9 @@
         // They are streamed from Gumlet; this page only needs their metadata.
         let lecturesData = [];
         let lecturesUnlocked = false;
+        // Full profile of the signed-in student, so the dashboard can show the
+        // real study system / track instead of hardcoded sample values.
+        let studentProfile = {};
 
         // Restore student session on page refresh / F5.
         // Without this, currentUser stays null after reload even though the
@@ -3629,6 +3681,7 @@
                 if (!profileSnap.exists()) return;
                 const profile = profileSnap.val();
                 if (profile.active === false) return;
+                studentProfile = profile;
                 loginSuccess(
                     user.uid,
                     profile.name,
@@ -3666,6 +3719,7 @@
                 if (dash) dash.classList.add('inactive');
                 // Drop the cached lectures so a different student signing in
                 // never sees the previous student's grade-filtered list.
+                studentProfile = {};
                 lecturesData = [];
                 lecturesUnlocked = false;
                 renderLectures();
@@ -4253,6 +4307,7 @@ async function handleLogin(e) {
             return;
         }
         restoredUid = studentUid; // login flow handled the session; don't re-restore
+        studentProfile = profile;
         loginSuccess(
             studentUid,
             profile.name,
@@ -4482,6 +4537,7 @@ async function handleRegister(e) {
             // Dev/test mode: activate the account immediately and log the
             // student in so the full journey can be exercised end to end.
             restoredUid = studentUid;
+            studentProfile = profileData;
             const [walletSnap, enrolledSnap] = await Promise.all([
                 get(ref(db, `students/${studentUid}/wallet`)),
                 get(ref(db, `students/${studentUid}/enrolledCourses`))
@@ -4537,6 +4593,12 @@ document.getElementById('regPhone').addEventListener('input', function () {
             document.getElementById('motivationBanner').classList.add('active');
             document.getElementById('studentDisplayName').textContent = name;
             document.getElementById('studentDisplayGrade').textContent = grade;
+            // Real values only — a field the admin/student never filled shows
+            // "—" instead of a made-up placeholder.
+            const systemEl = document.getElementById('studentDisplaySystem');
+            if (systemEl) systemEl.textContent = studentProfile.studySystem || '—';
+            const trackEl = document.getElementById('studentDisplayTrack');
+            if (trackEl) trackEl.textContent = studentProfile.track || '—';
             const dash = document.querySelector('[data-testid="dashboard"]');
             if (dash) dash.classList.remove('inactive');
             updateBalanceUI();
@@ -4590,6 +4652,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
         function logoutUser() {
             signOut(auth).catch(console.error);
             currentUser = null;
+            studentProfile = {};
             lecturesData = [];
             lecturesUnlocked = false;
             closeLecturePlayer();
