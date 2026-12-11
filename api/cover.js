@@ -202,8 +202,14 @@ module.exports = async function handler(req, res) {
         pickMessage(data) ||
         pickMessage(data.error) ||
         `imgbb rejected the upload (HTTP ${upstream.status})`;
+      // An invalid key is the one error the admin can actually act on, and the
+      // project ships with a placeholder value, so spell out the fix.
+      const hint = /invalid.*(api )?key|key.*invalid/i.test(msg)
+        ? ' — قيمة IMGBB_API_KEY على Vercel غلط أو لسه placeholder: افتح imgbb.com ← API، انسخ المفتاح، ' +
+          'وحدّث المتغير IMGBB_API_KEY في Project Settings ← Environment Variables ثم أعد النشر (Redeploy)'
+        : '';
       return res.status(upstream.status && upstream.status >= 400 ? upstream.status : 502).json({
-        error: msg,
+        error: msg + hint,
         imgbb: data,
       });
     }

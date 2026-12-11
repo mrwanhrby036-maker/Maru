@@ -214,7 +214,8 @@ describe('api/cover', () => {
     );
 
     assert.strictEqual(res.statusCode, 400);
-    assert.strictEqual(res.body.error, 'Invalid API v1 key.');
+    assert.match(res.body.error, /^Invalid API v1 key\./);
+    assert.match(res.body.error, /IMGBB_API_KEY/, 'the admin gets the exact fix, not just imgbb wording');
   });
 
   it('handles an unreachable imgbb without leaking a stack trace', async () => {
