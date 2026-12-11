@@ -1059,11 +1059,6 @@
             background: rgba(255, 255, 255, 0.15);
         }
 
-        .sidebar-menu li.active-item {
-            background: #ffffff;
-            color: var(--primary-blue);
-        }
-
         .sidebar-wallet-box {
             background: #ffffff;
             color: #0f172a;
@@ -1800,6 +1795,9 @@
             background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 60%, #43a047 100%);
         }
 
+        /* These three are chosen dynamically via course.bannerClass coming
+           from the database (courses node), so they must stay even though
+           no static markup references them. */
         .banner-red {
             background: linear-gradient(135deg, #6d1818 0%, #991b1b 60%, #b91c1c 100%);
         }
@@ -2521,7 +2519,6 @@
 
         /* Responsive */
         @media (max-width: 768px) {
-            .search-pill { display: none; }
             .pill-navbar { padding: 10px 16px; }
             .brand-text { font-size: 19px; }
             .btn-login-nav, .btn-register-nav { padding: 8px 13px; font-size: 12.5px; }
@@ -3490,8 +3487,8 @@
     <!-- ================= JAVASCRIPT LOGIC WITH FIREBASE ================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, get, update, onValue, child, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-        import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getDatabase, ref, set, get, onValue, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         // Your web app's Firebase configuration
         const firebaseConfig = {
