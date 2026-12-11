@@ -231,6 +231,24 @@ describe('admin.html cover image UI', () => {
     assert.strictEqual(sb.btn.disabled, false);
   });
 
+  it('points at imgbb.com (paste-the-link fallback) when no key is configured', async () => {
+    sb.reset();
+    global.fetch = async () => ({
+      ok: false,
+      status: 500,
+      json: async () => ({ code: 'IMGBB_API_KEY_MISSING', error: 'IMGBB_API_KEY مش متظبط' }),
+    });
+
+    sb.input.files = [fileOf()];
+    sb.onCoverFileSelected(sb.input);
+    await sb.uploadSelectedCover(sb.btn);
+
+    assert.strictEqual(sb.getUploaded(), '');
+    assert.match(sb.els.coverStatusText.innerHTML, /imgbb\.com/);
+    assert.match(sb.els.coverStatusText.innerHTML, /رابط صورة مباشر/);
+    assert.strictEqual(sb.btn.disabled, false, 'the button is restored before returning early');
+  });
+
   it('does not call imgbb twice for an already uploaded cover', async () => {
     sb.reset();
     let calls = 0;

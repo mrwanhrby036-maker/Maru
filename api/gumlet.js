@@ -152,10 +152,19 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const token = process.env.GUMLET_PAT;
+  // cleanString, not a truthiness check: a whitespace-only value is just as
+  // unusable as an unset one, and "not configured" must cover both.
+  const token = cleanString(process.env.GUMLET_PAT);
   if (!token) {
+    // The variable exists on Vercel with an empty value, so "not configured"
+    // was misleading. Name the real causes (unset OR empty) and the fix, and
+    // tag it so the admin page can tell a local-dev miss from a prod one.
     return res.status(500).json({
-      error: 'GUMLET_PAT is not configured in Vercel environment variables',
+      code: 'GUMLET_PAT_MISSING',
+      error:
+        'GUMLET_PAT مش متظبط في متغيرات بيئة Vercel (أو موجود بقيمة فاضية) — ' +
+        'حدّث المتغير في Project Settings ← Environment Variables ثم اعمل Redeploy. ' +
+        'لو بتجرب محليًا: شغّل `npm run dev` مع GUMLET_PAT في البيئة أو في ملف .env',
     });
   }
 

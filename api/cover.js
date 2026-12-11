@@ -127,9 +127,11 @@ module.exports = async function handler(req, res) {
   const apiKey = cleanString(process.env.IMGBB_API_KEY);
   if (!apiKey) {
     return res.status(500).json({
+      code: 'IMGBB_API_KEY_MISSING',
       error:
-        'IMGBB_API_KEY is not configured in Vercel environment variables — ' +
-        'أضف مفتاح imgbb من Project Settings ← Environment Variables',
+        'IMGBB_API_KEY مش متظبط في متغيرات بيئة Vercel (أو موجود بقيمة فاضية) — ' +
+        'أضف/حدّث مفتاح imgbb من Project Settings ← Environment Variables ثم اعمل Redeploy. ' +
+        'لو بتجرب محليًا: شغّل `npm run dev` مع IMGBB_API_KEY في البيئة أو في ملف .env',
     });
   }
 

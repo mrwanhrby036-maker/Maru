@@ -1789,9 +1789,20 @@
                 form.append('file', pendingCoverFile, pendingCoverFile.name || 'cover.jpg');
                 const res = await fetch('/api/cover', { method: 'POST', body: form });
                 const data = await res.json().catch(() => ({}));
-                const imageUrl = data.url || data.display_url || '';
+                let imageUrl = data.url || data.display_url || '';
                 if (!res.ok || !imageUrl) {
                     const serverMsg = (typeof data.error === 'string' && data.error.trim()) ? data.error.trim() : '';
+                    // No imgbb key on this deployment? A cover is just a URL on
+                    // the record, so jump straight to imgbb's own upload page
+                    // and let the admin paste the link back — no dev needed.
+                    if (data.code === 'IMGBB_API_KEY_MISSING') {
+                        setCoverStatus(
+                            `<span style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> الرفع التلقائي مش متاح</span><br>` +
+                            `<span style="font-size:12px;">مفتاح imgbb مش متظبط على Vercel — ارفع الصورة على imgbb من الرابط ده والصق رابطها في خانة «رابط صورة مباشر»:</span><br>` +
+                            `<a href="https://imgbb.com/" target="_blank" rel="noopener noreferrer" style="font-size:12.5px; text-decoration:underline; color:var(--primary-blue);">imgbb.com</a>`
+                        );
+                        return;
+                    }
                     throw new Error(serverMsg || `تعذر رفع صورة الغلاف (HTTP ${res.status})`);
                 }
                 uploadedCoverUrl = imageUrl;
@@ -1899,9 +1910,16 @@
                     );
                 } else {
                     const serverMsg = (typeof data.error === 'string' && data.error.trim()) ? data.error.trim() : '';
+                    // An env var that is missing/empty is the one failure that
+                    // looks like the platform is broken while nothing is wrong
+                    // with Gumlet itself — say so before the red "HTTP 500".
+                    const envHint = data.code === 'GUMLET_PAT_MISSING'
+                        ? '<br><span style="font-size:12px;">ملحوظة: المتغير موجود على Vercel بقيمة فاضية، أو إنك بتفتح المعاينة المحلية (السيرفر المحلي مش شايف متغيرات Vercel) — على Vercel حدّث GUMLET_PAT واعمل Redeploy.</span>'
+                        : '';
                     setStatus(
                         `<span style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> فشل التحقق (HTTP ${res.status})</span>` +
-                        (serverMsg ? `<br>${escapeHtml(serverMsg)}` : ''),
+                        (serverMsg ? `<br>${escapeHtml(serverMsg)}` : '') +
+                        envHint,
                         'var(--text-muted)'
                     );
                 }

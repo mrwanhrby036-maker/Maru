@@ -110,7 +110,9 @@ describe('api/cover', () => {
     const res = makeRes();
     await handler(makeReq({ headers: { 'content-type': 'application/json' }, body: { image: 'AAAA' } }), res);
     assert.strictEqual(res.statusCode, 500);
+    assert.strictEqual(res.body.code, 'IMGBB_API_KEY_MISSING');
     assert.match(res.body.error, /IMGBB_API_KEY/);
+    assert.match(res.body.error, /Redeploy/);
   });
 
   it('uploads a multipart file and returns the hosted https URL', async () => {

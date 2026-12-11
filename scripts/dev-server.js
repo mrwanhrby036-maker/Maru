@@ -159,7 +159,20 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  http://localhost:${PORT}/index.html    (student)`);
   console.log(`  http://localhost:${PORT}/admin.html    (admin)`);
   console.log(`  http://localhost:${PORT}/api/cover     (imgbb covers)`);
+
+  // Be explicit, because this is the #1 confusing symptom: the local server
+  // cannot read Vercel's environment variables, so the admin's "test the
+  // connection" button answers "not configured" while production is fine.
   if (missing.length) {
-    console.log(`\nNote: ${missing.join(', ')} not set — uploads will answer with a clear 500.`);
+    console.log('');
+    console.log(`⚠  ${missing.join(', ')}: مش موجود في بيئة هذا السيرفر.`);
+    console.log('   متغيرات Vercel مش بتتنقل تلقائيًا للمعاينة المحلية — لو الأزرار بترجع');
+    console.log('   "not configured (HTTP 500)" وانت على localhost، دي السبب مش إعدادات Vercel.');
+    console.log('   الحل: شغّل السيرفر بالمفاتيح:');
+    console.log(`     ${missing.map((k) => `${k}=...`).join(' ')} npm run dev`);
+    console.log('   أو حطهم في ملف .env في جذر المشروع (مش بيتعمله commit).');
+  } else {
+    console.log('');
+    console.log('✓ IMGBB_API_KEY و GUMLET_PAT موجودين — الرفع هيشتغل محليًا.');
   }
 });
