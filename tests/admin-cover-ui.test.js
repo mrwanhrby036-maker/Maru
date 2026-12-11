@@ -59,6 +59,7 @@ function buildSandbox() {
     'onCoverFileSelected',
     'applyCoverUrlInput',
     'uploadSelectedCover',
+    'checkCoverUpload',
   ].map((name) => sliceFunction(src, name));
 
   const stubs = `
@@ -113,7 +114,7 @@ function buildSandbox() {
       },
       input, urlInput, btn,
       setCoverStatus, setCoverPreview, clearCoverImage,
-      onCoverFileSelected, applyCoverUrlInput, uploadSelectedCover,
+      onCoverFileSelected, applyCoverUrlInput, uploadSelectedCover, checkCoverUpload,
     };
   `;
 
@@ -247,6 +248,37 @@ describe('admin.html cover image UI', () => {
     assert.match(sb.els.coverStatusText.innerHTML, /imgbb\.com/);
     assert.match(sb.els.coverStatusText.innerHTML, /رابط صورة مباشر/);
     assert.strictEqual(sb.btn.disabled, false, 'the button is restored before returning early');
+  });
+
+  it('self-test posts a tiny PNG and reports the hosted URL', async () => {
+    sb.reset();
+    let sentType = '';
+    global.fetch = async (url, opts) => {
+      assert.strictEqual(String(url), '/api/cover');
+      sentType = opts.body.get('file').type;
+      return { ok: true, status: 200, json: async () => ({ url: 'https://i.ibb.co/abc/test.png' }) };
+    };
+
+    await sb.checkCoverUpload(sb.btn);
+
+    assert.strictEqual(sentType, 'image/png');
+    assert.match(sb.els.coverTestResult.innerHTML, /i\.ibb\.co\/abc\/test\.png/);
+    assert.match(sb.els.coverTestResult.innerHTML, /شغال/);
+    assert.strictEqual(sb.btn.disabled, false);
+  });
+
+  it('self-test reports a missing key with the redeploy hint', async () => {
+    sb.reset();
+    global.fetch = async () => ({
+      ok: false,
+      status: 500,
+      json: async () => ({ code: 'IMGBB_API_KEY_MISSING', error: 'IMGBB_API_KEY مش متظبط' }),
+    });
+
+    await sb.checkCoverUpload(sb.btn);
+
+    assert.match(sb.els.coverTestResult.innerHTML, /Redeploy/);
+    assert.match(sb.els.coverTestResult.innerHTML, /فشل الاختبار/);
   });
 
   it('does not call imgbb twice for an already uploaded cover', async () => {

@@ -1253,6 +1253,11 @@
                                 <!-- One click mirrors every existing video into the
                                      public lesson index guests read on the home page.
                                      New uploads/deletes already do this automatically. -->
+                                <button type="button" class="btn-outline" style="width:100%; padding:11px; margin-top:10px; justify-content:center;" onclick="checkCoverUpload(this)">
+                                    <i class="fa-solid fa-image"></i> اختبار رفع صور الغلاف (imgbb)
+                                </button>
+                                <p id="coverTestResult" style="font-size:12.5px; color:var(--text-muted); margin-top:6px; line-height:1.7;"></p>
+
                                 <button type="button" class="btn-outline" style="width:100%; padding:11px; margin-top:10px; justify-content:center;" onclick="publishLessonIndex(this)">
                                     <i class="fa-solid fa-list-check"></i> تحديث دروس الكورسات الظاهرة للزوار
                                 </button>
@@ -2252,6 +2257,47 @@
                 await firebase.database().ref('lessonIndex').set(next);
             } catch (err) {
                 console.error('Lesson index sync failed:', err);
+            }
+        }
+
+        // Real end-to-end check of the cover pipeline: POSTs a tiny generated
+        // PNG to /api/cover, so the admin sees "the key works" (with the hosted
+        // URL) or the exact imgbb/server error — no upload of a real course
+        // needed, and no need to open the browser console.
+        async function checkCoverUpload(btn) {
+            const out = document.getElementById('coverTestResult');
+            const set = (html, color) => {
+                if (!out) return;
+                out.innerHTML = html;
+                out.style.color = color || 'var(--text-muted)';
+            };
+            const original = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الاختبار...'; }
+            set('بنجرب نرفع صورة صغيرة على imgbb...');
+            try {
+                // 1x1 transparent PNG
+                const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+                const form = new FormData();
+                form.append('file', new Blob([bytes], { type: 'image/png' }), 'cover-test.png');
+                const res = await fetch('/api/cover', { method: 'POST', body: form });
+                const data = await res.json().catch(() => ({}));
+                const url = data.url || data.display_url || '';
+                if (res.ok && url) {
+                    set(
+                        `<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> رفع الغلاف شغال ✓ — المفتاح متظبط على Vercel</span><br>` +
+                        `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" dir="ltr" style="font-size:11.5px; word-break:break-all; color:var(--primary-blue); text-decoration:underline;">${escapeHtml(url)}</a>`
+                    );
+                    return;
+                }
+                const msg = (typeof data.error === 'string' && data.error.trim()) ? data.error.trim() : `HTTP ${res.status}`;
+                const hint = data.code === 'IMGBB_API_KEY_MISSING'
+                    ? '<br><span style="font-size:12px;">المتغير مش موجود في بيئة هذا الـ deployment — لو لسه ضفته على Vercel اعمل Redeploy.</span>'
+                    : '';
+                set(`<span style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> فشل الاختبار</span><br>${escapeHtml(msg)}${hint}`, 'var(--text-muted)');
+            } catch (err) {
+                set(`<span style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> تعذر الوصول لـ /api/cover</span><br>${escapeHtml(err && err.message ? err.message : '')}`, 'var(--text-muted)');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
             }
         }
 
