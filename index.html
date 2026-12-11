@@ -2890,8 +2890,8 @@
         <!-- Hero Section -->
         <section class="hero-section">
             <h1 class="hero-title">
-                منصة متكاملة بها كل ما<br>
-                يحتاجه <span>الطالب ليتفوق</span>
+                مع أبو راضي<br>
+                <span>التاريخ كلام فاضي</span>
             </h1>
             <p class="hero-subtitle">
                 منصة <strong>أبو راضي</strong> التعليمية بتساعدك تذاكر صح، تتابع دروسك أول بأول، وتوصل لأعلى درجاتك في الثانوية العامة بكل سهولة وراحة.
@@ -4066,6 +4066,17 @@
 
         // A lecture is visible to a student when its grade matches theirs
         // (or the lecture has no grade), or when it is a free trial lecture.
+        // A lesson may be matched to a course by the course's database key
+        // (new lessons save `courseKey`) or, for older data, by course title.
+        function lectureBelongsToCourse(lecture, course) {
+            if (!lecture || !course) return false;
+            const storedKey = String(lecture.courseKey || '').trim();
+            if (storedKey && course.id) return storedKey === String(course.id);
+            const wanted = String(course.title || '').trim().toLowerCase();
+            if (!wanted) return false;
+            return String(lecture.course || '').trim().toLowerCase() === wanted;
+        }
+
         function lectureVisibleForStudent(lecture, studentGrade) {
             const lectureYear = gradeToYear(lecture.grade);
             const studentYear = gradeToYear(studentGrade);
@@ -4093,12 +4104,10 @@
         // *title* on the video record (`course`), so match on that: exact
         // title, trimmed and case-insensitive.
         function lecturesForCourse(course) {
-            const wanted = String((course && course.title) || '').trim().toLowerCase();
-            if (!wanted) return [];
+            if (!course) return [];
             if (currentUser) {
                 return lecturesData
-                    .filter((lecture) => lecture && lecture.course &&
-                        String(lecture.course).trim().toLowerCase() === wanted)
+                    .filter((lecture) => lectureBelongsToCourse(lecture, course))
                     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
             }
             // Signed out: build the list from the public lesson index only
