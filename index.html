@@ -1795,6 +1795,21 @@
             background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 60%, #43a047 100%);
         }
 
+        /* These three are chosen dynamically via course.bannerClass coming
+           from the database (courses node), so they must stay even though
+           no static markup references them. */
+        .banner-red {
+            background: linear-gradient(135deg, #6d1818 0%, #991b1b 60%, #b91c1c 100%);
+        }
+
+        .banner-teal {
+            background: linear-gradient(135deg, #134e4a 0%, #115e59 60%, #0f766e 100%);
+        }
+
+        .banner-sand {
+            background: linear-gradient(135deg, #92400e 0%, #b45309 60%, #d97706 100%);
+        }
+
         .badge-mandatory {
             position: absolute;
             top: 14px;
@@ -3472,8 +3487,8 @@
     <!-- ================= JAVASCRIPT LOGIC WITH FIREBASE ================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, get, update, onValue, child, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-        import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getDatabase, ref, set, get, onValue, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         // Your web app's Firebase configuration
         const firebaseConfig = {

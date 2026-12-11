@@ -1699,7 +1699,7 @@
                                 : ''}
                         </div>
                     </div>
-                    <button class="btn-sm btn-delete" onclick="deleteVideo(${video._key})" title="حذف الفيديو">
+                    <button class="btn-sm btn-delete" onclick="deleteVideo('${escapeHtml(video._key)}')" title="حذف الفيديو">
                         <i class="fa-solid fa-trash"></i>
                     </button>
                 `;
