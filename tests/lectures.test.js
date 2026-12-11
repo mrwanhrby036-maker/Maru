@@ -99,7 +99,8 @@ function buildSandbox() {
       reset() { lecturesData = []; lecturesUnlocked = false; currentUser = null; },
       startLecturesSync, renderLectures, renderMyLectures,
       visibleLectures, normalizeVideos, gradeToYear, lectureVisibleForStudent,
-      lecturePlayerUrl, openLecturePlayer, closeLecturePlayer, escapeHtml,
+      lecturePlayerUrl, lectureCoverUrl, buildLectureCard,
+      openLecturePlayer, closeLecturePlayer, escapeHtml,
     };
   `;
 
@@ -189,6 +190,35 @@ describe('index.html lectures (videos node)', () => {
     });
     assert.strictEqual(sb.getLectures().length, 2);
     assert.deepStrictEqual(sb.visibleLectures().map((v) => v.title), ['third']);
+  });
+
+  it('only renders an https cover image, never a scripty URL', () => {
+    assert.strictEqual(
+      sb.lectureCoverUrl({ coverUrl: 'https://i.ibb.co/abc123/cover.jpg' }),
+      'https://i.ibb.co/abc123/cover.jpg'
+    );
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'http://insecure/x.jpg' }), '');
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'javascript:alert(1)' }), '');
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'data:image/png;base64,AAAA' }), '');
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'https://x/y.jpg" onerror="alert(1)' }), '');
+    assert.strictEqual(sb.lectureCoverUrl({}), '');
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 42 }), '');
+  });
+
+  it('renders the uploaded cover on the lecture card', () => {
+    const withCover = sb.buildLectureCard({
+      title: 'lecture',
+      coverUrl: 'https://i.ibb.co/abc123/cover.jpg',
+    });
+    // The DOM stub's escapeHtml returns '' (it reads innerHTML off a fake
+    // element), so assert the structure, not the escaped attribute text; the
+    // URL itself is covered by the lectureCoverUrl test above.
+    assert.match(withCover.innerHTML, /class="lecture-cover-img"/);
+    assert.match(withCover.innerHTML, /has-image/);
+
+    const withoutCover = sb.buildLectureCard({ title: 'lecture' });
+    assert.ok(!withoutCover.innerHTML.includes('lecture-cover-img'));
+    assert.ok(!withoutCover.innerHTML.includes('has-image'));
   });
 
   it('escapes lecture titles (the videos node is untrusted input)', () => {

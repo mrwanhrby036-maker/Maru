@@ -5,7 +5,8 @@
   "scripts": {
     "test": "bash scripts/test-all.sh",
     "test:rules": "firebase emulators:exec --only auth,database 'npx mocha tests/rules.test.js'",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "dev": "node scripts/dev-server.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",

@@ -1833,6 +1833,34 @@
             background: linear-gradient(135deg, #6d1818 0%, #991b1b 60%, #b91c1c 100%);
         }
 
+        .lecture-cover-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Dark scrim over the photo so the white play icon and grade badge
+           stay readable on bright covers. */
+        .lecture-cover.has-image::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.45) 100%);
+            pointer-events: none;
+        }
+
+        .lecture-cover .lecture-play-icon {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Keep the absolute badge above the photo + scrim. */
+        .lecture-cover .badge-grade {
+            z-index: 1;
+        }
+
         .lecture-play-icon {
             width: 66px;
             height: 66px;
@@ -4002,6 +4030,15 @@
             return /^https:\/\//i.test(lecture.videoUrl || '') ? lecture.videoUrl : '';
         }
 
+        // Cover images are uploaded to imgbb by the admin panel and stored on
+        // the lecture record as `coverUrl`. The URL comes from another page, so
+        // it is only rendered when it is a plain https URL (never javascript:,
+        // data: or a protocol-relative path).
+        function lectureCoverUrl(lecture) {
+            const url = String((lecture && lecture.coverUrl) || '').trim();
+            return /^https:\/\/[^\s"'<>]+$/i.test(url) ? url : '';
+        }
+
         function lectureGradeLabel(lecture) {
             return String(lecture.grade || '').trim() || 'كل الصفوف';
         }
@@ -4015,9 +4052,13 @@
             const isFreeTrial = /مجان|تجريب/i.test(String(lecture.access || ''));
             const description = String(lecture.description || '').trim();
             const viewUrl = lecturePlayerUrl(lecture);
+            const coverUrl = lectureCoverUrl(lecture);
 
             card.innerHTML = `
-                <div class="lecture-cover ${escapeHtml(lecture.bannerClass) || ''}">
+                <div class="lecture-cover ${escapeHtml(lecture.bannerClass) || ''}${coverUrl ? ' has-image' : ''}">
+                    ${coverUrl
+                        ? `<img class="lecture-cover-img" src="${escapeHtml(coverUrl)}" alt="${escapeHtml(lecture.title)}" loading="lazy" onerror="this.remove()">`
+                        : ''}
                     <div class="lecture-play-icon"><i class="fa-solid fa-play"></i></div>
                     <span class="badge-grade">${escapeHtml(lectureGradeLabel(lecture))}</span>
                 </div>
