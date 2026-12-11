@@ -15,6 +15,22 @@
 
 const GUMLET_API_BASE = 'https://api.gumlet.com/v1';
 
+/**
+ * Gumlet errors come in several shapes: a plain string, { message }, or
+ * { error: { message } }. Always reduce them to a readable string so the
+ * admin page never renders "[object Object]".
+ */
+function pickMessage(value) {
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (value && typeof value === 'object') {
+    if (typeof value.message === 'string' && value.message.trim()) return value.message.trim();
+    if (typeof value.error === 'string' && value.error.trim()) return value.error.trim();
+    if (value.error && typeof value.error === 'object') return pickMessage(value.error);
+    if (typeof value.detail === 'string' && value.detail.trim()) return value.detail.trim();
+  }
+  return '';
+}
+
 module.exports = async function handler(req, res) {
   // Same-origin guard: only the platform's own pages may request tickets.
   const origin = req.headers.origin;
@@ -72,9 +88,17 @@ module.exports = async function handler(req, res) {
     const data = await upstream.json().catch(() => ({}));
 
     if (!upstream.ok) {
-      // Relay Gumlet's own message so the admin sees the real reason.
+      // Relay Gumlet's own message as a readable string (never an object).
+      const msg =
+        pickMessage(data.message) ||
+        pickMessage(data.error) ||
+        pickMessage(data) ||
+        `Gumlet rejected the upload request (HTTP ${upstream.status})`;
+      const hint = /workspace|collection/i.test(msg)
+        ? ' — يلزم ضبط متغير GUMLET_WORKSPACE_ID على Vercel بقيمة الـ Workspace ID'
+        : '';
       return res.status(upstream.status).json({
-        error: data.message || data.error || 'Gumlet rejected the upload request',
+        error: msg + hint,
         gumlet: data,
       });
     }

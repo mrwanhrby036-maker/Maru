@@ -1595,7 +1595,18 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.upload_url) {
-                throw new Error(data.error || 'تعذر الحصول على رخصة الرفع من Gumlet');
+                // data.error may arrive as a string OR an object — extract a
+                // readable message instead of letting String() produce
+                // "[object Object]" in the toast.
+                const serverMsg = (typeof data.error === 'string' && data.error.trim())
+                    ? data.error.trim()
+                    : (typeof data.message === 'string' && data.message.trim())
+                        ? data.message.trim()
+                        : '';
+                console.warn('Gumlet upload ticket failed:', res.status, data);
+                throw new Error(serverMsg
+                    ? `Gumlet رفض الطلب (HTTP ${res.status}): ${serverMsg}`
+                    : `تعذر الحصول على رخصة الرفع من Gumlet (HTTP ${res.status})`);
             }
             return data;
         }
@@ -1710,7 +1721,10 @@
                 hideUploadProgress();
             } catch (err) {
                 console.error('Video upload failed:', err);
-                showToast(err && err.message ? err.message : 'تعذر رفع المحاضرة، تحقق من البيانات وحاول مرة أخرى');
+                const failMsg = (err && typeof err.message === 'string' && err.message.trim() && err.message !== '[object Object]')
+                    ? err.message
+                    : 'تعذر رفع المحاضرة، تحقق من البيانات وحاول مرة أخرى';
+                showToast(failMsg);
                 hideUploadProgress();
             } finally {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.originalText; }
