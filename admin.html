@@ -189,34 +189,6 @@
             box-shadow: 0 0 0 3px rgba(255, 51, 51, 0.15);
         }
 
-        .uid-sample-box {
-            background: var(--bg-input);
-            border: 1px dashed var(--border-color);
-            border-radius: 12px;
-            padding: 10px 14px;
-            margin-bottom: 18px;
-            text-align: right;
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-
-        .uid-chip {
-            display: inline-block;
-            background: rgba(255, 51, 51, 0.15);
-            color: var(--primary-blue);
-            padding: 2px 8px;
-            border-radius: 6px;
-            font-family: monospace;
-            font-weight: 700;
-            cursor: pointer;
-            margin-top: 4px;
-        }
-
-        .uid-chip:hover {
-            background: var(--primary-blue);
-            color: #fff;
-        }
-
         .btn-primary {
             background: var(--primary-blue);
             color: #ffffff;
@@ -1842,14 +1814,6 @@
         showToast('تعذر حذف بيانات الطالب، حاول مرة أخرى');
     }
 }
-
-        async function quickApproveStudent(id) {
-            try {
-                await firebase.database().ref(`students/${id}/profile/active`).set(true);
-                showToast('تم تفعيل حساب الطالب ✓');
-                renderStudents();
-            } catch (err) { showToast('تعذر التفعيل'); }
-        }
 
         async function approveCurrentStudent() {
     if (!currentStudentUid) return;
