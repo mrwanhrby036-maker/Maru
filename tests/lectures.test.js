@@ -217,3 +217,54 @@ describe('index.html lectures (videos node)', () => {
     }
   });
 });
+
+describe('course presentation (courses node)', () => {
+  /** Slice presentCourse out of index.html and evaluate it standalone. */
+  function loadPresentCourse() {
+    const src = moduleSource();
+    const start = src.indexOf('function presentCourse(');
+    assert.ok(start >= 0, 'presentCourse must exist');
+    const braceStart = src.indexOf('{', start);
+    let depth = 0;
+    let end = -1;
+    for (let i = braceStart; i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}') { depth--; if (depth === 0) { end = i; break; } }
+    }
+    const code = `${src.slice(start, end + 1)}
+      module.exports = presentCourse;`;
+    const Module = require('module');
+    const m = new Module('present-course');
+    m._compile(code, 'present-course.js');
+    return m.exports;
+  }
+
+  it('fills every field the card template reads', () => {
+    const present = loadPresentCourse();
+    const c = present({ title: 'الفيزياء', price: 150, grade: 'الصف الثالث الثانوي' });
+    assert.strictEqual(c.title, 'الفيزياء');
+    assert.strictEqual(c.gradeLabel, 'الصف الثالث الثانوي');
+    assert.strictEqual(c.bannerHeading, 'الفيزياء', 'heading falls back to the title, never undefined');
+    assert.strictEqual(c.startDate, '');
+    assert.strictEqual(c.endDate, '');
+    assert.strictEqual(c.bannerClass, 'banner-green');
+    assert.strictEqual(c.price, '150');
+    assert.strictEqual(c.desc, '');
+  });
+
+  it('never emits the string "undefined" for a bare record', () => {
+    const present = loadPresentCourse();
+    const c = present({ title: 'x' });
+    const rendered = [
+      c.title, c.gradeLabel, c.bannerHeading, c.bannerSub,
+      c.startDate, c.endDate, c.bannerClass, c.price, c.desc,
+    ].join('|');
+    assert.ok(!/undefined/.test(rendered), rendered);
+  });
+
+  it('passes null through so the caller can filter it out', () => {
+    const present = loadPresentCourse();
+    assert.strictEqual(present(null), null);
+    assert.strictEqual(present(undefined), null);
+  });
+});

@@ -937,29 +937,6 @@
             color: var(--accent-mint);
         }
 
-        .topbar-search {
-            background: #ffffff;
-            border-radius: 25px;
-            padding: 7px 18px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            width: 45%;
-            max-width: 500px;
-        }
-
-        .topbar-search input {
-            border: none;
-            outline: none;
-            width: 100%;
-            color: #0f172a;
-            font-size: 14px;
-        }
-
-        .topbar-search i {
-            color: #64748b;
-        }
-
         .avatar-circle {
             width: 40px;
             height: 40px;
@@ -2582,7 +2559,6 @@
             .brand-text { font-size: 19px; }
             .btn-login-nav, .btn-register-nav { padding: 8px 13px; font-size: 12.5px; }
             .form-grid-2 { grid-template-columns: 1fr; }
-            .topbar-search { width: 48%; }
         }
 
         @media (max-width: 480px) {
@@ -2720,14 +2696,8 @@
                 </button>
                 <div class="wallet-pill" onclick="openChargeModal()">
                 <i class="fa-solid fa-wallet"></i>
-                <span id="topbarBalance">250 جنيه</span>
+                <span id="topbarBalance">0 جنيه</span>
             </div>
-        </div>
-
-        <div class="topbar-search">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <label for="topbarSearchInput" class="sr-only">ابحث عن محاضراتك</label>
-            <input type="text" id="topbarSearchInput" placeholder="ابحث هنا عن محاضراتك..." onkeyup="filterCoursesBySearch(this.value)">
         </div>
 
         <div class="avatar-circle" onclick="navigateTo('account')" title="تفاصيل حسابي">
@@ -2761,7 +2731,7 @@
 
         <div class="sidebar-wallet-box" onclick="openChargeModal(); toggleSidebar(false);" style="cursor:pointer;">
             <span>رصيد المحفظة</span>
-            <span style="color:var(--primary-blue);" id="sidebarBalance">250 جنيه</span>
+            <span style="color:var(--primary-blue);" id="sidebarBalance">0 جنيه</span>
         </div>
 
         <button class="btn-logout" onclick="logoutUser()">
@@ -3170,7 +3140,7 @@
 
             <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:16px; padding:18px; margin-bottom:20px; text-align:center;">
                 <span style="color:var(--text-muted); font-size:13px;">الكورس المختار للاشتراك:</span>
-                <h3 id="invoiceCourseName" style="color:var(--primary-blue); font-size:20px; margin-top:4px;">الباقة المخفضة الثانية</h3>
+                <h3 id="invoiceCourseName" style="color:var(--primary-blue); font-size:20px; margin-top:4px;">—</h3>
             </div>
 
             <table class="invoice-table">
@@ -3183,9 +3153,9 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td id="invoiceBasePrice">175.00 جنيهًا</td>
+                        <td id="invoiceBasePrice">—</td>
                         <td>0 جنيهًا</td>
-                        <td id="invoiceFinalPrice" style="color:var(--accent-mint);">175 جنيهًا</td>
+                        <td id="invoiceFinalPrice" style="color:var(--accent-mint);">—</td>
                     </tr>
                 </tbody>
             </table>
@@ -3290,11 +3260,11 @@
                 <div class="student-stats-row">
                     <div class="stat-box">
                         <span>فلوسك في أبو راضي</span>
-                        <strong id="dashboardBalance" data-testid="dashboardBalance">250</strong> <span style="font-size:12px; color:var(--text-muted);">جنيه</span>
+                        <strong id="dashboardBalance" data-testid="dashboardBalance">0</strong> <span style="font-size:12px; color:var(--text-muted);">جنيه</span>
                     </div>
                     <div class="stat-box">
                         <span>كورسات منتهية</span>
-                        <strong id="enrolledCount">1</strong>
+                        <strong id="enrolledCount">0</strong>
                     </div>
                 </div>
             </div>
@@ -3477,11 +3447,11 @@
             <div style="background:var(--bg-input); padding:14px; border-radius:12px; margin-bottom:20px;">
                 <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
                     <span>عدد المحاضرات:</span>
-                    <strong>12 محاضرة شرح + حل</strong>
+                    <strong id="modalLecturesCount">—</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between;">
                     <span>سعر الاشتراك:</span>
-                    <strong style="color:var(--primary-blue);" id="modalCoursePrice">175 جنيه</strong>
+                    <strong style="color:var(--primary-blue);" id="modalCoursePrice">—</strong>
                 </div>
             </div>
             <button class="btn-solid-blue" style="width:100%;" id="modalSubscribeBtn">الاشتراك في الكورس الآن</button>
@@ -3595,7 +3565,7 @@
     <!-- ================= JAVASCRIPT LOGIC WITH FIREBASE ================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, get, onValue, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getDatabase, ref, set, get, update, onValue, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         // Your web app's Firebase configuration
@@ -3634,7 +3604,7 @@
         let coursesData = [];
         let currentUser = null;
         let restoredUid = null;
-        let walletBalance = 250;
+        let walletBalance = 0;
         let selectedCourse = null;
         let enrolledCourses = [];
         // Lectures uploaded from the admin panel live under the `videos` node.
@@ -3812,14 +3782,39 @@
             return div.innerHTML;
         }
 
+        // Course records come from the admin panel. Older/partial records may
+        // be missing presentation fields, so fill them in once here instead of
+        // sprinkling `|| ''` through every template (a missing field used to
+        // render the literal word "undefined" on the card).
+        function presentCourse(course) {
+            if (!course) return null;
+            const title = String(course.title || 'كورس');
+            const grade = String(course.gradeLabel || course.grade || '');
+            return {
+                ...course,
+                title,
+                gradeLabel: grade || 'كل الصفوف',
+                bannerHeading: String(course.bannerHeading || title),
+                bannerSub: String(course.bannerSub || (course.desc ? String(course.desc).slice(0, 32) : '')),
+                startDate: String(course.startDate || ''),
+                endDate: String(course.endDate || ''),
+                bannerClass: String(course.bannerClass || 'banner-green'),
+                price: course.price === undefined || course.price === null || course.price === ''
+                    ? ''
+                    : String(course.price),
+                desc: String(course.desc || ''),
+            };
+        }
+
         // Render Courses
         function renderCourses(list) {
             const grid = document.getElementById('coursesGrid');
             if (!grid) return;
+            list = (list || []).map(presentCourse).filter(Boolean);
             grid.innerHTML = '';
 
             if (!list || list.length === 0) {
-                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:40px;">لا توجد كورسات مطابقة لبحثك حالياً.</p>`;
+                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:40px;">لا توجد كورسات منشورة حالياً.</p>`;
                 return;
             }
 
@@ -3852,13 +3847,13 @@
                         </div>
                         <div class="course-meta">
                             <span class="price-tag">${escapeHtml(course.price)} جنيه</span>
-                            <div class="dates-info">
-                                <div><i class="fa-regular fa-calendar"></i> ${escapeHtml(course.startDate)}</div>
-                                <div><i class="fa-regular fa-clock"></i> ${escapeHtml(course.endDate)}</div>
-                            </div>
+                            ${(course.startDate || course.endDate) ? `<div class="dates-info">
+                                ${course.startDate ? `<div><i class="fa-regular fa-calendar"></i> ${escapeHtml(course.startDate)}</div>` : ''}
+                                ${course.endDate ? `<div><i class="fa-regular fa-clock"></i> ${escapeHtml(course.endDate)}</div>` : ''}
+                            </div>` : ''}
                         </div>
                         <p class="course-desc">
-                            ${escapeHtml((course.desc || '').substring(0, 85))}... <a class="course-details-link" style="cursor:pointer; color:var(--primary-blue);">عرض باقي التفاصيل</a>
+                            ${escapeHtml(course.desc.substring(0, 85))}${course.desc.length > 85 ? '...' : ''} <a class="course-details-link" style="cursor:pointer; color:var(--primary-blue);">عرض باقي التفاصيل</a>
                         </p>
                         <div class="course-actions">
                             <button class="btn-outline-blue course-enter-btn">
@@ -3884,7 +3879,10 @@
             if (!grid) return;
             grid.innerHTML = '';
 
-            const enrolledList = coursesData.filter(c => c && enrolledCourses.includes(c.id));
+            const enrolledList = coursesData
+                .filter(c => c && enrolledCourses.includes(c.id))
+                .map(presentCourse)
+                .filter(Boolean);
 
             if (!enrolledList || enrolledList.length === 0) {
                 grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:40px;">ليس لديك أي كورسات مشتركة حالياً. تصفح الكورسات المتاحة واشترك الآن!</p>`;
@@ -3913,10 +3911,10 @@
                         </div>
                         <div class="course-meta">
                             <span class="price-tag" style="color:var(--accent-mint);">مشترك بالفعل</span>
-                            <div class="dates-info">
-                                <div><i class="fa-regular fa-calendar"></i> ${escapeHtml(course.startDate)}</div>
-                                <div><i class="fa-regular fa-clock"></i> ${escapeHtml(course.endDate)}</div>
-                            </div>
+                            ${(course.startDate || course.endDate) ? `<div class="dates-info">
+                                ${course.startDate ? `<div><i class="fa-regular fa-calendar"></i> ${escapeHtml(course.startDate)}</div>` : ''}
+                                ${course.endDate ? `<div><i class="fa-regular fa-clock"></i> ${escapeHtml(course.endDate)}</div>` : ''}
+                            </div>` : ''}
                         </div>
                         <p class="course-desc">
                             ${escapeHtml((course.desc || '').substring(0, 85))}...
@@ -4101,15 +4099,6 @@
             }
         }
         window.filterCoursesByGrade = filterCoursesByGrade;
-
-        function filterCoursesBySearch(query) {
-            const q = query.trim().toLowerCase();
-            const filtered = coursesData.filter(c =>
-                c && ((c.title || '').toLowerCase().includes(q) ||
-                      (c.desc  || '').toLowerCase().includes(q)));
-            renderCourses(filtered);
-        }
-        window.filterCoursesBySearch = filterCoursesBySearch;
 
         // Theme Toggle (Uiverse Cuddly Warthog)
         const themeSwitchCheckbox = document.getElementById('themeSwitchCheckbox');
@@ -4556,7 +4545,22 @@ document.getElementById('regPhone').addEventListener('input', function () {
             renderEnrolledCourses();
             renderLectures();
             renderMyLectures();
-            navigateTo('account');
+
+            // Where the student lands after signing in:
+            //  - never straight onto "بيانات حسابي"; that page is reached from
+            //    the menu, not forced on someone who just logged in;
+            //  - a student with no subscription goes to the courses page so
+            //    the next action is obvious (pick a course and subscribe);
+            //  - a subscribed student goes to "كورساتك" to start watching.
+            if (enrolled && enrolled.length > 0) {
+                navigateTo('my-courses');
+            } else {
+                navigateTo('home');
+                setTimeout(() => {
+                    const sec = document.getElementById('coursesSection');
+                    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 220);
+            }
         }
 
         // Renders the student's real watch-percentage / exam-average (from their
@@ -4608,6 +4612,18 @@ document.getElementById('regPhone').addEventListener('input', function () {
             document.getElementById('modalCourseTitle').textContent = course.title;
             document.getElementById('modalCourseDesc').textContent = course.desc;
             document.getElementById('modalCoursePrice').textContent = `${course.price} جنيه`;
+
+            // Real lecture count for this course (was hardcoded "12 محاضرة").
+            const countEl = document.getElementById('modalLecturesCount');
+            if (countEl) {
+                const matching = lecturesData.filter((lecture) =>
+                    lecture.course && course.title &&
+                    String(lecture.course).trim() === String(course.title).trim());
+                countEl.textContent = currentUser
+                    ? (matching.length > 0 ? `${matching.length} محاضرة` : 'لسه مفيش محاضرات')
+                    : `${matching.length} محاضرة`;
+            }
+
             document.getElementById('modalSubscribeBtn').onclick = () => {
                 closeModal('courseDetailsModal');
                 startSubscription(course.id);
@@ -4670,18 +4686,61 @@ document.getElementById('regPhone').addEventListener('input', function () {
                 showToast('لم يتم تحديد كورس، يرجى اختيار كورس أولاً');
                 return;
             }
+            // Pay from the platform wallet, immediately. Previously this wrote a
+            // purchaseRequests row and told the student "بانتظار اعتماد الإدارة"
+            // — but nothing in admin.html ever read or approved those requests,
+            // so subscribing was a dead end that never unlocked anything.
+            // The balance check is enforced again server-side by
+            // database.rules.json, so this UI check is only for a clear message.
+            const price = Number(selectedCourse.price);
+            if (!Number.isFinite(price) || price <= 0) {
+                showToast('سعر الكورس غير صحيح — راجع الإدارة');
+                return;
+            }
+            if (Number(walletBalance) < price) {
+                showToast(`رصيدك ${walletBalance} جنيه والكورس بـ ${price} جنيه — اشحن محفظتك الأول من زر المحفظة`);
+                return;
+            }
+
+            const btn = document.querySelector('#view-invoice button.btn-solid-blue');
+            setButtonLoading(btn, 'جاري الدفع والاشتراك...');
             try {
-                await push(ref(db, `students/${currentUser.uid}/purchaseRequests`), {
+                // One atomic multi-path write: the student is either enrolled
+                // AND debited, or neither — never charged without access.
+                // The shape below is enforced by database.rules.json: the
+                // enrollment must carry the course's current price, the
+                // student's balance must cover it, and the wallet may only
+                // ever decrease (never below zero).
+                const updates = {};
+                updates[`students/${currentUser.uid}/enrolledCourses/${selectedCourse.id}`] = {
                     courseId: selectedCourse.id,
-                    price: selectedCourse.price,
-                    requestedAt: Date.now()
-                });
-                showToast('تم إرسال طلب الاشتراك، بانتظار اعتماد الإدارة');
+                    title: selectedCourse.title || '',
+                    price,
+                    paidAt: Date.now(),
+                };
+                updates[`students/${currentUser.uid}/wallet`] = Number(walletBalance) - price;
+                await update(ref(db), updates);
+
+                walletBalance = Number(walletBalance) - price;
+                enrolledCourses = enrolledCourses.concat(selectedCourse.id);
+                updateBalanceUI();
                 renderEnrolledCourses();
+                renderLectures();
+                renderMyLectures();
+                closeModal('courseDetailsModal');
+
+                const finished = selectedCourse;
+                selectedCourse = null;
+                showToast(`تم الاشتراك في «${finished.title}» ✓ اتخصم ${price} جنيه من محفظتك`);
                 navigateTo('my-courses');
             } catch (error) {
-                console.error('Subscription request failed:', error.code);
-                showToast('تعذر إرسال طلب الاشتراك، حاول مرة أخرى');
+                console.error('Subscription failed:', error && error.code);
+                const denied = error && (error.code === 'PERMISSION_DENIED' || error.code === 'PERMISSION_DENIED:.write');
+                showToast(denied
+                    ? 'تعذر إتمام الدفع — اتأكد إن رصيدك يكفي الكورس، أو تواصل مع الدعم'
+                    : 'تعذر إتمام الاشتراك، حاول مرة أخرى');
+            } finally {
+                resetButtonLoading(btn);
             }
         }
         window.confirmSubscription = confirmSubscription;
