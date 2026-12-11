@@ -159,6 +159,20 @@ describe('Security Rules', () => {
       assert.deepStrictEqual(snap.val()['course-1'].l1.title, 'المحاضرة الأولى');
     });
 
+    it('allows an admin to atomically replace the full lesson index', async () => {
+      const admin = withAdmin();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+
+      const result = admin.database().ref('lessonIndex').set({
+        'course-1': {
+          l1: { title: 'المحاضرة الأولى', duration: '45 دقيقة', access: 'اشتراك', index: 1 },
+        },
+      });
+      await assertSucceeds(result);
+    });
+
     it('never exposes a video URL through the lesson index', async () => {
       const admin = withAdmin();
       await env.withSecurityRulesDisabled(async (owner) => {
