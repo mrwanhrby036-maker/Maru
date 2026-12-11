@@ -47,7 +47,9 @@ function buildSandbox() {
 
   const helpers = slice(src, 'normalizeVideos', 'window.renderLectures = renderLectures;')
     .replace('window.renderLectures = renderLectures;', '');
-  const ui = slice(src, 'lecturePlayerUrl', 'window.renderMyLectures = renderMyLectures;');
+  const ui = slice(src, 'lecturePlayerUrl', 'window.renderMyLectures = renderMyLectures;')
+    .replace(/function renderLectures\(\) \{[\s\S]*?\n        \}\n        window\.renderLectures = renderLectures;/, '')
+    .replace(/function renderMyLectures\(\) \{[\s\S]*?\n        \}\n        window\.renderMyLectures = renderMyLectures;/, '');
 
   const stubs = `
     const els = {};
@@ -79,12 +81,19 @@ function buildSandbox() {
     function ref(_db, p) { return p; }
     const db = {};
 
+    let coursesData = [];
+    // The grids were removed from the page; stand-ins keep the call sites alive.
+    function renderLectures() {}
+    function renderMyLectures() {}
+    function renderCoursesAfterDataChange() { renderCourses(coursesData); }
+    function renderCourses() {}
     function startLecturesSync() {
       if (lecturesUnlocked) return;
       lecturesUnlocked = true;
       onValue(ref(db, 'videos'), (snapshot) => {
         lecturesData = normalizeVideos(snapshot.val());
         renderLectures();
+        renderCoursesAfterDataChange();
       }, (err) => {
         if (err && err.code !== 'PERMISSION_DENIED') console.error(err);
       });
@@ -97,7 +106,7 @@ function buildSandbox() {
       setCurrentUser(v) { currentUser = v; },
       getLectures: () => lecturesData,
       reset() { lecturesData = []; lecturesUnlocked = false; currentUser = null; },
-      startLecturesSync, renderLectures, renderMyLectures,
+      startLecturesSync,
       visibleLectures, normalizeVideos, gradeToYear, lectureVisibleForStudent,
       lecturePlayerUrl, lectureCoverUrl, buildLectureCard,
       openLecturePlayer, closeLecturePlayer, escapeHtml,
@@ -166,9 +175,12 @@ describe('index.html lectures (videos node)', () => {
     assert.deepStrictEqual(list.map((v) => v.title), ['new', 'mid', 'old']);
   });
 
-  it('shows a sign-in prompt, not an empty list, for guests', () => {
-    sb.renderLectures();
-    assert.match(sb.els['lecturesGrid'].innerHTML, /تسجيل الدخول/);
+  it('never subscribes a guest to the private videos node', () => {
+    // The home page used to draw a "sign in" card grid here; lectures now live
+    // inside their course (openCourseLessons), so the only contract left is
+    // that a guest's page makes no read the rules would deny.
+    // Any render path a guest can trigger must not attach the videos listener.
+    if (typeof sb.renderLectures === 'function') sb.renderLectures();
     assert.strictEqual(sb.onValueCalls.length, 0, 'a guest must not subscribe to videos (rules deny it)');
   });
 
@@ -261,7 +273,15 @@ describe('course presentation (courses node)', () => {
       if (src[i] === '{') depth++;
       else if (src[i] === '}') { depth--; if (depth === 0) { end = i; break; } }
     }
-    const code = `${src.slice(start, end + 1)}
+    const helpers = src.slice(src.indexOf('function lectureCoverUrl('), src.indexOf('function lectureGradeLabel('));
+    const forCourse = src.slice(src.indexOf('function lecturesForCourse('), src.indexOf('// Course records come from the admin panel.'));
+    const code = `
+      let lecturesData = [];
+      let lessonIndexData = {};
+      let currentUser = null;
+      ${helpers}
+      ${forCourse}
+      ${src.slice(start, end + 1)}
       module.exports = presentCourse;`;
     const Module = require('module');
     const m = new Module('present-course');

@@ -1822,6 +1822,140 @@
             background: linear-gradient(135deg, #92400e 0%, #b45309 60%, #d97706 100%);
         }
 
+        /* ================= COURSE CARD: PHOTO COVER ================= */
+        .course-banner {
+            position: relative;
+        }
+
+        .course-banner-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Scrim over the photo: the banner text is white and the grade badge is
+           glass, both unreadable on a bright illustration without it. */
+        .course-banner.has-cover::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.72) 100%);
+            pointer-events: none;
+        }
+
+        .course-banner.has-cover .banner-content,
+        .course-banner.has-cover .badge-grade,
+        .course-banner.has-cover .badge-mandatory,
+        .course-banner.has-cover .instructor-avatar-graphic {
+            position: relative;
+            z-index: 2;
+        }
+
+        .lecture-count-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        /* ================= COURSE LESSONS SHEET ================= */
+        .lessons-box {
+            max-width: 640px;
+        }
+
+        .lessons-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 52vh;
+            overflow-y: auto;
+            padding-left: 2px;
+        }
+
+        .lesson-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            text-align: right;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 11px 13px;
+            cursor: pointer;
+            color: inherit;
+            font-family: inherit;
+            transition: var(--transition);
+        }
+
+        .lesson-row:hover {
+            border-color: var(--primary-blue);
+            background: rgba(255, 51, 51, 0.07);
+        }
+
+        .lesson-row:disabled {
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+        .lesson-row-index {
+            width: 30px;
+            height: 30px;
+            flex-shrink: 0;
+            border-radius: 9px;
+            background: rgba(255, 51, 51, 0.15);
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 13px;
+        }
+
+        .lesson-row-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .lesson-row-title {
+            font-size: 14px;
+            font-weight: 800;
+            margin: 0 0 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lesson-row-meta {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .lesson-row-lock {
+            color: var(--text-muted);
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .lessons-footer {
+            margin-top: 14px;
+            font-size: 12.5px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
         /* ================= LECTURE CARDS (videos from admin) ================= */
         .lecture-cover {
             height: 170px;
@@ -2812,7 +2946,7 @@
         <ul class="sidebar-menu">
             <li onclick="navigateTo('home'); toggleSidebar(false);"><i class="fa-solid fa-house"></i> الرئيسية</li>
             <li onclick="navigateTo('home'); scrollToCourses(); toggleSidebar(false);"><i class="fa-solid fa-book-open"></i> الكورسات المتاحة</li>
-            <li onclick="navigateTo('home'); toggleSidebar(false); setTimeout(() => { const s = document.getElementById('lecturesSection'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }, 150);"><i class="fa-solid fa-clapperboard"></i> المحاضرات المرئية</li>
+            <li onclick="navigateTo('home'); scrollToCourses(); toggleSidebar(false);"><i class="fa-solid fa-clapperboard"></i> المحاضرات (جوه الكورسات)</li>
             <li onclick="navigateTo('my-courses'); toggleSidebar(false);"><i class="fa-solid fa-graduation-cap"></i> كورساتي المشترك فيها</li>
             <li onclick="navigateTo('account'); toggleSidebar(false);"><i class="fa-solid fa-user-gear"></i> تفاصيل حسابي</li>
             <li onclick="showToast('قسم المنتدى التعليمي متاح قريباً!')"><i class="fa-solid fa-users"></i> المنتدى <span class="badge-soon">قريباً</span></li>
@@ -2856,23 +2990,9 @@
             </div>
         </section>
 
-        <!-- Lectures Section — videos uploaded from the admin panel -->
-        <section class="container" id="lecturesSection">
-            <div class="section-header">
-                <h2 class="section-title">
-                    <i class="fa-solid fa-clapperboard" style="color:var(--primary-blue); margin-left:8px;"></i>
-                    المحاضرات المرئية
-                    <span class="grade-pill" id="lecturesCount" style="font-size:13px;">0</span>
-                </h2>
-                <button class="btn-outline-blue lectures-refresh-btn" onclick="renderLectures()" style="font-size:13px; padding:8px 18px;">
-                    <i class="fa-solid fa-rotate"></i> تحديث المحاضرات
-                </button>
-            </div>
-
-            <div class="courses-grid" id="lecturesGrid">
-                <!-- Lectures rendered dynamically via JS -->
-            </div>
-        </section>
+        <!-- Lectures are NOT a separate section any more: each course card
+             opens its own lessons sheet (openCourseLessons), so the home page
+             stays a clean catalogue of courses. -->
     </main>
 
     <!-- ================= 2. LOGIN VIEW ================= -->
@@ -3290,16 +3410,8 @@
                 <!-- Subscribed courses rendered dynamically -->
             </div>
 
-            <div class="section-header" style="margin-top:36px;">
-                <h2 class="section-title">محاضراتي المرئية</h2>
-                <button class="btn-outline-blue" onclick="renderMyLectures()" style="font-size:13px; padding:8px 18px;">
-                    <i class="fa-solid fa-rotate"></i> تحديث
-                </button>
-            </div>
-
-            <div class="courses-grid" id="myLecturesGrid">
-                <!-- Lectures rendered dynamically -->
-            </div>
+            <!-- Lectures open from inside each subscribed course card
+                 (openCourseLessons) instead of a duplicate grid here. -->
         </div>
     </section>
 
@@ -3535,6 +3647,20 @@
         </div>
     </div>
 
+    <!-- ================= MODAL: COURSE LESSONS (دروس الكورس) ================= -->
+    <!-- Lessons are text rows on purpose: only the course itself is a
+         picture card, lectures/derses never carry a cover image. -->
+    <div class="modal-backdrop" id="courseLessonsModal">
+        <div class="modal-box lessons-box">
+            <button class="modal-close" onclick="closeModal('courseLessonsModal')"><i class="fa-solid fa-xmark"></i></button>
+            <span class="grade-pill" id="lessonsGradeBadge">—</span>
+            <h3 id="lessonsCourseTitle" style="font-size:21px; font-weight:900; margin:12px 0 4px;">دروس الكورس</h3>
+            <p id="lessonsCourseHint" style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px; line-height:1.7;"></p>
+            <div class="lessons-list" id="lessonsList"></div>
+            <div class="lessons-footer" id="lessonsFooter"></div>
+        </div>
+    </div>
+
     <!-- ================= MODAL: LECTURE PLAYER (Gumlet) ================= -->
     <div class="modal-backdrop" id="lecturePlayerModal">
         <div class="modal-box lecture-player-box">
@@ -3688,6 +3814,12 @@
         // They are streamed from Gumlet; this page only needs their metadata.
         let lecturesData = [];
         let lecturesUnlocked = false;
+        // The public shape of the lectures (`lessonIndex`): title/duration/index
+        // per course, readable even when signed out. It is what lets a guest
+        // see what is inside a course before creating an account. Signed-in
+        // students get the full `videos` node on top of this.
+        let lessonIndexData = {};
+        let lessonIndexUnlocked = false;
         // Full profile of the signed-in student, so the dashboard can show the
         // real study system / track instead of hardcoded sample values.
         let studentProfile = {};
@@ -3778,6 +3910,59 @@
             }
         });
 
+        // Guests read the public lesson index (titles/durations only) so course
+        // cards and the lessons sheet work before sign-in. Signed-in users get
+        // the full `videos` node in addition, inside startLecturesSync().
+        startLessonIndexSync();
+
+        // ------------------------------------------------------------------
+        // Every-minute resync.
+        //
+        // Firebase pushes changes over the socket as they happen, but a socket
+        // can go quiet (phone sleeping, flaky network, a tab left open for
+        // hours) and then the page keeps showing yesterday's courses and
+        // lesson counts until F5. This re-reads the public catalogue once a
+        // minute and re-renders whatever is on screen; a signed-in student's
+        // private data is re-read too so their wallet/enrolments cannot drift.
+        // Cheap on purpose: `courses` + `lessonIndex` are the only reads a
+        // guest can make, and they are small.
+        const DATA_SYNC_INTERVAL_MS = 60 * 1000;
+        let dataSyncTimer = null;
+
+        async function resyncCatalogue() {
+            try {
+                const [coursesSnap, indexSnap] = await Promise.all([
+                    get(coursesRef),
+                    get(ref(db, 'lessonIndex')),
+                ]);
+                coursesData = normalizeCourses(coursesSnap.val());
+                const val = indexSnap.val();
+                lessonIndexData = val && typeof val === 'object' ? val : {};
+                renderCourses(coursesData);
+                renderCoursesAfterDataChange();
+                if (typeof window.markDataReady === 'function') {
+                    window.markDataReady();
+                }
+                if (currentUser) {
+                    // Private data: safe to re-read only when signed in.
+                    await refreshStudentPrivateData(currentUser.uid);
+                }
+            } catch (err) {
+                // Offline / rules hiccup: keep the last good data, try again in
+                // a minute. Never surface this as an error to the student.
+                if (err && err.code !== 'PERMISSION_DENIED') {
+                    console.warn('Catalogue resync failed, will retry:', err && err.message);
+                }
+            }
+        }
+
+        function startDataSync() {
+            if (dataSyncTimer) return;
+            dataSyncTimer = setInterval(resyncCatalogue, DATA_SYNC_INTERVAL_MS);
+        }
+
+        startDataSync();
+
         // ------------------------------------------------------------------
         // Lectures (videos node) — uploaded from admin.html to Gumlet.
         //
@@ -3797,12 +3982,72 @@
                 .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         }
 
+        // The public lesson index is subscribed for everyone (guests included),
+        // once per page load, so a course card can say how many lessons it has
+        // and the lessons sheet can list them before sign-in.
+        function startLessonIndexSync() {
+            if (lessonIndexUnlocked) return;
+            lessonIndexUnlocked = true;
+            onValue(ref(db, 'lessonIndex'), (snapshot) => {
+                const val = snapshot.val();
+                lessonIndexData = val && typeof val === 'object' ? val : {};
+                renderCoursesAfterDataChange();
+            }, (err) => {
+                if (err && err.code !== 'PERMISSION_DENIED') {
+                    console.error('Lesson index sync failed:', err);
+                }
+            });
+        }
+
+        // Re-render whatever is currently on screen after a data change, so a
+        // course published (or a lesson added) in the admin panel shows up
+        // without a manual refresh.
+        function renderCoursesAfterDataChange() {
+            if (typeof window.renderCourses === 'function') {
+                window.renderCourses(applyGradeFilter(coursesData));
+            }
+            if (typeof window.renderEnrolledCourses === 'function') {
+                window.renderEnrolledCourses();
+            }
+        }
+
+        // Re-read the parts of a signed-in student's data that other people can
+        // change while the page is open (admin charges, enrolment, activation).
+        async function refreshStudentPrivateData(uid) {
+            try {
+                const [walletSnap, enrolledSnap] = await Promise.all([
+                    get(ref(db, `students/${uid}/wallet`)),
+                    get(ref(db, `students/${uid}/enrolledCourses`)),
+                ]);
+                if (walletSnap.exists()) {
+                    walletBalance = Number(walletSnap.val()) || 0;
+                    updateBalanceUI();
+                }
+                if (enrolledSnap.exists()) {
+                    const next = Object.entries(enrolledSnap.val())
+                        .map(([key, v]) => (typeof v === 'string' ? v : (v && v.courseId) || key));
+                    const changed = next.length !== enrolledCourses.length ||
+                        next.some((id) => !enrolledCourses.includes(id));
+                    enrolledCourses = next;
+                    if (changed) {
+                        renderEnrolledCourses();
+                        renderCoursesAfterDataChange();
+                    }
+                }
+            } catch (err) {
+                if (err && err.code !== 'PERMISSION_DENIED') {
+                    console.warn('Student data refresh failed:', err && err.message);
+                }
+            }
+        }
+
         function startLecturesSync() {
             if (lecturesUnlocked) return;
             lecturesUnlocked = true;
             onValue(ref(db, 'videos'), (snapshot) => {
                 lecturesData = normalizeVideos(snapshot.val());
-                renderLectures();
+                // Course cards show lesson counts and borrow lecture covers.
+                renderCoursesAfterDataChange();
             }, (err) => {
                 // Permission errors are expected before sign-in; anything else
                 // is worth surfacing in the console for debugging.
@@ -3864,6 +4109,50 @@
             return div.innerHTML;
         }
 
+        // Lectures that belong to one course. The admin form stores the course
+        // *title* on the video record (`course`), so match on that: exact
+        // title, trimmed and case-insensitive.
+        function lecturesForCourse(course) {
+            const wanted = String((course && course.title) || '').trim().toLowerCase();
+            if (!wanted) return [];
+            if (currentUser) {
+                return lecturesData
+                    .filter((lecture) => lecture && lecture.course &&
+                        String(lecture.course).trim().toLowerCase() === wanted)
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            }
+            // Signed out: build the list from the public lesson index only
+            // (title / duration / index — no URLs, no descriptions).
+            return lessonEntriesForCourse(course)
+                .map((entry) => ({ ...entry, _public: true }));
+        }
+
+        // The lesson index is keyed by the course's database key, a slug of its
+        // title, or its title — accept all three so an existing course keeps
+        // working whichever convention the admin data was written with.
+        function lessonEntriesForCourse(course) {
+            if (!course) return [];
+            const wanted = String(course.title || '').trim().toLowerCase();
+            const slug = wanted.replace(/\s+/g, '-');
+            const keys = [String(course.id || ''), slug, wanted].filter(Boolean);
+            for (const key of keys) {
+                const node = lessonIndexData[key];
+                if (!node || typeof node !== 'object') continue;
+                const entries = Object.entries(node)
+                    .filter(([, v]) => v && typeof v === 'object' && v.title)
+                    .map(([k, v]) => ({
+                        _key: k,
+                        title: String(v.title),
+                        duration: String(v.duration || ''),
+                        access: String(v.access || ''),
+                        index: Number(v.index) || 0,
+                    }))
+                    .sort((a, b) => (a.index || 0) - (b.index || 0));
+                if (entries.length) return entries;
+            }
+            return [];
+        }
+
         // Course records come from the admin panel. Older/partial records may
         // be missing presentation fields, so fill them in once here instead of
         // sprinkling `|| ''` through every template (a missing field used to
@@ -3872,8 +4161,17 @@
             if (!course) return null;
             const title = String(course.title || 'كورس');
             const grade = String(course.gradeLabel || course.grade || '');
+            // A course card is the only place the number of lessons shows, so
+            // count them here from the `videos` node (same name match the
+            // details modal uses: the lecture stores the course *title*).
+            const courseLectures = lecturesForCourse(course);
             return {
                 ...course,
+                lectureCount: courseLectures.length,
+                // Covers belong to lectures. A course with no cover of its own
+                // borrows the newest lecture cover so the card still has a
+                // photo instead of the flat gradient banner.
+                coverUrl: lectureCoverUrl(course) || lectureCoverUrl(courseLectures[0] || {}),
                 title,
                 gradeLabel: grade || 'كل الصفوف',
                 bannerHeading: String(course.bannerHeading || title),
@@ -3886,6 +4184,18 @@
                     : String(course.price),
                 desc: String(course.desc || ''),
             };
+        }
+
+        // Which grade the "أحدث الكورسات والباقات" filter is showing. It is kept
+        // at module level so an automatic re-render (a new course published, the
+        // every-minute resync) never silently drops the student's filter.
+        let activeGradeFilter = 'all';
+
+        function applyGradeFilter(list) {
+            if (activeGradeFilter === 'all') return list;
+            // `grade` is the code used by the filter tabs; older records may
+            // only carry the human label, so compare against both.
+            return list.filter((c) => c && (c.grade === activeGradeFilter || c.gradeLabel === activeGradeFilter));
         }
 
         // Render Courses
@@ -3910,7 +4220,8 @@
                 // string (entities are decoded before the attribute's JS runs),
                 // so it is bound safely via data attributes + addEventListener below.
                 card.innerHTML = `
-                    <div class="course-banner ${escapeHtml(course.bannerClass) || 'banner-green'}">
+                    <div class="course-banner ${escapeHtml(course.bannerClass) || 'banner-green'}${course.coverUrl ? ' has-cover' : ''}">
+                        ${course.coverUrl ? `<img class="course-banner-img" src="${escapeHtml(course.coverUrl)}" alt="${escapeHtml(course.title)}" loading="lazy" onerror="this.remove(); this.parentNode.classList.remove('has-cover')">` : ''}
                         ${course.mandatory ? '<span class="badge-mandatory">كورس إلزامي</span>' : ''}
                         <span class="badge-grade">${escapeHtml(course.gradeLabel)}</span>
                         <div class="banner-content">
@@ -3929,6 +4240,12 @@
                         </div>
                         <div class="course-meta">
                             <span class="price-tag">${escapeHtml(course.price)} جنيه</span>
+                            <span class="lecture-count-pill">
+                                <i class="fa-solid fa-clapperboard"></i>
+                                ${course.lectureCount > 0
+                                    ? `${course.lectureCount} ${course.lectureCount === 1 ? 'محاضرة' : 'محاضرات'}`
+                                    : 'لسه مفيش محاضرات'}
+                            </span>
                             ${(course.startDate || course.endDate) ? `<div class="dates-info">
                                 ${course.startDate ? `<div><i class="fa-regular fa-calendar"></i> ${escapeHtml(course.startDate)}</div>` : ''}
                                 ${course.endDate ? `<div><i class="fa-regular fa-clock"></i> ${escapeHtml(course.endDate)}</div>` : ''}
@@ -3938,18 +4255,22 @@
                             ${escapeHtml(course.desc.substring(0, 85))}${course.desc.length > 85 ? '...' : ''} <a class="course-details-link" style="cursor:pointer; color:var(--primary-blue);">عرض باقي التفاصيل</a>
                         </p>
                         <div class="course-actions">
-                            <button class="btn-outline-blue course-enter-btn">
-                                ${isEnrolled ? '<i class="fa-solid fa-play"></i> الدخول للكورس (مُشترك)' : 'الدخول للكورس'}
+                            <button class="btn-outline-blue course-lessons-btn">
+                                <i class="fa-solid fa-clapperboard"></i>
+                                ${isEnrolled ? 'محاضرات الكورس' : 'شوف محاضرات الكورس'}
                             </button>
-                            <button class="btn-solid-blue course-subscribe-btn">
-                                الإشتراك في الكورس !
-                            </button>
+                            ${isEnrolled
+                                ? `<button class="btn-solid-blue course-enter-btn"><i class="fa-solid fa-play"></i> الدخول للكورس</button>`
+                                : `<button class="btn-solid-blue course-subscribe-btn">الإشتراك في الكورس !</button>`}
                         </div>
                     </div>
                 `;
                 card.querySelector('.course-details-link').addEventListener('click', () => openCourseDetails(course.id));
-                card.querySelector('.course-enter-btn').addEventListener('click', () => enterCourse(course.id));
-                card.querySelector('.course-subscribe-btn').addEventListener('click', () => startSubscription(course.id));
+                card.querySelector('.course-lessons-btn').addEventListener('click', () => openCourseLessons(course.id));
+                const enterBtn = card.querySelector('.course-enter-btn');
+                if (enterBtn) enterBtn.addEventListener('click', () => enterCourse(course.id));
+                const subscribeBtn = card.querySelector('.course-subscribe-btn');
+                if (subscribeBtn) subscribeBtn.addEventListener('click', () => startSubscription(course.id));
                 grid.appendChild(card);
             });
         }
@@ -4111,42 +4432,17 @@
         }
         window.closeLecturePlayer = closeLecturePlayer;
 
-        // Renders the lectures grid (home section, all grades).
+        // Lectures are no longer a standalone grid: they are listed inside
+        // their course (openCourseLessons). These hooks are kept as no-ops so
+        // every existing call site stays valid without a stale page section,
+        // and both delegate to the single re-render path instead.
         function renderLectures() {
-            const grid = document.getElementById('lecturesGrid');
-            if (!grid) return '';
-            const list = visibleLectures();
-            const countEl = document.getElementById('lecturesCount');
-            if (countEl) countEl.textContent = list.length;
-            grid.innerHTML = '';
-            if (list.length === 0) {
-                // Guests can't read the videos node, so the honest message is
-                // "sign in to see your lectures", not "no lectures exist".
-                grid.innerHTML = currentUser
-                    ? `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:40px;">لا توجد محاضرات منشورة لصفك الدراسي حتى الآن — تابعنا قريباً.</p>`
-                    : `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:40px;">
-                           <i class="fa-solid fa-lock" style="margin-left:6px;"></i>
-                           سجّل دخولك عشان تشوف محاضرات صفك الدراسي.
-                           <br><br>
-                           <button class="btn-solid-blue" style="padding:10px 26px;" onclick="navigateTo('login')">تسجيل الدخول</button>
-                       </p>`;
-                return;
-            }
-            list.forEach((lecture) => grid.appendChild(buildLectureCard(lecture)));
+            renderCoursesAfterDataChange();
         }
         window.renderLectures = renderLectures;
 
-        // Renders the lectures grid on the "كورساتي" page.
         function renderMyLectures() {
-            const grid = document.getElementById('myLecturesGrid');
-            if (!grid) return;
-            const list = visibleLectures();
-            grid.innerHTML = '';
-            if (list.length === 0) {
-                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:30px;">مفيش محاضرات متاحة لصفك الدراسي حالياً.</p>`;
-                return;
-            }
-            list.forEach((lecture) => grid.appendChild(buildLectureCard(lecture)));
+            renderEnrolledCourses();
         }
         window.renderMyLectures = renderMyLectures;
 
@@ -4166,6 +4462,7 @@
             }
             if (viewName === 'home') {
                 renderLectures();
+                renderCoursesAfterDataChange();
             }
             if (viewName === 'register') {
                 setRegStep(1);
@@ -4185,13 +4482,10 @@
 
         // Filtering
         function filterCoursesByGrade(grade, btn) {
+            activeGradeFilter = grade || 'all';
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             if (btn) btn.classList.add('active');
-            if (grade === 'all') {
-                renderCourses(coursesData);
-            } else {
-                renderCourses(coursesData.filter(c => c && c.grade === grade));
-            }
+            renderCourses(applyGradeFilter(coursesData));
         }
         window.filterCoursesByGrade = filterCoursesByGrade;
 
@@ -4646,6 +4940,10 @@ document.getElementById('regPhone').addEventListener('input', function () {
             updateAcademicStatsUI(watchPct, examAvg);
             renderStudentNotes(notes);
             renderEnrolledCourses();
+            // Lesson counts and covers on the course cards come from the videos
+            // node, which is only readable once signed in — re-render so the
+            // cards fill in immediately instead of after the next data event.
+            renderCoursesAfterDataChange();
             renderLectures();
             renderMyLectures();
 
@@ -4720,9 +5018,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
             // Real lecture count for this course (was hardcoded "12 محاضرة").
             const countEl = document.getElementById('modalLecturesCount');
             if (countEl) {
-                const matching = lecturesData.filter((lecture) =>
-                    lecture.course && course.title &&
-                    String(lecture.course).trim() === String(course.title).trim());
+                const matching = lecturesForCourse(course);
                 countEl.textContent = currentUser
                     ? (matching.length > 0 ? `${matching.length} محاضرة` : 'لسه مفيش محاضرات')
                     : `${matching.length} محاضرة`;
@@ -4736,6 +5032,91 @@ document.getElementById('regPhone').addEventListener('input', function () {
         }
         window.openCourseDetails = openCourseDetails;
 
+        // The lessons of one course, as a list inside the course.
+        // A guest sees the (locked) list so they know exactly what they are
+        // buying before creating an account — the requirement that pushed
+        // this whole flow. Nothing plays without sign-in + subscription.
+        function openCourseLessons(id) {
+            const course = coursesData.find((c) => c && c.id === id);
+            if (!course) return;
+            const presented = presentCourse(course);
+            const lessons = lecturesForCourse(course);
+            const enrolled = enrolledCourses.includes(id);
+
+            document.getElementById('lessonsGradeBadge').textContent = presented.gradeLabel;
+            document.getElementById('lessonsCourseTitle').textContent = presented.title;
+
+            const hintEl = document.getElementById('lessonsCourseHint');
+            hintEl.innerHTML = lessons.length === 0
+                ? 'الإدارة لسه مضافتش محاضرات للكورس ده — بيتضافوا أول بأول.'
+                : enrolled
+                    ? 'اضغط على أي درس لمشاهدته.'
+                    : 'دي دروس الكورس كاملة — المشاهدة للمشتركين فقط.';
+
+            const list = document.getElementById('lessonsList');
+            list.innerHTML = '';
+            lessons.forEach((lesson, index) => {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'lesson-row';
+                const playable = Boolean(currentUser) && enrolled;
+                row.innerHTML = `
+                    <span class="lesson-row-index">${index + 1}</span>
+                    <span class="lesson-row-main">
+                        <span class="lesson-row-title">${escapeHtml(lesson.title || 'محاضرة')}</span>
+                        <span class="lesson-row-meta">
+                            <span><i class="fa-regular fa-clock"></i> ${escapeHtml(lesson.duration || '—')}</span>
+                            ${/مجان|تجريب/i.test(String(lesson.access || ''))
+                                ? '<span style="color:var(--accent-mint); font-weight:800;">مجانية</span>'
+                                : ''}
+                        </span>
+                    </span>
+                    <i class="fa-solid ${playable ? 'fa-circle-play' : 'fa-lock'} lesson-row-lock"></i>
+                `;
+                row.addEventListener('click', () => {
+                    if (!currentUser) {
+                        showToast('سجّل دخولك الأول عشان تشوف المحاضرات');
+                        closeModal('courseLessonsModal');
+                        navigateTo('login');
+                        return;
+                    }
+                    if (!enrolled) {
+                        showToast('المحاضرات دي للمشتركين في الكورس — اشترك عشان تفتحها');
+                        closeModal('courseLessonsModal');
+                        startSubscription(id);
+                        return;
+                    }
+                    const url = lecturePlayerUrl(lesson);
+                    if (!url) {
+                        showToast('الفيديو لسه بيتجهز على Gumlet — استنى دقيقة وجرب تاني');
+                        return;
+                    }
+                    openLecturePlayer(lesson.title || presented.title, url);
+                });
+                list.appendChild(row);
+            });
+
+            const footer = document.getElementById('lessonsFooter');
+            if (lessons.length === 0) {
+                footer.innerHTML = '';
+            } else if (enrolled) {
+                footer.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--accent-mint);"></i> انت مشترك في الكورس — كل الدروس مفتوحة.';
+            } else {
+                footer.innerHTML = `
+                    <i class="fa-solid fa-lock"></i> الاشتراك في الكورس بيفتح كل الدروس (${lessons.length} ${lessons.length === 1 ? 'محاضرة' : 'محاضرات'}) بسعر ${escapeHtml(presented.price)} جنيه من محفظتك.
+                    <button type="button" class="btn-solid-blue" style="width:100%; margin-top:10px; padding:11px;" id="lessonsSubscribeBtn">
+                        <i class="fa-solid fa-graduation-cap"></i> ${currentUser ? 'اشترك في الكورس الآن' : 'سجّل حسابك واشترك'}
+                    </button>`;
+                document.getElementById('lessonsSubscribeBtn').addEventListener('click', () => {
+                    closeModal('courseLessonsModal');
+                    startSubscription(id);
+                });
+            }
+
+            document.getElementById('courseLessonsModal').classList.add('active');
+        }
+        window.openCourseLessons = openCourseLessons;
+
         function enterCourse(id) {
             if (!currentUser) {
                 showToast('يرجى تسجيل الدخول أولاً للدخول إلى محتوى الكورس');
@@ -4743,15 +5124,9 @@ document.getElementById('regPhone').addEventListener('input', function () {
                 return;
             }
             if (enrolledCourses.includes(id)) {
-                // Previously this only showed a toast ("جاري فتح مشغل
-                // المحاضرات...") and never opened anything. Enrolled students
-                // now land on the lectures page for their grade.
-                showToast('بالتوفيق! دي محاضراتك المرئية');
-                navigateTo('my-courses');
-                setTimeout(() => {
-                    const grid = document.getElementById('myLecturesGrid');
-                    if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 220);
+                // Lessons live inside the course: opening the course opens its
+                // lessons sheet (same list the guest previewed, now unlocked).
+                openCourseLessons(id);
             } else {
                 showToast('أنت غير مشترك في هذا الكورس بعد. أرسل طلب اشتراك للإدارة للموافقة عليه');
                 // Auto-open invoice modal to request enrollment

@@ -1249,6 +1249,13 @@
                                     <i class="fa-solid fa-plug-circle-check"></i> اختبار الاتصال بـ Gumlet (بدون رفع)
                                 </button>
                                 <p id="gumletStatusText" style="font-size:12.5px; color:var(--text-muted); margin-top:8px; line-height:1.7;"></p>
+
+                                <!-- One click mirrors every existing video into the
+                                     public lesson index guests read on the home page.
+                                     New uploads/deletes already do this automatically. -->
+                                <button type="button" class="btn-outline" style="width:100%; padding:11px; margin-top:10px; justify-content:center;" onclick="publishLessonIndex(this)">
+                                    <i class="fa-solid fa-list-check"></i> تحديث دروس الكورسات الظاهرة للزوار
+                                </button>
                             </form>
                         </div>
 
@@ -1301,6 +1308,33 @@
                                         <label class="form-label" for="coursePriceInput">سعر الكورس (جنيه)</label>
                                         <input type="number" class="form-control no-icon" id="coursePriceInput" placeholder="مثال: 150" min="1" max="100000" step="1" required>
                                     </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">صورة غلاف الكورس (اختياري)</label>
+                                    <div class="cover-picker" id="courseCoverPicker" onclick="document.getElementById('courseCoverFileInput').click()">
+                                        <img class="cover-preview" id="courseCoverPreview" alt="غلاف الكورس">
+                                        <div class="cover-placeholder">
+                                            <i class="fa-solid fa-image"></i>
+                                            <p>اضغط لاختيار صورة الكورس<br>JPG / PNG / WEBP — حتى 4MB</p>
+                                        </div>
+                                        <input type="file" id="courseCoverFileInput" accept="image/*" style="display:none;" onchange="onCourseCoverSelected(this)">
+                                    </div>
+                                    <div class="cover-actions">
+                                        <button type="button" class="btn-outline" id="courseCoverUploadBtn" onclick="uploadCourseCover(this)">
+                                            <i class="fa-solid fa-cloud-arrow-up"></i> رفع صورة الكورس
+                                        </button>
+                                        <button type="button" class="btn-sm btn-delete" id="courseCoverRemoveBtn" style="display:none;" onclick="clearCourseCover()">
+                                            <i class="fa-solid fa-trash"></i> إزالة
+                                        </button>
+                                    </div>
+                                    <div style="display:flex; gap:8px; margin-top:8px;">
+                                        <input type="url" class="form-control no-icon" id="courseCoverUrlInput" dir="ltr" style="font-size:13px;" placeholder="أو الصق رابط صورة مباشر https://...">
+                                        <button type="button" class="btn-outline" style="white-space:nowrap; padding:0 14px;" onclick="applyCourseCoverUrl()">
+                                            <i class="fa-solid fa-link"></i> استخدام
+                                        </button>
+                                    </div>
+                                    <p id="courseCoverStatus" style="font-size:12.5px; color:var(--text-muted); margin-top:8px; line-height:1.7;"></p>
                                 </div>
 
                                 <div class="form-group">
@@ -1823,6 +1857,121 @@
             }
         }
 
+        // ---- Course cover (same /api/cover endpoint, same rules) -----------
+        let pendingCourseCoverFile = null;
+        let uploadedCourseCoverUrl = '';
+
+        function setCourseCoverStatus(html, color) {
+            const el = document.getElementById('courseCoverStatus');
+            if (!el) return;
+            el.innerHTML = html;
+            el.style.color = color || 'var(--text-muted)';
+        }
+
+        function setCourseCoverPreview(url) {
+            const picker = document.getElementById('courseCoverPicker');
+            const preview = document.getElementById('courseCoverPreview');
+            const removeBtn = document.getElementById('courseCoverRemoveBtn');
+            if (!picker || !preview) return;
+            if (url) {
+                preview.src = url;
+                picker.classList.add('has-cover');
+            } else {
+                preview.removeAttribute('src');
+                picker.classList.remove('has-cover');
+            }
+            if (removeBtn) removeBtn.style.display = url ? 'flex' : 'none';
+        }
+
+        function clearCourseCover() {
+            pendingCourseCoverFile = null;
+            uploadedCourseCoverUrl = '';
+            const input = document.getElementById('courseCoverFileInput');
+            if (input) input.value = '';
+            const urlInput = document.getElementById('courseCoverUrlInput');
+            if (urlInput) urlInput.value = '';
+            setCourseCoverPreview('');
+            setCourseCoverStatus('');
+        }
+
+        function onCourseCoverSelected(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (!/^image\//i.test(file.type || '')) {
+                showToast('الملف المختار ليس صورة — اختر JPG أو PNG أو WEBP');
+                input.value = '';
+                return;
+            }
+            if (file.size > 4 * 1024 * 1024) {
+                showToast('حجم صورة الكورس أكبر من 4 ميجابايت — اختر صورة أصغر');
+                input.value = '';
+                return;
+            }
+            pendingCourseCoverFile = file;
+            uploadedCourseCoverUrl = '';
+            setCourseCoverPreview(URL.createObjectURL(file));
+            setCourseCoverStatus(`تم اختيار: ${escapeHtml(file.name)} — اضغط «رفع صورة الكورس» لرفعها الآن`);
+        }
+
+        function applyCourseCoverUrl() {
+            const input = document.getElementById('courseCoverUrlInput');
+            const url = input ? String(input.value || '').trim() : '';
+            if (!url) { showToast('الصق رابط الصورة الأول'); return; }
+            if (!/^https:\/\/[^\s"'<>]+$/i.test(url)) {
+                showToast('الرابط لازم يبدأ بـ https ويكون رابط صورة مباشر');
+                return;
+            }
+            pendingCourseCoverFile = null;
+            uploadedCourseCoverUrl = url;
+            setCourseCoverPreview(url);
+            setCourseCoverStatus('<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> هيتم استخدام الرابط ده كغلاف للكورس</span>');
+        }
+
+        async function uploadCourseCover(btn) {
+            if (!pendingCourseCoverFile && !uploadedCourseCoverUrl) {
+                showToast('اختر صورة الكورس الأول');
+                return;
+            }
+            if (uploadedCourseCoverUrl) { showToast('صورة الكورس مرفوعة بالفعل ✓'); return; }
+            const originalText = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري رفع الغلاف...'; }
+            setCourseCoverStatus('<i class="fa-solid fa-spinner fa-spin"></i> جاري رفع صورة الكورس...');
+            try {
+                const form = new FormData();
+                form.append('file', pendingCourseCoverFile, pendingCourseCoverFile.name || 'course-cover.jpg');
+                const res = await fetch('/api/cover', { method: 'POST', body: form });
+                const data = await res.json().catch(() => ({}));
+                const imageUrl = data.url || data.display_url || '';
+                if (!res.ok || !imageUrl) {
+                    if (data.code === 'IMGBB_API_KEY_MISSING') {
+                        setCourseCoverStatus(
+                            `<span style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> الرفع التلقائي مش متاح</span><br>` +
+                            `<span style="font-size:12px;">مفتاح imgbb مش متظبط — ارفع الصورة من </span>` +
+                            `<a href="https://imgbb.com/" target="_blank" rel="noopener noreferrer" style="color:var(--primary-blue); text-decoration:underline;">imgbb.com</a>` +
+                            `<span style="font-size:12px;"> والصق رابطها في خانة «رابط صورة مباشر».</span>`
+                        );
+                        return;
+                    }
+                    const serverMsg = (typeof data.error === 'string' && data.error.trim()) ? data.error.trim() : '';
+                    throw new Error(serverMsg || `تعذر رفع صورة الكورس (HTTP ${res.status})`);
+                }
+                uploadedCourseCoverUrl = imageUrl;
+                pendingCourseCoverFile = null;
+                setCourseCoverPreview(imageUrl);
+                setCourseCoverStatus(
+                    `<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> تم رفع صورة الكورس ✓</span><br>` +
+                    `<span dir="ltr" style="font-size:11.5px; word-break:break-all;">${escapeHtml(imageUrl)}</span>`
+                );
+            } catch (err) {
+                console.error('Course cover upload failed:', err);
+                setCourseCoverStatus(
+                    `<span style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(err && err.message ? err.message : 'تعذر رفع صورة الكورس')}</span>`
+                );
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
+            }
+        }
+
         // ---- Gumlet direct upload helpers ---------------------------------
         // الملف بيترفع مباشرة إلى رابط Gumlet الموقّع مسبقاً (من غير ما يعدي
         // على سيرفرنا خالص)، عشان كده فيديوهات 300MB وساعتين مش مشكلة: المتصفح
@@ -2027,6 +2176,12 @@
                 if (uploadedCoverUrl) record.coverUrl = uploadedCoverUrl;
 
                 await dbRef.push().set(record);
+                // Mirror the new lesson into the public index so guests can see
+                // it inside its course before signing up.
+                // syncLessonIndex() reads videosCache (kept live by renderAll's
+                // on('value') listener); nothing to mutate here.
+
+                await syncLessonIndex();
                 showToast('تم رفع المحاضرة ونشرها للطلاب ✓ (Gumlet بيعالجها — ممكن تاخد دقائق لحد ما تشتغل)');
 
                 e.target.reset();
@@ -2045,6 +2200,65 @@
             }
         }
 
+        // ------------------------------------------------------------------
+        // Public lesson index.
+        //
+        // `videos` is readable only to signed-in users, but a guest must be able
+        // to see what a course contains before creating an account. So every
+        // video is mirrored into `lessonIndex/<course>` with ONLY the fields
+        // that are safe to show publicly: title, duration, access, order.
+        // No video URL, no Gumlet id, no description. database.rules.json
+        // enforces that shape, so nothing else can be parked there.
+        // ------------------------------------------------------------------
+        function lessonIndexKeyForCourse(courseTitle) {
+            const text = String(courseTitle || '').trim().toLowerCase();
+            // Firebase keys cannot contain . # $ [ ] / — keep a readable slug.
+            return text.replace(/[.#$\[\]/]/g, '').replace(/\s+/g, '-') || 'عام';
+        }
+
+        async function syncLessonIndex() {
+            const videos = Object.values(videosCache || {})
+                .filter((v) => v && typeof v === 'object' && v.title);
+            // Newest first inside a course, so the order matches the admin list.
+            videos.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+            const next = {};
+            videos.forEach((video) => {
+                const courseKey = lessonIndexKeyForCourse(video.course);
+                if (!next[courseKey]) next[courseKey] = {};
+                const key = video._key || String(video.createdAt || Date.now());
+                next[courseKey][key] = {
+                    title: String(video.title),
+                    duration: String(video.duration || ''),
+                    access: String(video.access || ''),
+                    index: Number(video.createdAt) || 0,
+                };
+            });
+
+            try {
+                // One atomic write: replace the whole public index so deleted
+                // videos disappear from it too (a merge would leave orphans).
+                await firebase.database().ref('lessonIndex').set(next);
+            } catch (err) {
+                console.error('Lesson index sync failed:', err);
+            }
+        }
+
+        // Manual trigger for the same mirror (used once for videos that were
+        // uploaded before the lesson index existed).
+        async function publishLessonIndex(btn) {
+            const original = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التحديث...'; }
+            try {
+                await syncLessonIndex();
+                showToast('تم تحديث دروس الكورسات الظاهرة للزوار ✓');
+            } catch (err) {
+                showToast('تعذر تحديث فهرس الدروس');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
+            }
+        }
+
         async function deleteVideo(key) {
             if (!confirm('حذف هذه المحاضرة؟')) return;
             try {
@@ -2053,6 +2267,7 @@
                 // stored on upload, so the query returned nothing and delete
                 // silently did nothing.)
                 await firebase.database().ref('videos').child(key).remove();
+                await syncLessonIndex();
                 showToast('تم حذف المحاضرة');
             } catch (err) { showToast('تعذر الحذف'); }
         }
@@ -2439,6 +2654,9 @@
         const v = snap.val() || {};
         videosCache = Object.entries(v).map(([k, val]) => ({ ...val, _key: k }));
         renderVideos();
+        // Keep the public lesson index in step with the videos node, whatever
+        // changed it (upload, delete, edits from another tab).
+        syncLessonIndex();
     });
     firebase.database().ref('courses').on('value', snap => {
         coursesCache = snap.val() || {};
@@ -2472,7 +2690,9 @@
                 return `
                     <div class="video-item-card" style="margin-bottom:10px;">
                         <div style="display:flex; align-items:center; gap:12px;">
-                            <div class="video-thumb"><i class="fa-solid fa-book-open-reader"></i></div>
+                            ${/^https:\/\//i.test(course.coverUrl || '')
+                                ? `<img class="video-thumb" src="${escapeHtml(course.coverUrl)}" alt="غلاف ${escapeHtml(course.title || '')}" loading="lazy" style="object-fit:cover;">`
+                                : `<div class="video-thumb"><i class="fa-solid fa-book-open-reader"></i></div>`}
                             <div>
                                 <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${escapeHtml(course.title || 'بدون عنوان')}</h4>
                                 <div style="font-size:12px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
@@ -2517,10 +2737,12 @@
                     createdAt: now,
                 };
                 if (desc) record.desc = desc;
+                if (uploadedCourseCoverUrl) record.coverUrl = uploadedCourseCoverUrl;
 
                 await firebase.database().ref('courses').push().set(record);
                 showToast('تم نشر الكورس وهيبان للطلاب فورًا ✓');
                 e.target.reset();
+                clearCourseCover();
             } catch (err) {
                 console.error('Create course failed:', err);
                 showToast('تعذر نشر الكورس، حاول مرة أخرى');
