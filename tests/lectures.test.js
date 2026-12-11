@@ -108,7 +108,7 @@ function buildSandbox() {
       reset() { lecturesData = []; lecturesUnlocked = false; currentUser = null; },
       startLecturesSync,
       visibleLectures, normalizeVideos, gradeToYear, lectureVisibleForStudent,
-      lecturePlayerUrl, lectureCoverUrl, buildLectureCard,
+      lecturePlayerUrl, lectureCoverUrl,
       openLecturePlayer, closeLecturePlayer, escapeHtml,
     };
   `;
@@ -204,6 +204,15 @@ describe('index.html lectures (videos node)', () => {
     assert.deepStrictEqual(sb.visibleLectures().map((v) => v.title), ['third']);
   });
 
+  it('renders lessons as text rows, never as image cards', () => {
+    // The owner's model: the course is the picture card, the lessons inside it
+    // are plain list rows. Nothing in the lessons path may emit an <img>.
+    const sheet = slice(moduleSource(), 'openCourseLessons', 'window.openCourseLessons = openCourseLessons;');
+    assert.ok(!/<img/i.test(sheet), 'the lessons sheet must not render images');
+    assert.match(sheet, /lesson-row/);
+    assert.match(sheet, /lessons-course-title|lessonsCourseTitle/, 'the sheet is titled by the course');
+  });
+
   it('only renders an https cover image, never a scripty URL', () => {
     assert.strictEqual(
       sb.lectureCoverUrl({ coverUrl: 'https://i.ibb.co/abc123/cover.jpg' }),
@@ -215,22 +224,6 @@ describe('index.html lectures (videos node)', () => {
     assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'https://x/y.jpg" onerror="alert(1)' }), '');
     assert.strictEqual(sb.lectureCoverUrl({}), '');
     assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 42 }), '');
-  });
-
-  it('renders the uploaded cover on the lecture card', () => {
-    const withCover = sb.buildLectureCard({
-      title: 'lecture',
-      coverUrl: 'https://i.ibb.co/abc123/cover.jpg',
-    });
-    // The DOM stub's escapeHtml returns '' (it reads innerHTML off a fake
-    // element), so assert the structure, not the escaped attribute text; the
-    // URL itself is covered by the lectureCoverUrl test above.
-    assert.match(withCover.innerHTML, /class="lecture-cover-img"/);
-    assert.match(withCover.innerHTML, /has-image/);
-
-    const withoutCover = sb.buildLectureCard({ title: 'lecture' });
-    assert.ok(!withoutCover.innerHTML.includes('lecture-cover-img'));
-    assert.ok(!withoutCover.innerHTML.includes('has-image'));
   });
 
   it('escapes lecture titles (the videos node is untrusted input)', () => {
@@ -273,7 +266,10 @@ describe('course presentation (courses node)', () => {
       if (src[i] === '{') depth++;
       else if (src[i] === '}') { depth--; if (depth === 0) { end = i; break; } }
     }
-    const helpers = src.slice(src.indexOf('function lectureCoverUrl('), src.indexOf('function lectureGradeLabel('));
+    // lectureCoverUrl sits next to lectureGradeLabel (removed with the old
+    // card), so slice it by its own closing brace instead of a neighbour.
+    const coverStart = src.indexOf('function lectureCoverUrl(');
+    const helpers = src.slice(coverStart, src.indexOf('\n        }\n', coverStart) + '\n        }'.length);
     const forCourse = src.slice(src.indexOf('function lecturesForCourse('), src.indexOf('// Course records come from the admin panel.'));
     const code = `
       let lecturesData = [];

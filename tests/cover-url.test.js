@@ -28,8 +28,11 @@ function buildSandbox() {
   const end = src.indexOf('window.renderLectures = renderLectures;');
   assert.ok(start >= 0 && end > start, 'cover helpers must exist');
 
+  // lectureCoverUrl's neighbour was removed with the old lecture card, so
+  // slice the helper itself by brace matching.
+  const coverEnd = src.indexOf('\n        }\n', start) + '\n        }'.length;
   const code = `
-    ${src.slice(start, src.indexOf('function lectureGradeLabel('))}
+    ${src.slice(start, coverEnd)}
     ${src.slice(src.indexOf('function lecturesForCourse('), src.indexOf('// Course records come from the admin panel.'))}
     ${src.slice(src.indexOf('function presentCourse('), src.indexOf('// Render Courses'))}
     let lecturesData = [];
