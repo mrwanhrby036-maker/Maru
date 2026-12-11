@@ -42,6 +42,12 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
   const displayName = await page.textContent('[data-testid="studentDisplayName"]');
   expect(displayName).toContain('سارة محمود');
 
+  // A student with no subscription now lands on the courses page (so the next
+  // action is obvious), not on account details. Open the dashboard explicitly.
+  await page.click('[data-testid="navMenuToggle"]');
+  await page.click('text=تفاصيل حسابي');
+  await page.waitForSelector('[data-testid="dashboardBalance"]');
+
   // Open charge modal and charge 150
   await page.click('.wallet-pill');
   await page.waitForSelector('[data-testid="chargeAmount"]');
@@ -69,6 +75,10 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
   await page.fill('[data-field="phone"]', '0501234567');
   await page.fill('[data-field="password"]', 'password123');
   await page.click('button:has-text("Login")');
+  // Unsubscribed students land on the courses page after login.
+  await page.waitForSelector('[data-testid="studentDisplayName"]');
+  await page.click('[data-testid="navMenuToggle"]');
+  await page.click('text=تفاصيل حسابي');
   await page.waitForSelector('[data-testid="dashboardBalance"]');
 
   // Verify balance persists = 150

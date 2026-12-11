@@ -957,6 +957,14 @@
                     <span class="nav-badge" id="videosCountBadge">3</span>
                 </li>
 
+                <li class="nav-item" data-tab="courses" onclick="switchAdminTab('courses', this)">
+                    <div class="nav-item-left">
+                        <i class="fa-solid fa-book-open-reader"></i>
+                        <span>الكورسات والباقات <span class="en-label">(Courses)</span></span>
+                    </div>
+                    <span class="nav-badge" id="coursesCountBadge">0</span>
+                </li>
+
                 <li class="nav-item" data-tab="students" onclick="switchAdminTab('students', this)">
                     <div class="nav-item-left">
                         <i class="fa-solid fa-users"></i>
@@ -1164,6 +1172,67 @@
                     </div>
                 </section>
 
+                <!-- ==================== TAB: COURSES & PACKAGES ==================== -->
+                <section id="tab-courses" class="tab-view">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">الكورسات والباقات</h1>
+                            <p class="page-subtitle">الكورسات اللي بتنشرها هنا هي اللي الطلاب بيشوفوها ويشتركوا فيها من رصيد محفظتهم.</p>
+                        </div>
+                    </div>
+
+                    <div class="upload-grid">
+                        <!-- Add Course Form -->
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i class="fa-solid fa-circle-plus" style="color:var(--primary-blue);"></i> إضافة كورس جديد</h3>
+                            </div>
+
+                            <form onsubmit="handleCourseCreate(event)">
+                                <div class="form-group">
+                                    <label class="form-label" for="courseTitleInput">اسم الكورس</label>
+                                    <input type="text" class="form-control no-icon" id="courseTitleInput" placeholder="مثال: الفيزياء — الباب الأول" required>
+                                </div>
+
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label" for="courseGradeInput">الصف الدراسي</label>
+                                        <select class="form-control no-icon" id="courseGradeInput">
+                                            <option value="الصف الأول الثانوي">الصف الأول الثانوي</option>
+                                            <option value="الصف الثاني الثانوي">الصف الثاني الثانوي</option>
+                                            <option value="الصف الثالث الثانوي">الصف الثالث الثانوي</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label" for="coursePriceInput">سعر الكورس (جنيه)</label>
+                                        <input type="number" class="form-control no-icon" id="coursePriceInput" placeholder="مثال: 150" min="1" max="100000" step="1" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="courseDescInput">وصف الكورس (اختياري)</label>
+                                    <textarea class="form-control no-icon" id="courseDescInput" rows="3" placeholder="اكتب محتوى الكورس أو عدد المحاضرات..."></textarea>
+                                </div>
+
+                                <button type="submit" class="btn-primary" style="width:100%; padding:13px;">
+                                    <i class="fa-solid fa-plus"></i> نشر الكورس
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Courses List -->
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i class="fa-solid fa-layer-group" style="color:var(--accent-mint);"></i> الكورسات المنشورة</h3>
+                            </div>
+                            <div id="coursesListContainer">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- ==================== TAB 2: STUDENTS & DETAILS ==================== -->
                 <section id="tab-students" class="tab-view">
                     <div class="page-header">
@@ -1178,6 +1247,16 @@
                                 <option value="active">حساب نشط</option>
                                 <option value="pending">قيد المراجعة</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <div class="panel-card" style="margin-bottom:20px;">
+                        <div class="panel-header">
+                            <h3 class="panel-title"><i class="fa-solid fa-receipt" style="color:var(--accent-amber);"></i> طلبات الشحن المعلّقة</h3>
+                            <span class="nav-badge" id="pendingChargesBadge" style="background:var(--accent-amber); color:#1f1300;">0</span>
+                        </div>
+                        <div id="pendingChargesContainer" style="font-size:13.5px;">
+                            <!-- Rendered dynamically -->
                         </div>
                     </div>
 
@@ -1311,9 +1390,13 @@
                 <button class="btn-mint" id="modalApproveBtn" data-testid="modalApproveBtn" onclick="approveCurrentStudent()">
                     <i class="fa-solid fa-check"></i> تفعيل حساب الطالب
                 </button>
-                <button class="btn-primary" onclick="addGiftBalanceToStudent()">
-                    <i class="fa-solid fa-wallet"></i> <span class="en-label">Add 100 Joule</span> · إضافة 100 جنيه للمحفظة
-                </button>
+                <div style="display:flex; gap:8px; align-items:center; background:var(--bg-input); border:1px solid var(--border-color); border-radius:12px; padding:8px 12px;">
+                    <label for="walletAdjustInput" style="font-size:12px; color:var(--text-muted); white-space:nowrap;">شحن المحفظة</label>
+                    <input type="number" id="walletAdjustInput" class="form-control no-icon" style="width:110px; padding:8px 10px;" placeholder="المبلغ" min="1" step="1" inputmode="numeric">
+                    <button class="btn-mint" onclick="addGiftBalanceToStudent()" style="padding:8px 14px; font-size:13px;">
+                        <i class="fa-solid fa-plus"></i> إضافة
+                    </button>
+                </div>
                 <button class="btn-outline" onclick="closeStudentModal()">إغلاق</button>
             </div>
         </div>
@@ -1337,6 +1420,7 @@
         let studentsCache = {};
         let videosCache = [];
         let adminsCache = {};
+        let coursesCache = {};
         let currentStudentUid = null;
         let currentLoggedUid = null;
 
@@ -1696,7 +1780,7 @@
                 if (assetId) record.gumletAssetId = assetId;
 
                 await dbRef.push().set(record);
-                showToast('تم رفع الفيديو على Gumlet ونشر المحاضرة بنجاح ✓ (جاري معالجته — ممكن تاخد دقائق)');
+                showToast('تم رفع المحاضرة ونشرها للطلاب ✓ (Gumlet بيعالجها — ممكن تاخد دقائق لحد ما تشتغل)');
 
                 e.target.reset();
                 document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";
@@ -1770,9 +1854,100 @@
 
         let activeStudentModalId = null;
 
+        // Wallet top-up requests. index.html writes these to
+        // students/{uid}/purchaseRequests when a student asks to charge; until
+        // now nothing in the admin ever read them, so charging was a dead end.
+        function collectPendingCharges() {
+            const out = [];
+            Object.entries(studentsCache).forEach(([uid, s]) => {
+                const requests = s && s.purchaseRequests;
+                if (!requests || typeof requests !== 'object') return;
+                Object.entries(requests).forEach(([reqId, req]) => {
+                    if (!req || typeof req !== 'object') return;
+                    // Only wallet top-ups belong here; course subscriptions are
+                    // paid straight from the wallet in index.html now.
+                    if (req.type !== 'wallet_charge') return;
+                    out.push({
+                        uid,
+                        reqId,
+                        name: (s.profile && s.profile.name) || 'بدون اسم',
+                        amount: Number(req.price || 0),
+                        requestedAt: Number(req.requestedAt || 0),
+                    });
+                });
+            });
+            return out.sort((a, b) => b.requestedAt - a.requestedAt);
+        }
+
+        function renderPendingCharges() {
+            const container = document.getElementById('pendingChargesContainer');
+            const badge = document.getElementById('pendingChargesBadge');
+            if (!container) return;
+            const items = collectPendingCharges();
+            if (badge) badge.textContent = items.length;
+
+            if (items.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:14px;">مفيش طلبات شحن معلّقة.</p>';
+                return;
+            }
+
+            container.innerHTML = items.map((item) => `
+                <div class="video-item-card" style="margin-bottom:8px;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div class="video-thumb"><i class="fa-solid fa-wallet"></i></div>
+                        <div>
+                            <h4 style="font-size:14px; font-weight:800; margin-bottom:2px;">${escapeHtml(item.name)}</h4>
+                            <span style="font-size:12.5px; color:var(--accent-mint); font-weight:800;">${item.amount} جنيه</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn-sm btn-view" onclick="approveWalletCharge('${escapeHtml(item.uid)}','${escapeHtml(item.reqId)}')">
+                            <i class="fa-solid fa-check"></i> موافقة
+                        </button>
+                        <button class="btn-sm btn-delete" onclick="rejectWalletCharge('${escapeHtml(item.uid)}','${escapeHtml(item.reqId)}')" title="رفض">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>`).join('');
+        }
+
+        async function approveWalletCharge(uid, reqId) {
+            const student = studentsCache[uid];
+            const req = student && student.purchaseRequests ? student.purchaseRequests[reqId] : null;
+            const amount = req ? Number(req.price || 0) : 0;
+            if (!Number.isFinite(amount) || amount <= 0) {
+                showToast('طلب غير صالح');
+                return;
+            }
+            const newBal = Number((student && student.wallet) || 0) + amount;
+            try {
+                // Credit first, then drop the request: if the credit fails the
+                // request stays visible so it can be retried, and a student is
+                // never marked "charged" without the money landing.
+                await firebase.database().ref(`students/${uid}/wallet`).set(newBal);
+                await firebase.database().ref(`students/${uid}/purchaseRequests/${reqId}`).remove();
+                showToast(`تم شحن ${amount} جنيه ✓ (الرصيد ${newBal})`);
+            } catch (err) {
+                console.error('Approve charge failed:', err);
+                showToast('تعذر اعتماد طلب الشحن، حاول مرة أخرى');
+            }
+        }
+
+        async function rejectWalletCharge(uid, reqId) {
+            if (!confirm('رفض طلب الشحن ده؟')) return;
+            try {
+                await firebase.database().ref(`students/${uid}/purchaseRequests/${reqId}`).remove();
+                showToast('تم رفض الطلب');
+            } catch (err) {
+                console.error('Reject charge failed:', err);
+                showToast('تعذر رفض الطلب');
+            }
+        }
+
         function renderStudents() {
     const tbody = document.getElementById('studentsTableBody');
     if (!tbody) return;
+    renderPendingCharges();
     const entries = Object.entries(studentsCache);
     if (entries.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">لا يوجد طلاب مسجلون بعد.</td></tr>`;
@@ -1830,8 +2005,20 @@
     document.getElementById('modalStudentWallet').textContent = (s.wallet || 0);
     document.getElementById('modalStudentWatchPct').textContent = (p.watchPct || 0) + '%';
     document.getElementById('modalStudentExamAvg').textContent = (p.examAvg || 0) + '%';
-    const courses = s.enrolledCourses ? Object.keys(s.enrolledCourses).map(c => escapeHtml(c)).join(', ') : 'لا يوجد';
-    document.getElementById('modalStudentCoursesList').innerHTML = `<li>${courses}</li>`;
+    // Resolve course ids to their titles so the admin reads
+    // "الفيزياء — الباب الأول" instead of a raw Firebase key.
+    const enrolledIds = s.enrolledCourses ? Object.entries(s.enrolledCourses) : [];
+    if (enrolledIds.length === 0) {
+        document.getElementById('modalStudentCoursesList').innerHTML = '<li>لا يوجد</li>';
+    } else {
+        document.getElementById('modalStudentCoursesList').innerHTML = enrolledIds.map(([key, value]) => {
+            const courseId = (value && typeof value === 'object' && value.courseId) ? value.courseId : key;
+            const course = coursesCache[courseId];
+            const label = course && course.title ? course.title : (value && value.title ? value.title : courseId);
+            const price = value && typeof value === 'object' && value.price ? ` — ${escapeHtml(String(value.price))} جنيه` : '';
+            return `<li><i class="fa-solid fa-circle-check" style="color:var(--accent-mint);"></i> ${escapeHtml(label)}${price}</li>`;
+        }).join('');
+    }
     const isActive = p.active !== false;
     document.getElementById('modalStudentStatusBadge').innerHTML =
         `<span class="status-badge ${isActive ? 'status-active' : 'status-pending'}">${isActive ? 'نشط' : 'قيد المراجعة'}</span>`;
@@ -1878,16 +2065,27 @@
 
         async function addGiftBalanceToStudent() {
     if (!currentStudentUid) return;
+    // The admin types the amount instead of being locked to a fixed 100,
+    // so charging a student's wallet matches whatever they actually paid.
+    const input = document.getElementById('walletAdjustInput');
+    const amount = parseInt(input && input.value, 10);
+    if (!Number.isFinite(amount) || amount <= 0) {
+        showToast('اكتب مبلغ صحيح للشحن (أكبر من صفر)');
+        return;
+    }
     const s = studentsCache[currentStudentUid];
-    const newBal = (s.wallet || 0) + 100;
-    // Update the cache and refresh the modal immediately so the wallet shows
-    // the new balance without waiting for the async database write.
-    if (s) s.wallet = newBal;
-    openStudentDetails(currentStudentUid);
+    if (!s) return;
+    const newBal = Number(s.wallet || 0) + amount;
     try {
         await firebase.database().ref(`students/${currentStudentUid}/wallet`).set(newBal);
-        showToast('تم إضافة 100 جنيه ✓');
-    } catch (err) { showToast('تعذر الإضافة'); }
+        s.wallet = newBal;
+        if (input) input.value = '';
+        openStudentDetails(currentStudentUid);
+        showToast(`تم شحن ${amount} جنيه للمحفظة ✓ الرصيد الحالي ${newBal} جنيه`);
+    } catch (err) {
+        console.error('Wallet credit failed:', err);
+        showToast('تعذر شحن المحفظة، حاول مرة أخرى');
+    }
 }
 
         // Admins Management — pick a registered person, save admins/{uid} = true
@@ -1987,7 +2185,107 @@
         videosCache = Object.entries(v).map(([k, val]) => ({ ...val, _key: k }));
         renderVideos();
     });
+    firebase.database().ref('courses').on('value', snap => {
+        coursesCache = snap.val() || {};
+        renderCoursesAdmin();
+    });
 }
+
+        // ------------------------------------------------------------------
+        // Courses — the admin is the only writer of the `courses` node.
+        // index.html renders exactly this list to students and lets them
+        // subscribe by paying the course price from their wallet.
+        // ------------------------------------------------------------------
+        function renderCoursesAdmin() {
+            const container = document.getElementById('coursesListContainer');
+            if (!container) return;
+            const entries = Object.entries(coursesCache)
+                .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+            const badge = document.getElementById('coursesCountBadge');
+            if (badge) badge.textContent = entries.length;
+
+            if (entries.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:24px;">
+                    مفيش كورسات منشورة لسه — أضف أول كورس من الفورم وده اللي هيظهر للطلاب.
+                </p>`;
+                return;
+            }
+
+            container.innerHTML = entries.map(([key, course]) => {
+                const safeKey = escapeHtml(key);
+                return `
+                    <div class="video-item-card" style="margin-bottom:10px;">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <div class="video-thumb"><i class="fa-solid fa-book-open-reader"></i></div>
+                            <div>
+                                <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${escapeHtml(course.title || 'بدون عنوان')}</h4>
+                                <div style="font-size:12px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
+                                    <span><i class="fa-solid fa-graduation-cap" style="color:var(--primary-blue);"></i> ${escapeHtml(course.grade || 'كل الصفوف')}</span>
+                                    <span style="color:var(--accent-mint); font-weight:800;">${escapeHtml(String(course.price))} جنيه</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn-sm btn-delete" onclick="deleteCourse('${safeKey}')" title="حذف الكورس">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>`;
+            }).join('');
+        }
+
+        async function handleCourseCreate(e) {
+            e.preventDefault();
+            const title = document.getElementById('courseTitleInput').value.trim();
+            const grade = document.getElementById('courseGradeInput').value;
+            const price = parseInt(document.getElementById('coursePriceInput').value, 10);
+            const desc = document.getElementById('courseDescInput').value.trim();
+
+            if (title.length <= 2) {
+                showToast('اسم الكورس يجب أن يكون أكثر من حرفين');
+                return;
+            }
+            if (!Number.isFinite(price) || price <= 0 || price > 100000) {
+                showToast('اكتب سعر صحيح للكورس (من 1 لـ 100000 جنيه)');
+                return;
+            }
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            if (btn) { btn.disabled = true; }
+
+            try {
+                const now = Date.now();
+                const record = {
+                    title,
+                    grade,
+                    gradeLabel: grade,
+                    price,
+                    createdAt: now,
+                };
+                if (desc) record.desc = desc;
+
+                await firebase.database().ref('courses').push().set(record);
+                showToast('تم نشر الكورس وهيبان للطلاب فورًا ✓');
+                e.target.reset();
+            } catch (err) {
+                console.error('Create course failed:', err);
+                showToast('تعذر نشر الكورس، حاول مرة أخرى');
+            } finally {
+                if (btn) { btn.disabled = false; }
+            }
+        }
+
+        async function deleteCourse(key) {
+            const course = coursesCache[key];
+            const name = course && course.title ? course.title : 'هذا الكورس';
+            if (!confirm(`حذف "${name}"؟\nالطلاب اللي اشتركوا فيه هيفضلوا مشتركين بس المحاضرات هتتشال من قايمتهم.`)) return;
+            try {
+                await firebase.database().ref(`courses/${key}`).remove();
+                showToast('تم حذف الكورس ✓');
+            } catch (err) {
+                console.error('Delete course failed:', err);
+                showToast('تعذر حذف الكورس');
+            }
+        }
     </script>
 
     <!-- Firebase SDK v10 Compat (required for firebase.auth, firebase.database) -->
