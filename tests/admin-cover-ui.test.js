@@ -1,10 +1,9 @@
 /**
  * Unit tests for the cover-image UI in admin.html.
  *
- * Covers belong to the course (a lesson has no image of its own), so the only
- * cover picker left in admin.html is the course one. These tests slice the
- * course-cover functions out of admin.html and run them against a tiny DOM
- * stub, so they always exercise the real shipping code.
+ * The cover functions are sliced out of admin.html and evaluated against a
+ * tiny DOM stub, so these tests always exercise the real shipping code
+ * instead of a drifting copy (same trick as lectures.test.js).
  *
  * Covers:
  *   - client-side type/size validation before anything hits the network,
@@ -12,8 +11,7 @@
  *     "only the hosted URL is kept" contract,
  *   - a failed upload never leaves a bogus URL for the publish step to save,
  *   - the paste-a-link fallback refuses non-https URLs,
- *   - cleanup after publishing,
- *   - the one-click imgbb self-test.
+ *   - cleanup after publishing.
  *
  * Run: npx mocha tests/admin-cover-ui.test.js
  */
@@ -55,12 +53,12 @@ function buildSandbox() {
 
   const codeFns = [
     'escapeHtml',
-    'setCourseCoverStatus',
-    'setCourseCoverPreview',
-    'clearCourseCover',
-    'onCourseCoverSelected',
-    'applyCourseCoverUrl',
-    'uploadCourseCover',
+    'setCoverStatus',
+    'setCoverPreview',
+    'clearCoverImage',
+    'onCoverFileSelected',
+    'applyCoverUrlInput',
+    'uploadSelectedCover',
     'checkCoverUpload',
   ].map((name) => sliceFunction(src, name));
 
@@ -92,12 +90,12 @@ function buildSandbox() {
       revokeObjectURL: () => {},
     };
 
-    let pendingCourseCoverFile = null;
-    let uploadedCourseCoverUrl = '';
+    let pendingCoverFile = null;
+    let uploadedCoverUrl = '';
 
-    const input = document.getElementById('courseCoverFileInput');
-    const urlInput = document.getElementById('courseCoverUrlInput');
-    const btn = document.getElementById('courseCoverUploadBtn');
+    const input = document.getElementById('coverFileInput');
+    const urlInput = document.getElementById('coverUrlInput');
+    const btn = document.getElementById('coverUploadBtn');
     btn.originalText = 'رفع';
     btn.innerHTML = 'رفع';
   `;
@@ -105,18 +103,18 @@ function buildSandbox() {
   const api = `
     module.exports = {
       els, toasts, document,
-      getPending: () => pendingCourseCoverFile,
-      getUploaded: () => uploadedCourseCoverUrl,
+      getPending: () => pendingCoverFile,
+      getUploaded: () => uploadedCoverUrl,
       reset() {
-        pendingCourseCoverFile = null;
-        uploadedCourseCoverUrl = '';
+        pendingCoverFile = null;
+        uploadedCoverUrl = '';
         toasts.length = 0;
         for (const k of Object.keys(els)) { els[k].innerHTML = ''; els[k].classes.clear(); els[k].value = ''; }
         btn.innerHTML = 'رفع';
       },
       input, urlInput, btn,
-      setCourseCoverStatus, setCourseCoverPreview, clearCourseCover,
-      onCourseCoverSelected, applyCourseCoverUrl, uploadCourseCover, checkCoverUpload,
+      setCoverStatus, setCoverPreview, clearCoverImage,
+      onCoverFileSelected, applyCoverUrlInput, uploadSelectedCover, checkCoverUpload,
     };
   `;
 
@@ -138,7 +136,7 @@ function fileOf({ name = 'cover.jpg', type = 'image/jpeg', size = 1024 } = {}) {
   return blob;
 }
 
-describe('admin.html course cover UI', () => {
+describe('admin.html cover image UI', () => {
   let sb;
   const realFetch = global.fetch;
 
@@ -161,7 +159,7 @@ describe('admin.html course cover UI', () => {
     global.fetch = async () => { called = true; return { ok: true, json: async () => ({}) }; };
 
     sb.input.files = [fileOf({ name: 'lecture.mp4', type: 'video/mp4' })];
-    sb.onCourseCoverSelected(sb.input);
+    sb.onCoverFileSelected(sb.input);
 
     assert.strictEqual(sb.getPending(), null);
     assert.match(sb.toasts.join(' '), /ليس صورة/);
@@ -172,7 +170,7 @@ describe('admin.html course cover UI', () => {
   it('rejects a cover larger than 4MB client-side', () => {
     sb.reset();
     sb.input.files = [fileOf({ size: 4 * 1024 * 1024 + 1 })];
-    sb.onCourseCoverSelected(sb.input);
+    sb.onCoverFileSelected(sb.input);
 
     assert.strictEqual(sb.getPending(), null);
     assert.match(sb.toasts.join(' '), /4 ميجابايت/);
@@ -181,12 +179,12 @@ describe('admin.html course cover UI', () => {
   it('keeps the picked file and shows a local preview', () => {
     sb.reset();
     sb.input.files = [fileOf()];
-    sb.onCourseCoverSelected(sb.input);
+    sb.onCoverFileSelected(sb.input);
 
     assert.ok(sb.getPending());
-    assert.strictEqual(sb.els.courseCoverPreview.src, 'blob:preview');
-    assert.ok(sb.els.courseCoverPicker.classList.contains('has-cover'));
-    assert.strictEqual(sb.els.courseCoverRemoveBtn.style.display, 'flex');
+    assert.strictEqual(sb.els.coverPreview.src, 'blob:preview');
+    assert.ok(sb.els.coverPicker.classList.contains('has-cover'));
+    assert.strictEqual(sb.els.coverRemoveBtn.style.display, 'flex');
     assert.strictEqual(sb.getUploaded(), '', 'nothing is "uploaded" until the upload succeeds');
   });
 
@@ -205,15 +203,15 @@ describe('admin.html course cover UI', () => {
     };
 
     sb.input.files = [fileOf()];
-    sb.onCourseCoverSelected(sb.input);
-    await sb.uploadCourseCover(sb.btn);
+    sb.onCoverFileSelected(sb.input);
+    await sb.uploadSelectedCover(sb.btn);
 
     assert.strictEqual(seenUrl, '/api/cover');
     assert.ok(seenBody instanceof FormData);
     assert.ok(seenBody.get('file'), 'the multipart field must be named "file"');
     assert.strictEqual(sb.getUploaded(), 'https://i.ibb.co/abc/cover.jpg');
     assert.strictEqual(sb.getPending(), null, 'the local file is dropped once it is hosted');
-    assert.strictEqual(sb.els.courseCoverPreview.src, 'https://i.ibb.co/abc/cover.jpg');
+    assert.strictEqual(sb.els.coverPreview.src, 'https://i.ibb.co/abc/cover.jpg');
     assert.strictEqual(sb.btn.disabled, false, 'the button is re-enabled in finally');
   });
 
@@ -226,11 +224,11 @@ describe('admin.html course cover UI', () => {
     });
 
     sb.input.files = [fileOf()];
-    sb.onCourseCoverSelected(sb.input);
-    await sb.uploadCourseCover(sb.btn);
+    sb.onCoverFileSelected(sb.input);
+    await sb.uploadSelectedCover(sb.btn);
 
     assert.strictEqual(sb.getUploaded(), '');
-    assert.match(sb.els.courseCoverStatus.innerHTML, /IMGBB_API_KEY/);
+    assert.match(sb.els.coverStatusText.innerHTML, /IMGBB_API_KEY/);
     assert.strictEqual(sb.btn.disabled, false);
   });
 
@@ -243,12 +241,12 @@ describe('admin.html course cover UI', () => {
     });
 
     sb.input.files = [fileOf()];
-    sb.onCourseCoverSelected(sb.input);
-    await sb.uploadCourseCover(sb.btn);
+    sb.onCoverFileSelected(sb.input);
+    await sb.uploadSelectedCover(sb.btn);
 
     assert.strictEqual(sb.getUploaded(), '');
-    assert.match(sb.els.courseCoverStatus.innerHTML, /imgbb\.com/);
-    assert.match(sb.els.courseCoverStatus.innerHTML, /رابط صورة مباشر/);
+    assert.match(sb.els.coverStatusText.innerHTML, /imgbb\.com/);
+    assert.match(sb.els.coverStatusText.innerHTML, /رابط صورة مباشر/);
     assert.strictEqual(sb.btn.disabled, false, 'the button is restored before returning early');
   });
 
@@ -292,9 +290,9 @@ describe('admin.html course cover UI', () => {
     };
 
     sb.input.files = [fileOf()];
-    sb.onCourseCoverSelected(sb.input);
-    await sb.uploadCourseCover(sb.btn);
-    await sb.uploadCourseCover(sb.btn);
+    sb.onCoverFileSelected(sb.input);
+    await sb.uploadSelectedCover(sb.btn);
+    await sb.uploadSelectedCover(sb.btn);
 
     assert.strictEqual(calls, 1);
   });
@@ -302,17 +300,17 @@ describe('admin.html course cover UI', () => {
   it('accepts a pasted https image link as the cover', () => {
     sb.reset();
     sb.urlInput.value = 'https://i.ibb.co/abc/cover.jpg';
-    sb.applyCourseCoverUrl();
+    sb.applyCoverUrlInput();
 
     assert.strictEqual(sb.getUploaded(), 'https://i.ibb.co/abc/cover.jpg');
-    assert.strictEqual(sb.els.courseCoverPreview.src, 'https://i.ibb.co/abc/cover.jpg');
+    assert.strictEqual(sb.els.coverPreview.src, 'https://i.ibb.co/abc/cover.jpg');
   });
 
   it('refuses a pasted non-https link', () => {
     sb.reset();
     for (const bad of ['http://insecure/x.jpg', 'javascript:alert(1)', 'ftp://x/y.png', 'i.ibb.co/abc.jpg']) {
       sb.urlInput.value = bad;
-      sb.applyCourseCoverUrl();
+      sb.applyCoverUrlInput();
       assert.strictEqual(sb.getUploaded(), '', `${bad} must not become a cover`);
     }
     assert.match(sb.toasts.join(' '), /https/);
@@ -321,16 +319,16 @@ describe('admin.html course cover UI', () => {
   it('clears file, link, preview and state together', () => {
     sb.reset();
     sb.input.files = [fileOf()];
-    sb.onCourseCoverSelected(sb.input);
+    sb.onCoverFileSelected(sb.input);
     sb.urlInput.value = 'https://i.ibb.co/abc/cover.jpg';
-    sb.applyCourseCoverUrl();
+    sb.applyCoverUrlInput();
 
-    sb.clearCourseCover();
+    sb.clearCoverImage();
 
     assert.strictEqual(sb.getPending(), null);
     assert.strictEqual(sb.getUploaded(), '');
     assert.strictEqual(sb.urlInput.value, '');
-    assert.ok(!sb.els.courseCoverPicker.classList.contains('has-cover'));
-    assert.strictEqual(sb.els.courseCoverRemoveBtn.style.display, 'none');
+    assert.ok(!sb.els.coverPicker.classList.contains('has-cover'));
+    assert.strictEqual(sb.els.coverRemoveBtn.style.display, 'none');
   });
 });

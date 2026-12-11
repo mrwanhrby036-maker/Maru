@@ -33,7 +33,6 @@ function buildSandbox() {
   const coverEnd = src.indexOf('\n        }\n', start) + '\n        }'.length;
   const code = `
     ${src.slice(start, coverEnd)}
-    ${src.slice(src.indexOf('function lectureBelongsToCourse('), src.indexOf('function lectureVisibleForStudent('))}
     ${src.slice(src.indexOf('function lecturesForCourse('), src.indexOf('// Course records come from the admin panel.'))}
     ${src.slice(src.indexOf('function presentCourse('), src.indexOf('// Render Courses'))}
     let lecturesData = [];
