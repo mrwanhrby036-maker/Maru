@@ -1856,22 +1856,16 @@
             object-fit: cover;
         }
 
-        /* Scrim over the photo: the banner text is white and the grade badge is
-           glass, both unreadable on a bright illustration without it. */
+        /* Keep uploaded covers clean; course details are repeated below. */
         .course-banner.has-cover::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.72) 100%);
-            pointer-events: none;
+            display: none;
         }
 
         .course-banner.has-cover .banner-content,
         .course-banner.has-cover .badge-grade,
         .course-banner.has-cover .badge-mandatory,
         .course-banner.has-cover .instructor-avatar-graphic {
-            position: relative;
-            z-index: 2;
+            display: none;
         }
 
         /* ================= COURSE CARD BODY + ACTIONS ================= */
