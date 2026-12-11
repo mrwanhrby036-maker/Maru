@@ -19,8 +19,8 @@
             --bg-main: #0c131d;
             --bg-card: #151f2e;
             --bg-input: #101824;
-            --primary-blue: #0088ff;
-            --primary-blue-hover: #0073d8;
+            --primary-blue: #ff3333;
+            --primary-blue-hover: #e02e2e;
             --accent-green: #45a049;
             --accent-mint: #5ce69c;
             --accent-red: #d9383a;
@@ -76,7 +76,7 @@
             align-items: center;
             justify-content: center;
             padding: 20px;
-            background: radial-gradient(circle at top right, rgba(0, 136, 255, 0.14), transparent 45%),
+            background: radial-gradient(circle at top right, rgba(255, 51, 51, 0.14), transparent 45%),
                         radial-gradient(circle at bottom left, rgba(92, 230, 156, 0.1), transparent 45%);
         }
 
@@ -186,7 +186,7 @@
 
         .form-control:focus {
             border-color: var(--primary-blue);
-            box-shadow: 0 0 0 3px rgba(0, 136, 255, 0.15);
+            box-shadow: 0 0 0 3px rgba(255, 51, 51, 0.15);
         }
 
         .uid-sample-box {
@@ -202,7 +202,7 @@
 
         .uid-chip {
             display: inline-block;
-            background: rgba(0, 136, 255, 0.15);
+            background: rgba(255, 51, 51, 0.15);
             color: var(--primary-blue);
             padding: 2px 8px;
             border-radius: 6px;
@@ -236,7 +236,7 @@
         .btn-primary:hover {
             background: var(--primary-blue-hover);
             transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(0, 136, 255, 0.35);
+            box-shadow: 0 6px 18px rgba(255, 51, 51, 0.35);
         }
 
         .btn-mint {
@@ -340,14 +340,14 @@
         }
 
         .nav-item:hover {
-            background: rgba(0, 136, 255, 0.1);
+            background: rgba(255, 51, 51, 0.1);
             color: var(--text-white);
         }
 
         .nav-item.active {
             background: var(--primary-blue);
             color: #ffffff;
-            box-shadow: 0 6px 18px rgba(0, 136, 255, 0.3);
+            box-shadow: 0 6px 18px rgba(255, 51, 51, 0.3);
         }
 
         .nav-badge {
@@ -630,7 +630,7 @@
         }
 
         table.data-table tr:hover td {
-            background: rgba(0, 136, 255, 0.04);
+            background: rgba(255, 51, 51, 0.04);
         }
 
         .status-badge {
@@ -670,7 +670,7 @@
         }
 
         .btn-view {
-            background: rgba(0, 136, 255, 0.15);
+            background: rgba(255, 51, 51, 0.15);
             color: var(--primary-blue);
         }
 
@@ -697,7 +697,7 @@
 
         .dropzone {
             border: 2px dashed var(--primary-blue);
-            background: rgba(0, 136, 255, 0.05);
+            background: rgba(255, 51, 51, 0.05);
             border-radius: 18px;
             padding: 36px 20px;
             text-align: center;
@@ -707,7 +707,7 @@
         }
 
         .dropzone:hover {
-            background: rgba(0, 136, 255, 0.12);
+            background: rgba(255, 51, 51, 0.12);
             border-color: var(--accent-mint);
         }
 
@@ -764,7 +764,7 @@
             width: 68px;
             height: 48px;
             border-radius: 10px;
-            background: linear-gradient(135deg, #0088ff, #0055aa);
+            background: linear-gradient(135deg, #ff3333, #aa2020);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -834,7 +834,7 @@
         }
 
         .student-header-card {
-            background: linear-gradient(135deg, #0077e6 0%, #0099ff 100%);
+            background: linear-gradient(135deg, #e62b2b 0%, #ff4444 100%);
             border-radius: 16px;
             padding: 20px;
             color: #fff;
@@ -1049,7 +1049,7 @@
                             <span>إجمالي الطلاب المسجلين</span>
                             <h3 id="kpiStudents">—</h3>
                         </div>
-                        <div class="kpi-icon" style="background:rgba(0,136,255,0.15); color:var(--primary-blue);">
+                        <div class="kpi-icon" style="background:rgba(255,51,51,0.15); color:var(--primary-blue);">
                             <i class="fa-solid fa-user-graduate"></i>
                         </div>
                     </div>
@@ -1105,7 +1105,7 @@
                                 <div class="dropzone" id="videoDropzone" onclick="document.getElementById('videoFileInput').click()">
                                     <i class="fa-solid fa-cloud-arrow-up"></i>
                                     <h4 style="font-size:16px; font-weight:800; margin-bottom:6px;" id="selectedFileName">اسحب ملف الفيديو هنا أو اضغط للاختيار</h4>
-                                    <p style="font-size:12.5px; color:var(--text-muted);">يدعم صيغ MP4, MKV, MOV بجودة تصل إلى 4K (الحد الأقصى 2GB)</p>
+                                    <p style="font-size:12.5px; color:var(--text-muted);">يدعم صيغ MP4, MKV, MOV بجودة تصل إلى 4K — الرفع مباشر على Gumlet (حتى 2GB) والملف مش بيعدي على سيرفرنا</p>
                                     <input type="file" id="videoFileInput" accept="video/*" style="display:none;" onchange="onVideoFileSelected(this)">
                                 </div>
 
@@ -1163,13 +1163,13 @@
                                 <div class="form-group">
                                     <label class="form-label">خدمة استضافة الفيديو</label>
                                     <select class="form-control no-icon" id="videoHostSelect" onchange="toggleGumletUrlInput(this.value)">
+                                        <option value="gumlet" selected>Gumlet Cloud Hosting (رفع مباشر)</option>
                                         <option value="firebase">Firebase Realtime Database (محلي)</option>
-                                        <option value="gumlet">Gumlet Cloud Hosting</option>
                                     </select>
                                 </div>
 
-                                <div class="form-group" id="gumletUrlGroup" style="display:none;">
-                                    <label class="form-label">رابط فيديو Gumlet (الرابط المنسوخ من موقع Gumlet)</label>
+                                <div class="form-group" id="gumletUrlGroup">
+                                    <label class="form-label">أو: الصق رابط فيديو Gumlet موجود مسبقاً (بدون رفع ملف)</label>
                                     <input type="url" class="form-control no-icon" id="videoGumletUrlInput" placeholder="https://play.gumlet.io/embed/...">
                                 </div>
 
@@ -1524,10 +1524,35 @@
 
         // Video Upload & Gumlet Integration
         function onVideoFileSelected(input) {
-            if (input.files && input.files[0]) {
-                const file = input.files[0];
-                document.getElementById('selectedFileName').innerHTML = `<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> تم اختيار: ${file.name}</span>`;
-            }
+            if (!(input.files && input.files[0])) return;
+            const file = input.files[0];
+            const sizeMb = file.size / (1024 * 1024);
+            const sizeTxt = sizeMb >= 1024
+                ? (sizeMb / 1024).toFixed(2) + ' GB'
+                : sizeMb.toFixed(1) + ' MB';
+            document.getElementById('selectedFileName').innerHTML = `<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> تم اختيار: ${escapeHtml(file.name)} (${sizeTxt})</span>`;
+
+            // قراءة مدة الفيديو من الملف نفسه وتعبئة الحقل تلقائياً
+            // (بيشتغل مع MP4/MOV، ولو المتصفح مقدر يقرأها الحقل يفضل كما هو)
+            try {
+                const objUrl = URL.createObjectURL(file);
+                const probe = document.createElement('video');
+                probe.preload = 'metadata';
+                probe.onloadedmetadata = () => {
+                    URL.revokeObjectURL(objUrl);
+                    const totalSec = Math.round(probe.duration);
+                    if (!isFinite(totalSec) || totalSec <= 0) return;
+                    const durField = document.getElementById('videoDurationInput');
+                    if (!durField) return;
+                    const h = Math.floor(totalSec / 3600);
+                    const m = Math.floor((totalSec % 3600) / 60);
+                    durField.value = h > 0
+                        ? (m > 0 ? `${h} ساعة و ${m} دقيقة` : `${h} ساعة`)
+                        : `${Math.max(m, 1)} دقيقة`;
+                };
+                probe.onerror = () => URL.revokeObjectURL(objUrl);
+                probe.src = objUrl;
+            } catch (_) { /* تجاهل */ }
         }
 
         function toggleGumletUrlInput(host) {
@@ -1537,6 +1562,64 @@
             }
         }
 
+        // ---- Gumlet direct upload helpers ---------------------------------
+        // الملف بيترفع مباشرة إلى رابط Gumlet الموقّع مسبقاً (من غير ما يعدي
+        // على سيرفرنا خالص)، عشان كده فيديوهات 300MB وساعتين مش مشكلة: المتصفح
+        // بيبعته من القرص بشريط تقدم حقيقي، وسيرفرنا بيتكلم معاه ب JSON صغير بس.
+
+        function setUploadProgress(pct, label) {
+            const box = document.getElementById('uploadProgressBox');
+            box.style.display = 'block';
+            document.getElementById('uploadPercentText').textContent = pct + '%';
+            document.getElementById('uploadProgressFill').style.width = pct + '%';
+            if (label) {
+                const labelEl = box.querySelector('span');
+                if (labelEl) labelEl.textContent = label;
+            }
+        }
+
+        function hideUploadProgress() {
+            const box = document.getElementById('uploadProgressBox');
+            box.style.display = 'none';
+            document.getElementById('uploadPercentText').textContent = '0%';
+            document.getElementById('uploadProgressFill').style.width = '0%';
+            const labelEl = box.querySelector('span');
+            if (labelEl) labelEl.textContent = 'جاري رفع ومعالجة الفيديو...';
+        }
+
+        async function requestGumletUploadTicket(title) {
+            const res = await fetch('/api/gumlet', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'create-upload', title }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.upload_url) {
+                throw new Error(data.error || 'تعذر الحصول على رخصة الرفع من Gumlet');
+            }
+            return data;
+        }
+
+        function putFileToGumlet(uploadUrl, file, onProgress) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('PUT', uploadUrl);
+                xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+                xhr.upload.onprogress = (ev) => {
+                    if (ev.lengthComputable && onProgress) {
+                        onProgress(Math.round((ev.loaded / ev.total) * 100));
+                    }
+                };
+                xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) resolve();
+                    else reject(new Error(`فشل الرفع إلى Gumlet (HTTP ${xhr.status})`));
+                };
+                xhr.onerror = () => reject(new Error('انقطع الاتصال أثناء الرفع إلى Gumlet — أعد المحاولة'));
+                xhr.onabort = () => reject(new Error('تم إلغاء الرفع'));
+                xhr.send(file);
+            });
+        }
+
         async function handleVideoUpload(e) {
             e.preventDefault();
             const title = document.getElementById('videoTitleInput').value.trim();
@@ -1544,6 +1627,7 @@
             const course = document.getElementById('videoCourseSelect').value;
             const duration = document.getElementById('videoDurationInput').value || "45 دقيقة";
             const access = document.getElementById('videoAccessSelect').value;
+            const description = document.getElementById('videoDescInput').value.trim();
 
             // Mirrors the database rule's own requirements so the admin gets an
             // immediate, specific message instead of a rejected write.
@@ -1559,39 +1643,75 @@
             const submitBtn = e.target.querySelector('button[type="submit"]');
             if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.originalText = submitBtn.textContent; submitBtn.textContent = 'جاري الرفع...'; }
 
+            const fileInput = document.getElementById('videoFileInput');
+            const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
             try {
                 const hostSelect = document.getElementById('videoHostSelect');
-                const host = hostSelect ? hostSelect.value : 'firebase';
+                const host = hostSelect ? hostSelect.value : 'gumlet';
+                const gumletUrlInput = document.getElementById('videoGumletUrlInput');
+                const manualUrl = gumletUrlInput ? gumletUrlInput.value.trim() : '';
 
                 const dbRef = firebase.database().ref('videos');
 
                 if (host === 'gumlet') {
-                    const gumletUrlInput = document.getElementById('videoGumletUrlInput');
-                    const gumletUrl = gumletUrlInput ? gumletUrlInput.value.trim() : '';
-                    if (!gumletUrl) {
-                        showToast('يرجى إدخال رابط فيديو Gumlet المنسوخ من الموقع');
+                    let gumletUrl = '';
+                    let assetId = '';
+
+                    if (file) {
+                        // 1) رخصة رفع من سيرفرنا — التوكن بيتحط هنا سيرفر-side فقط
+                        setUploadProgress(0, 'جاري تحضير رخصة الرفع من Gumlet...');
+                        const ticket = await requestGumletUploadTicket(title);
+                        assetId = ticket.asset_id || '';
+
+                        // 2) رفع الملف مباشرة إلى Gumlet مع شريط تقدم حقيقي
+                        setUploadProgress(0, 'جاري رفع الفيديو مباشرة إلى Gumlet...');
+                        await putFileToGumlet(ticket.upload_url, file, (pct) => {
+                            setUploadProgress(pct, pct < 100
+                                ? 'جاري رفع الفيديو مباشرة إلى Gumlet...'
+                                : 'اكتمل الرفع ✓ جاري الحفظ في قاعدة البيانات...');
+                        });
+
+                        gumletUrl = assetId ? `https://play.gumlet.io/embed/${assetId}` : manualUrl;
+                        if (!gumletUrl) {
+                            throw new Error('لم يصل رابط تشغيل من Gumlet');
+                        }
+                    } else if (manualUrl) {
+                        gumletUrl = manualUrl;
+                    } else {
+                        showToast('اختر ملف فيديو للرفع المباشر أو الصق رابط Gumlet موجود مسبقاً');
                         return;
                     }
-                    const newVideoRef = dbRef.push();
-                    await newVideoRef.set({
+
+                    const record = {
                         title, grade, course, duration, access,
                         gumletUrl,
-                        host: 'gumlet'
-                    });
-                    showToast('تم حفظ رابط Gumlet ونشر المحاضرة للطلاب بنجاح! 🎬');
+                        host: 'gumlet',
+                        createdAt: Date.now(),
+                    };
+                    if (description) record.description = description;
+                    if (assetId) record.gumletAssetId = assetId;
+
+                    await dbRef.push().set(record);
+                    showToast(file
+                        ? 'تم رفع الفيديو على Gumlet ونشر المحاضرة بنجاح ✓ (جاري معالجته — ممكن تاخد دقائق)'
+                        : 'تم حفظ رابط Gumlet ونشر المحاضرة للطلاب بنجاح! 🎬');
                 } else {
                     // Firebase upload (existing behavior)
-                    const newVideoRef = dbRef.push();
-                    await newVideoRef.set({ title, grade, course, duration, access });
+                    const record = { title, grade, course, duration, access, createdAt: Date.now() };
+                    if (description) record.description = description;
+                    await dbRef.push().set(record);
                     showToast('تم رفع الفيديو ونشره للطلاب بنجاح! 🎬');
                 }
 
                 e.target.reset();
                 document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";
-                toggleGumletUrlInput('firebase');
+                toggleGumletUrlInput(document.getElementById('videoHostSelect').value);
+                hideUploadProgress();
             } catch (err) {
                 console.error('Video upload failed:', err);
-                showToast('تعذر رفع المحاضرة، تحقق من البيانات وحاول مرة أخرى');
+                showToast(err && err.message ? err.message : 'تعذر رفع المحاضرة، تحقق من البيانات وحاول مرة أخرى');
+                hideUploadProgress();
             } finally {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.originalText; }
             }
