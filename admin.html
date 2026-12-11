@@ -1143,6 +1143,11 @@
                                 <button type="submit" class="btn-primary" style="width:100%; padding:13px;">
                                     <i class="fa-solid fa-upload"></i> نشر الفيديو على المنصة
                                 </button>
+
+                                <button type="button" class="btn-outline" style="width:100%; padding:11px; margin-top:10px; justify-content:center;" onclick="checkGumletConnection(this)">
+                                    <i class="fa-solid fa-plug-circle-check"></i> اختبار الاتصال بـ Gumlet (بدون رفع)
+                                </button>
+                                <p id="gumletStatusText" style="font-size:12.5px; color:var(--text-muted); margin-top:8px; line-height:1.7;"></p>
                             </form>
                         </div>
 
@@ -1552,6 +1557,60 @@
                     : `تعذر الحصول على رخصة الرفع من Gumlet (HTTP ${res.status})`);
             }
             return data;
+        }
+
+        // زر تشخيصي: يتحقق من إعدادات السيرفر (GUMLET_PAT) ومن إمكانية تحديد
+        // الـ Workspace تلقائياً — من غير ما يرفع أي ملف أو ينشئ أي فيديو.
+        async function checkGumletConnection(btn) {
+            const statusEl = document.getElementById('gumletStatusText');
+            const setStatus = (html, color) => {
+                if (!statusEl) return;
+                statusEl.innerHTML = html;
+                statusEl.style.color = color || 'var(--text-muted)';
+            };
+
+            if (btn) { btn.disabled = true; btn.dataset.originalText = btn.textContent; }
+            setStatus('<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق من الاتصال بـ Gumlet...');
+
+            try {
+                const res = await fetch('/api/gumlet', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'workspace' }),
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (res.ok && data.workspace_id) {
+                    const wsName = data.workspace_name ? ` (${escapeHtml(data.workspace_name)})` : '';
+                    const sourceLabels = {
+                        request: 'من الطلب',
+                        env: 'من متغير GUMLET_WORKSPACE_ID',
+                        discovered: 'تم اكتشافه تلقائياً من التوكن',
+                        cache: 'من الذاكرة المؤقتة',
+                    };
+                    const sourceLabel = sourceLabels[data.source] || data.source || '';
+                    setStatus(
+                        `<span style="color:var(--accent-mint);"><i class="fa-solid fa-circle-check"></i> الاتصال بـ Gumlet سليم ✓</span><br>` +
+                        `Workspace: <strong dir="ltr">${escapeHtml(String(data.workspace_id))}</strong>${wsName}` +
+                        (sourceLabel ? ` — ${escapeHtml(sourceLabel)}` : ''),
+                        'var(--text-muted)'
+                    );
+                } else {
+                    const serverMsg = (typeof data.error === 'string' && data.error.trim()) ? data.error.trim() : '';
+                    setStatus(
+                        `<span style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> فشل التحقق (HTTP ${res.status})</span>` +
+                        (serverMsg ? `<br>${escapeHtml(serverMsg)}` : ''),
+                        'var(--text-muted)'
+                    );
+                }
+            } catch (err) {
+                setStatus(
+                    `<span style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> تعذر الوصول لدالة السيرفر /api/gumlet</span><br>${escapeHtml(err && err.message ? err.message : 'خطأ غير معروف')}`,
+                    'var(--text-muted)'
+                );
+            } finally {
+                if (btn) { btn.disabled = false; }
+            }
         }
 
         function putFileToGumlet(uploadUrl, file, onProgress) {
