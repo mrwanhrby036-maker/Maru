@@ -1696,7 +1696,7 @@
                 if (assetId) record.gumletAssetId = assetId;
 
                 await dbRef.push().set(record);
-                showToast('تم رفع الفيديو على Gumlet ونشر المحاضرة بنجاح ✓ (جاري معالجته — ممكن تاخد دقائق)');
+                showToast('تم رفع المحاضرة ونشرها للطلاب ✓ (Gumlet بيعالجها — ممكن تاخد دقائق لحد ما تشتغل)');
 
                 e.target.reset();
                 document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";

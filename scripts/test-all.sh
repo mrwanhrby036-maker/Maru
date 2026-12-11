@@ -17,8 +17,8 @@ mkdir -p "$HOME"
 
 echo "Running Firebase Emulator + Playwright tests..."
 
-# 0) Serverless-function unit tests: no emulators, no network (fetch is stubbed).
-npx mocha tests/api-gumlet.test.js
+# 0) Pure unit tests: no emulators, no network (fetch and the DOM are stubbed).
+npx mocha tests/api-gumlet.test.js tests/lectures.test.js
 
 # 1) Rules unit tests: emulators run WITH database.rules.json (from firebase.json)
 npx firebase emulators:exec --project chatapp-11788 --only auth,database 'npx mocha tests/rules.test.js'

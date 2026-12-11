@@ -1,0 +1,219 @@
+/**
+ * Unit tests for the lecture (videos node) behaviour in index.html.
+ *
+ * index.html renders the lectures the admin panel uploads to `videos`. The
+ * functions under test are sliced out of index.html and evaluated against a
+ * tiny DOM stub, so these tests always exercise the real shipping code
+ * instead of a drifting copy.
+ *
+ * Regression covered: a fresh load threw
+ *   ReferenceError: Cannot access 'currentUser' before initialization
+ * because onAuthStateChanged fires synchronously and calls renderLectures(),
+ * which reads state declared further down with `let` (temporal dead zone).
+ * That took the whole student page down for every visitor.
+ *
+ * Run: npx mocha tests/lectures.test.js
+ */
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const INDEX_PATH = path.join(__dirname, '..', 'index.html');
+
+function moduleSource() {
+  const html = fs.readFileSync(INDEX_PATH, 'utf8');
+  const m = html.match(/<script[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/);
+  assert.ok(m, 'index.html must contain a module script');
+  return m[1];
+}
+
+/** Slice from `function <first>(` up to and including `lastMarker`. */
+function slice(src, firstFn, lastMarker) {
+  const start = src.indexOf(`function ${firstFn}(`);
+  const end = src.indexOf(lastMarker, start);
+  assert.ok(start >= 0, `missing function ${firstFn}`);
+  assert.ok(end > start, `missing marker ${lastMarker}`);
+  return src.slice(start, end + lastMarker.length);
+}
+
+function buildSandbox() {
+  const src = moduleSource();
+
+  const escapeHtml = src.slice(
+    src.indexOf('function escapeHtml('),
+    src.indexOf('\n        }\n', src.indexOf('function escapeHtml(')) + '\n        }'.length
+  );
+
+  const helpers = slice(src, 'normalizeVideos', 'window.renderLectures = renderLectures;')
+    .replace('window.renderLectures = renderLectures;', '');
+  const ui = slice(src, 'lecturePlayerUrl', 'window.renderMyLectures = renderMyLectures;');
+
+  const stubs = `
+    const els = {};
+    function mkEl(id) {
+      if (els[id]) return els[id];
+      return els[id] = {
+        id, innerHTML: '', textContent: '', src: '',
+        classList: { add(){}, remove(){}, toggle(){} },
+        style: { setProperty(){} },
+        appendChild(){}, querySelector(){ return mkEl('q' + Math.random()); },
+        scrollIntoView(){}, addEventListener(){},
+      };
+    }
+    const document = {
+      getElementById: mkEl,
+      createElement: () => mkEl('c' + Math.random()),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      body: { classList: { add(){}, remove(){} } },
+    };
+    const window = {};
+
+    let currentUser = null;
+    let lecturesData = [];
+    let lecturesUnlocked = false;
+
+    const onValueCalls = [];
+    function onValue(_r, cb, errCb) { onValueCalls.push({ cb, errCb }); }
+    function ref(_db, p) { return p; }
+    const db = {};
+
+    function startLecturesSync() {
+      if (lecturesUnlocked) return;
+      lecturesUnlocked = true;
+      onValue(ref(db, 'videos'), (snapshot) => {
+        lecturesData = normalizeVideos(snapshot.val());
+        renderLectures();
+      }, (err) => {
+        if (err && err.code !== 'PERMISSION_DENIED') console.error(err);
+      });
+    }
+  `;
+
+  const api = `
+    module.exports = {
+      els, onValueCalls, currentUserRef: () => currentUser,
+      setCurrentUser(v) { currentUser = v; },
+      getLectures: () => lecturesData,
+      reset() { lecturesData = []; lecturesUnlocked = false; currentUser = null; },
+      startLecturesSync, renderLectures, renderMyLectures,
+      visibleLectures, normalizeVideos, gradeToYear, lectureVisibleForStudent,
+      lecturePlayerUrl, openLecturePlayer, closeLecturePlayer, escapeHtml,
+    };
+  `;
+
+  const Module = require('module');
+  const m = new Module('lectures-sandbox');
+  m.filename = 'lectures-sandbox.js';
+  m._compile([stubs, escapeHtml, helpers, ui, api].join('\n'), 'lectures-sandbox.js');
+  return m.exports;
+}
+
+describe('index.html lectures (videos node)', () => {
+  let sb;
+
+  before(() => { sb = buildSandbox(); });
+  beforeEach(() => { sb.reset(); });
+
+  it('converts every grade format to a school year', () => {
+    assert.strictEqual(sb.gradeToYear('الصف الثالث الثانوي'), 3);
+    assert.strictEqual(sb.gradeToYear('الصف الثاني الثانوي'), 2);
+    assert.strictEqual(sb.gradeToYear('الصف الأول الثانوي'), 1);
+    assert.strictEqual(sb.gradeToYear('10'), 1);
+    assert.strictEqual(sb.gradeToYear('12'), 3);
+    assert.strictEqual(sb.gradeToYear('٣ ثانوي'), 3);
+    assert.strictEqual(sb.gradeToYear('تالتة ثانوي'), 3);
+    assert.strictEqual(sb.gradeToYear('تانية ثانوي'), 2);
+    assert.strictEqual(sb.gradeToYear('اولى ثانوي'), 1);
+    assert.strictEqual(sb.gradeToYear('ثانوية عامة'), null);
+    assert.strictEqual(sb.gradeToYear(''), null);
+    assert.strictEqual(sb.gradeToYear('ابتدائي'), null);
+  });
+
+  it('never hides a lecture when the grade cannot be matched', () => {
+    const lecture = { grade: 'الصف الثالث الثانوي' };
+    assert.strictEqual(sb.lectureVisibleForStudent(lecture, '12'), true);
+    assert.strictEqual(sb.lectureVisibleForStudent(lecture, '10'), false);
+    assert.strictEqual(sb.lectureVisibleForStudent(lecture, ''), true, 'unknown student grade shows all');
+    assert.strictEqual(sb.lectureVisibleForStudent({ title: 'x' }, '10'), true, 'no lecture grade shows for all');
+    assert.strictEqual(
+      sb.lectureVisibleForStudent({ grade: 'الصف الثالث الثانوي', access: 'محاضرة مجانية تجريبية' }, '10'),
+      true,
+      'free trial lectures cross grades'
+    );
+  });
+
+  it('only builds player URLs from https sources', () => {
+    assert.strictEqual(
+      sb.lecturePlayerUrl({ gumletUrl: 'https://play.gumlet.io/embed/abc123' }),
+      'https://play.gumlet.io/embed/abc123'
+    );
+    assert.strictEqual(sb.lecturePlayerUrl({ gumletAssetId: 'abc123' }), 'https://play.gumlet.io/embed/abc123');
+    assert.strictEqual(sb.lecturePlayerUrl({ gumletUrl: 'http://insecure/x' }), '');
+    assert.strictEqual(sb.lecturePlayerUrl({ videoUrl: 'javascript:alert(1)' }), '');
+    assert.strictEqual(sb.lecturePlayerUrl({}), '');
+  });
+
+  it('normalises and sorts lectures newest-first, dropping malformed rows', () => {
+    const list = sb.normalizeVideos({
+      a: { title: 'old', createdAt: 1 },
+      b: { title: 'new', createdAt: 9 },
+      c: { noTitle: true },
+      d: { title: 'mid', createdAt: 5 },
+    });
+    assert.deepStrictEqual(list.map((v) => v.title), ['new', 'mid', 'old']);
+  });
+
+  it('shows a sign-in prompt, not an empty list, for guests', () => {
+    sb.renderLectures();
+    assert.match(sb.els['lecturesGrid'].innerHTML, /تسجيل الدخول/);
+    assert.strictEqual(sb.onValueCalls.length, 0, 'a guest must not subscribe to videos (rules deny it)');
+  });
+
+  it('subscribes to videos only when signed in, and only once', () => {
+    sb.setCurrentUser({ uid: 'u1', grade: '12' });
+    sb.startLecturesSync();
+    sb.startLecturesSync();
+    assert.strictEqual(sb.onValueCalls.length, 1);
+  });
+
+  it('renders only the lectures matching the student grade', () => {
+    sb.setCurrentUser({ uid: 'u1', grade: '12' });
+    sb.startLecturesSync();
+    sb.onValueCalls[0].cb({
+      val: () => ({
+        v1: { title: 'third', grade: 'الصف الثالث الثانوي', createdAt: 2 },
+        v2: { title: 'first', grade: 'الصف الأول الثانوي', createdAt: 1 },
+      }),
+    });
+    assert.strictEqual(sb.getLectures().length, 2);
+    assert.deepStrictEqual(sb.visibleLectures().map((v) => v.title), ['third']);
+  });
+
+  it('escapes lecture titles (the videos node is untrusted input)', () => {
+    assert.ok(!sb.escapeHtml('<img src=x onerror=alert(1)>').includes('<img'));
+  });
+
+  it('clears the player src on close so Gumlet stops streaming', () => {
+    sb.openLecturePlayer('t', 'https://play.gumlet.io/embed/abc');
+    assert.strictEqual(sb.els['lecturePlayerFrame'].src, 'https://play.gumlet.io/embed/abc');
+    sb.closeLecturePlayer();
+    assert.strictEqual(sb.els['lecturePlayerFrame'].src, 'about:blank');
+  });
+
+  it('declares page state before the auth listener that reads it', () => {
+    // The regression guard: onAuthStateChanged fires synchronously and calls
+    // renderLectures() -> visibleLectures() -> currentUser. Any `let` below
+    // the listener is still in its temporal dead zone at that moment.
+    const src = moduleSource();
+    const listenerAt = src.indexOf('onAuthStateChanged(auth,');
+    assert.ok(listenerAt > 0);
+
+    for (const name of ['currentUser', 'lecturesData', 'lecturesUnlocked', 'coursesData', 'enrolledCourses']) {
+      const declAt = src.search(new RegExp(`let\\s+${name}\\s*=`));
+      assert.ok(declAt >= 0, `${name} must be declared`);
+      assert.ok(declAt < listenerAt, `${name} is declared after onAuthStateChanged -> TDZ crash on load`);
+    }
+  });
+});

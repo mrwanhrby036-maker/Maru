@@ -1810,6 +1810,65 @@
             background: linear-gradient(135deg, #92400e 0%, #b45309 60%, #d97706 100%);
         }
 
+        /* ================= LECTURE CARDS (videos from admin) ================= */
+        .lecture-cover {
+            height: 170px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: linear-gradient(135deg, #6d1818 0%, #991b1b 60%, #b91c1c 100%);
+        }
+
+        .lecture-play-icon {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.16);
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            padding-right: 4px; /* optical centring of the play glyph */
+            transition: var(--transition);
+        }
+
+        .course-card:hover .lecture-play-icon {
+            background: var(--primary-blue);
+            border-color: var(--primary-blue);
+            transform: scale(1.08);
+        }
+
+        .lecture-watch-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .lecture-player-box {
+            max-width: 960px;
+            padding: 22px;
+        }
+
+        .lecture-player-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000000;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .lecture-player-frame iframe {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
         .badge-mandatory {
             position: absolute;
             top: 14px;
@@ -2693,6 +2752,7 @@
         <ul class="sidebar-menu">
             <li onclick="navigateTo('home'); toggleSidebar(false);"><i class="fa-solid fa-house"></i> الرئيسية</li>
             <li onclick="navigateTo('home'); scrollToCourses(); toggleSidebar(false);"><i class="fa-solid fa-book-open"></i> الكورسات المتاحة</li>
+            <li onclick="navigateTo('home'); toggleSidebar(false); setTimeout(() => { const s = document.getElementById('lecturesSection'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }, 150);"><i class="fa-solid fa-clapperboard"></i> المحاضرات المرئية</li>
             <li onclick="navigateTo('my-courses'); toggleSidebar(false);"><i class="fa-solid fa-graduation-cap"></i> كورساتي المشترك فيها</li>
             <li onclick="navigateTo('account'); toggleSidebar(false);"><i class="fa-solid fa-user-gear"></i> تفاصيل حسابي</li>
             <li onclick="showToast('قسم المنتدى التعليمي متاح قريباً!')"><i class="fa-solid fa-users"></i> المنتدى <span class="badge-soon">قريباً</span></li>
@@ -2742,6 +2802,24 @@
 
             <div class="courses-grid" id="coursesGrid">
                 <!-- Courses rendered dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Lectures Section — videos uploaded from the admin panel -->
+        <section class="container" id="lecturesSection">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fa-solid fa-clapperboard" style="color:var(--primary-blue); margin-left:8px;"></i>
+                    المحاضرات المرئية
+                    <span class="grade-pill" id="lecturesCount" style="font-size:13px;">0</span>
+                </h2>
+                <button class="btn-outline-blue lectures-refresh-btn" onclick="renderLectures()" style="font-size:13px; padding:8px 18px;">
+                    <i class="fa-solid fa-rotate"></i> تحديث المحاضرات
+                </button>
+            </div>
+
+            <div class="courses-grid" id="lecturesGrid">
+                <!-- Lectures rendered dynamically via JS -->
             </div>
         </section>
     </main>
@@ -3160,6 +3238,17 @@
             <div class="courses-grid" id="myCoursesGrid">
                 <!-- Subscribed courses rendered dynamically -->
             </div>
+
+            <div class="section-header" style="margin-top:36px;">
+                <h2 class="section-title">محاضراتي المرئية</h2>
+                <button class="btn-outline-blue" onclick="renderMyLectures()" style="font-size:13px; padding:8px 18px;">
+                    <i class="fa-solid fa-rotate"></i> تحديث
+                </button>
+            </div>
+
+            <div class="courses-grid" id="myLecturesGrid">
+                <!-- Lectures rendered dynamically -->
+            </div>
         </div>
     </section>
 
@@ -3399,6 +3488,25 @@
         </div>
     </div>
 
+    <!-- ================= MODAL: LECTURE PLAYER (Gumlet) ================= -->
+    <div class="modal-backdrop" id="lecturePlayerModal">
+        <div class="modal-box lecture-player-box">
+            <button class="modal-close" onclick="closeLecturePlayer()" aria-label="إغلاق المشغل"><i class="fa-solid fa-xmark"></i></button>
+            <h3 id="lecturePlayerTitle" style="font-size:19px; font-weight:900; margin:0 0 14px;">المحاضرة</h3>
+            <div class="lecture-player-frame">
+                <iframe id="lecturePlayerFrame"
+                        src="about:blank"
+                        title="مشغل المحاضرات"
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                        allowfullscreen
+                        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            </div>
+            <p style="font-size:12.5px; color:var(--text-muted); margin-top:12px; line-height:1.7;">
+                <i class="fa-solid fa-cloud"></i> الفيديو بيُبث مباشرة من Gumlet — لو لسه بيظهر «جاري المعالجة» استنى دقيقتين وجرب تاني.
+            </p>
+        </div>
+    </div>
+
     <!-- ================= MODAL: STUDENT NOTES ================= -->
     <div class="modal-backdrop" id="notesModal">
         <div class="modal-box">
@@ -3513,6 +3621,27 @@
             connectDatabaseEmulator(db, "localhost", 9000);
         }
 
+        // ------------------------------------------------------------------
+        // Page-level state.
+        //
+        // These MUST stay above the onAuthStateChanged listener below: that
+        // listener fires synchronously on load, calls renderLectures() ->
+        // visibleLectures() -> reads currentUser, and a `let` declared after
+        // the listener is still in its temporal dead zone at that moment
+        // (ReferenceError: Cannot access 'currentUser' before initialization),
+        // which would take the whole module down for every visitor.
+        // ------------------------------------------------------------------
+        let coursesData = [];
+        let currentUser = null;
+        let restoredUid = null;
+        let walletBalance = 250;
+        let selectedCourse = null;
+        let enrolledCourses = [];
+        // Lectures uploaded from the admin panel live under the `videos` node.
+        // They are streamed from Gumlet; this page only needs their metadata.
+        let lecturesData = [];
+        let lecturesUnlocked = false;
+
         // Restore student session on page refresh / F5.
         // Without this, currentUser stays null after reload even though the
         // browser session still holds the auth token, forcing re-login.
@@ -3555,6 +3684,9 @@
                 restoredUid = user.uid;
                 currentUser = user;
                 document.body.classList.add('logged-in');
+                // Lectures are readable only to signed-in users, so the
+                // listener starts here rather than on page load.
+                startLecturesSync();
                 restoreStudentSession(user);
             } else {
                 currentUser = null;
@@ -3562,18 +3694,17 @@
                 document.body.classList.remove('logged-in');
                 const dash = document.querySelector('[data-testid="dashboard"]');
                 if (dash) dash.classList.add('inactive');
+                // Drop the cached lectures so a different student signing in
+                // never sees the previous student's grade-filtered list.
+                lecturesData = [];
+                lecturesUnlocked = false;
+                renderLectures();
+                renderMyLectures();
             }
         });
 
         // Note: Anonymous auth removed - database rules now require admin authentication
         // Students must use proper login flow (handleLogin/handleRegister)
-
-        let coursesData = [];
-        let currentUser = null;
-        let restoredUid = null;
-        let walletBalance = 250;
-        let selectedCourse = null;
-        let enrolledCourses = [];
 
         // Normalize and sync Courses from Firebase Realtime Database
         function normalizeCourses(val) {
@@ -3594,6 +3725,83 @@
                 window.markDataReady();
             }
         });
+
+        // ------------------------------------------------------------------
+        // Lectures (videos node) — uploaded from admin.html to Gumlet.
+        //
+        // The `videos` node is readable to any signed-in user (see
+        // database.rules.json). A visitor who is not signed in must NOT get a
+        // permission error thrown at them, so the listener is only attached
+        // once there is an authenticated user; the error is swallowed until then.
+        // ------------------------------------------------------------------
+        function normalizeVideos(val) {
+            if (!val) return [];
+            const entries = Array.isArray(val)
+                ? val.map((v, i) => [String(i), v])
+                : Object.entries(val);
+            return entries
+                .filter(([, v]) => v && typeof v === 'object' && v.title)
+                .map(([key, v]) => ({ ...v, _key: v.id ?? key }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+
+        function startLecturesSync() {
+            if (lecturesUnlocked) return;
+            lecturesUnlocked = true;
+            onValue(ref(db, 'videos'), (snapshot) => {
+                lecturesData = normalizeVideos(snapshot.val());
+                renderLectures();
+            }, (err) => {
+                // Permission errors are expected before sign-in; anything else
+                // is worth surfacing in the console for debugging.
+                if (err && err.code !== 'PERMISSION_DENIED') {
+                    console.error('Lectures sync failed:', err);
+                }
+            });
+        }
+
+        // Grade matching: admin videos use labels like "الصف الثالث الثانوي",
+        // while student profiles are free text ("10" or "3 ثانوي"). Normalize
+        // both sides to a year (1/2/3) and only filter when a year is known,
+        // so a student always sees lectures instead of a wrongly-empty list.
+        function gradeToYear(value) {
+            const text = String(value || '').trim();
+            if (!text) return null;
+            const arabicDigits = { '١': '1', '٢': '2', '٣': '3', '٤': '4' };
+            const normalized = text
+                .replace(/[١٢٣٤]/g, (d) => arabicDigits[d] || d)
+                .replace(/[ةه]/g, 'ه')   // ثانوية / ثانويه
+                .replace(/[إأآا]/g, 'ا'); // الأول / الاول
+            // Ordinals first, so "الثالث الثانوي" is never read as a bare digit.
+            // "تانية"/"تالته" are how students actually write it in WhatsApp-era
+            // Egyptian Arabic, and the admin panel's own labels use "الثاني".
+            if (/ثالث|تالته|تالت|3\s*ث|3sec|3rd/i.test(normalized)) return 3;
+            if (/ثاني|تانيه|تانى|تاني|2\s*ث|2sec|2nd/i.test(normalized)) return 2;
+            if (/اول|1\s*ث|1sec|1st/i.test(normalized)) return 1;
+            const numeric = normalized.match(/\d{1,2}/);
+            if (numeric) {
+                const n = parseInt(numeric[0], 10);
+                if (n >= 10 && n <= 12) return n - 9; // 10 -> 1, 11 -> 2, 12 -> 3
+                if (n >= 1 && n <= 3) return n;
+            }
+            return null;
+        }
+
+        // A lecture is visible to a student when its grade matches theirs
+        // (or the lecture has no grade), or when it is a free trial lecture.
+        function lectureVisibleForStudent(lecture, studentGrade) {
+            const lectureYear = gradeToYear(lecture.grade);
+            const studentYear = gradeToYear(studentGrade);
+            const gradeOk = !lectureYear || !studentYear || lectureYear === studentYear;
+            const isFreeTrial = /مجان|تجريب/i.test(String(lecture.access || ''));
+            return gradeOk || isFreeTrial;
+        }
+
+        // Lectures for the signed-in student; newest first.
+        function visibleLectures() {
+            const studentGrade = currentUser && currentUser.grade ? currentUser.grade : '';
+            return lecturesData.filter((v) => lectureVisibleForStudent(v, studentGrade));
+        }
 
         // Escapes text before it is inserted via innerHTML, to prevent stored XSS
         // if a course field (admin-authored, but this page is public and
@@ -3726,6 +3934,129 @@
         }
         window.renderEnrolledCourses = renderEnrolledCourses;
 
+        // ------------------------------------------------------------------
+        // Lectures UI
+        // ------------------------------------------------------------------
+
+        // Where a lecture can be watched: the Gumlet player embed saved by the
+        // admin panel, or a plain URL if a record only carries one.
+        function lecturePlayerUrl(lecture) {
+            const embed = lecture.gumletUrl || '';
+            if (/^https:\/\//i.test(embed)) return embed;
+            const assetId = lecture.gumletAssetId || '';
+            if (assetId && /^[A-Za-z0-9]+$/.test(assetId)) {
+                return `https://play.gumlet.io/embed/${assetId}`;
+            }
+            return /^https:\/\//i.test(lecture.videoUrl || '') ? lecture.videoUrl : '';
+        }
+
+        function lectureGradeLabel(lecture) {
+            return String(lecture.grade || '').trim() || 'كل الصفوف';
+        }
+
+        // Builds one lecture card. All admin-authored text is escaped because
+        // the videos node is written from another page and must be treated as
+        // untrusted input here.
+        function buildLectureCard(lecture) {
+            const card = document.createElement('div');
+            card.className = 'course-card';
+            const isFreeTrial = /مجان|تجريب/i.test(String(lecture.access || ''));
+            const description = String(lecture.description || '').trim();
+            const viewUrl = lecturePlayerUrl(lecture);
+
+            card.innerHTML = `
+                <div class="lecture-cover ${escapeHtml(lecture.bannerClass) || ''}">
+                    <div class="lecture-play-icon"><i class="fa-solid fa-play"></i></div>
+                    <span class="badge-grade">${escapeHtml(lectureGradeLabel(lecture))}</span>
+                </div>
+                <div class="course-body">
+                    <div class="course-title-row">
+                        <h4 class="course-title">${escapeHtml(lecture.title)}</h4>
+                        ${isFreeTrial ? '<span class="grade-pill" style="background:var(--accent-mint); color:#044e32;">مجانية</span>' : ''}
+                    </div>
+                    <div class="course-meta">
+                        <span class="price-tag"><i class="fa-regular fa-clock"></i> ${escapeHtml(lecture.duration || '—')}</span>
+                        <div class="dates-info">
+                            <div><i class="fa-solid fa-folder-open"></i> ${escapeHtml(lecture.course || 'عام')}</div>
+                        </div>
+                    </div>
+                    ${description ? `<p class="course-desc">${escapeHtml(description.length > 110 ? description.substring(0, 110) + '...' : description)}</p>` : ''}
+                    <div class="course-actions">
+                        <button class="btn-solid-blue lecture-watch-btn" style="width:100%;" ${viewUrl ? '' : 'disabled title="لم يصل رابط الفيديو بعد"'}>
+                            <i class="fa-solid fa-circle-play"></i> ${viewUrl ? 'مشاهدة المحاضرة' : 'الفيديو قيد التجهيز'}
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            if (viewUrl) {
+                card.querySelector('.lecture-watch-btn').addEventListener('click', () => {
+                    openLecturePlayer(lecture.title, viewUrl);
+                });
+            }
+            return card;
+        }
+
+        // Full-screen-ish player modal streaming straight from Gumlet.
+        function openLecturePlayer(title, url) {
+            const modal = document.getElementById('lecturePlayerModal');
+            const iframe = document.getElementById('lecturePlayerFrame');
+            if (!modal || !iframe) return;
+            document.getElementById('lecturePlayerTitle').textContent = title || 'المحاضرة';
+            iframe.src = url;
+            modal.classList.add('active');
+        }
+        window.openLecturePlayer = openLecturePlayer;
+
+        // Closing must clear the src, otherwise the Gumlet player keeps
+        // streaming (and eating data) in the background.
+        function closeLecturePlayer() {
+            const modal = document.getElementById('lecturePlayerModal');
+            const iframe = document.getElementById('lecturePlayerFrame');
+            if (iframe) iframe.src = 'about:blank';
+            if (modal) modal.classList.remove('active');
+        }
+        window.closeLecturePlayer = closeLecturePlayer;
+
+        // Renders the lectures grid (home section, all grades).
+        function renderLectures() {
+            const grid = document.getElementById('lecturesGrid');
+            if (!grid) return '';
+            const list = visibleLectures();
+            const countEl = document.getElementById('lecturesCount');
+            if (countEl) countEl.textContent = list.length;
+            grid.innerHTML = '';
+            if (list.length === 0) {
+                // Guests can't read the videos node, so the honest message is
+                // "sign in to see your lectures", not "no lectures exist".
+                grid.innerHTML = currentUser
+                    ? `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:40px;">لا توجد محاضرات منشورة لصفك الدراسي حتى الآن — تابعنا قريباً.</p>`
+                    : `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:40px;">
+                           <i class="fa-solid fa-lock" style="margin-left:6px;"></i>
+                           سجّل دخولك عشان تشوف محاضرات صفك الدراسي.
+                           <br><br>
+                           <button class="btn-solid-blue" style="padding:10px 26px;" onclick="navigateTo('login')">تسجيل الدخول</button>
+                       </p>`;
+                return;
+            }
+            list.forEach((lecture) => grid.appendChild(buildLectureCard(lecture)));
+        }
+        window.renderLectures = renderLectures;
+
+        // Renders the lectures grid on the "كورساتي" page.
+        function renderMyLectures() {
+            const grid = document.getElementById('myLecturesGrid');
+            if (!grid) return;
+            const list = visibleLectures();
+            grid.innerHTML = '';
+            if (list.length === 0) {
+                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:30px;">مفيش محاضرات متاحة لصفك الدراسي حالياً.</p>`;
+                return;
+            }
+            list.forEach((lecture) => grid.appendChild(buildLectureCard(lecture)));
+        }
+        window.renderMyLectures = renderMyLectures;
+
         // Navigation
         function navigateTo(viewName) {
             document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
@@ -3738,6 +4069,10 @@
             }
             if (viewName === 'my-courses') {
                 renderEnrolledCourses();
+                renderMyLectures();
+            }
+            if (viewName === 'home') {
+                renderLectures();
             }
             if (viewName === 'register') {
                 setRegStep(1);
@@ -4219,6 +4554,8 @@ document.getElementById('regPhone').addEventListener('input', function () {
             updateAcademicStatsUI(watchPct, examAvg);
             renderStudentNotes(notes);
             renderEnrolledCourses();
+            renderLectures();
+            renderMyLectures();
             navigateTo('account');
         }
 
@@ -4249,6 +4586,11 @@ document.getElementById('regPhone').addEventListener('input', function () {
         function logoutUser() {
             signOut(auth).catch(console.error);
             currentUser = null;
+            lecturesData = [];
+            lecturesUnlocked = false;
+            closeLecturePlayer();
+            renderLectures();
+            renderMyLectures();
             toggleSidebar(false);
             document.getElementById('guestNavbar').style.display = 'block';
             document.getElementById('studentTopbar').classList.remove('active');
@@ -4281,7 +4623,15 @@ document.getElementById('regPhone').addEventListener('input', function () {
                 return;
             }
             if (enrolledCourses.includes(id)) {
-                showToast('جاري فتح مشغل المحاضرات والملفات... بالتوفيق!');
+                // Previously this only showed a toast ("جاري فتح مشغل
+                // المحاضرات...") and never opened anything. Enrolled students
+                // now land on the lectures page for their grade.
+                showToast('بالتوفيق! دي محاضراتك المرئية');
+                navigateTo('my-courses');
+                setTimeout(() => {
+                    const grid = document.getElementById('myLecturesGrid');
+                    if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 220);
             } else {
                 showToast('أنت غير مشترك في هذا الكورس بعد. أرسل طلب اشتراك للإدارة للموافقة عليه');
                 // Auto-open invoice modal to request enrollment
