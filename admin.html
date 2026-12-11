@@ -1136,12 +1136,7 @@
 
                                     <div class="form-group">
                                         <label class="form-label">الكورس / الباقة التابع لها</label>
-                                        <select class="form-control no-icon" id="videoCourseSelect">
-                                            <option value="الباقة المخفضة الثانية (3 شهور)">الباقة المخفضة الثانية (3 شهور)</option>
-                                            <option value="الشهر الرابع «نظام مرن»">الشهر الرابع «نظام مرن»</option>
-                                            <option value="الشهر الرابع «نظام إلزامي»">الشهر الرابع «نظام إلزامي»</option>
-                                            <option value="كورس المراجعة النهائية">كورس المراجعة النهائية</option>
-                                        </select>
+                                        <input type="text" class="form-control no-icon" id="videoCourseSelect" placeholder="اكتب اسم الكورس أو الباقة يدويًا..." required>
                                     </div>
                                 </div>
 
@@ -1162,15 +1157,10 @@
 
                                 <div class="form-group">
                                     <label class="form-label">خدمة استضافة الفيديو</label>
-                                    <select class="form-control no-icon" id="videoHostSelect" onchange="toggleGumletUrlInput(this.value)">
-                                        <option value="gumlet" selected>Gumlet Cloud Hosting (رفع مباشر)</option>
-                                        <option value="firebase">Firebase Realtime Database (محلي)</option>
-                                    </select>
-                                </div>
-
-                                <div class="form-group" id="gumletUrlGroup">
-                                    <label class="form-label">أو: الصق رابط فيديو Gumlet موجود مسبقاً (بدون رفع ملف)</label>
-                                    <input type="url" class="form-control no-icon" id="videoGumletUrlInput" placeholder="https://play.gumlet.io/embed/...">
+                                    <div style="background: var(--bg-input); border: 1px dashed var(--border-color); border-radius: 10px; padding: 11px 14px; font-size: 13.5px; font-weight: 700; color: var(--text-muted); display: flex; align-items: center; gap: 8px;">
+                                        <i class="fa-solid fa-cloud" style="color: var(--primary-blue);"></i>
+                                        الرفع مباشر على Gumlet Cloud Hosting — بدون رفع محلي أو لصق روابط
+                                    </div>
                                 </div>
 
                                 <div class="form-group">
@@ -1555,13 +1545,6 @@
             } catch (_) { /* تجاهل */ }
         }
 
-        function toggleGumletUrlInput(host) {
-            const group = document.getElementById('gumletUrlGroup');
-            if (group) {
-                group.style.display = (host === 'gumlet') ? 'block' : 'none';
-            }
-        }
-
         // ---- Gumlet direct upload helpers ---------------------------------
         // الملف بيترفع مباشرة إلى رابط Gumlet الموقّع مسبقاً (من غير ما يعدي
         // على سيرفرنا خالص)، عشان كده فيديوهات 300MB وساعتين مش مشكلة: المتصفح
@@ -1658,66 +1641,46 @@
             const file = fileInput && fileInput.files ? fileInput.files[0] : null;
 
             try {
-                const hostSelect = document.getElementById('videoHostSelect');
-                const host = hostSelect ? hostSelect.value : 'gumlet';
-                const gumletUrlInput = document.getElementById('videoGumletUrlInput');
-                const manualUrl = gumletUrlInput ? gumletUrlInput.value.trim() : '';
-
                 const dbRef = firebase.database().ref('videos');
 
-                if (host === 'gumlet') {
-                    let gumletUrl = '';
-                    let assetId = '';
-
-                    if (file) {
-                        // 1) رخصة رفع من سيرفرنا — التوكن بيتحط هنا سيرفر-side فقط
-                        setUploadProgress(0, 'جاري تحضير رخصة الرفع من Gumlet...');
-                        const ticket = await requestGumletUploadTicket(title);
-                        assetId = ticket.asset_id || '';
-
-                        // 2) رفع الملف مباشرة إلى Gumlet مع شريط تقدم حقيقي
-                        setUploadProgress(0, 'جاري رفع الفيديو مباشرة إلى Gumlet...');
-                        await putFileToGumlet(ticket.upload_url, file, (pct) => {
-                            setUploadProgress(pct, pct < 100
-                                ? 'جاري رفع الفيديو مباشرة إلى Gumlet...'
-                                : 'اكتمل الرفع ✓ جاري الحفظ في قاعدة البيانات...');
-                        });
-
-                        gumletUrl = assetId ? `https://play.gumlet.io/embed/${assetId}` : manualUrl;
-                        if (!gumletUrl) {
-                            throw new Error('لم يصل رابط تشغيل من Gumlet');
-                        }
-                    } else if (manualUrl) {
-                        gumletUrl = manualUrl;
-                    } else {
-                        showToast('اختر ملف فيديو للرفع المباشر أو الصق رابط Gumlet موجود مسبقاً');
-                        return;
-                    }
-
-                    const record = {
-                        title, grade, course, duration, access,
-                        gumletUrl,
-                        host: 'gumlet',
-                        createdAt: Date.now(),
-                    };
-                    if (description) record.description = description;
-                    if (assetId) record.gumletAssetId = assetId;
-
-                    await dbRef.push().set(record);
-                    showToast(file
-                        ? 'تم رفع الفيديو على Gumlet ونشر المحاضرة بنجاح ✓ (جاري معالجته — ممكن تاخد دقائق)'
-                        : 'تم حفظ رابط Gumlet ونشر المحاضرة للطلاب بنجاح! 🎬');
-                } else {
-                    // Firebase upload (existing behavior)
-                    const record = { title, grade, course, duration, access, createdAt: Date.now() };
-                    if (description) record.description = description;
-                    await dbRef.push().set(record);
-                    showToast('تم رفع الفيديو ونشره للطلاب بنجاح! 🎬');
+                // الرفع مباشر على Gumlet فقط — مفيش خيار محلي ولا لصق روابط
+                if (!file) {
+                    showToast('اختر ملف فيديو لرفعه مباشرة على Gumlet');
+                    return;
                 }
+
+                // 1) رخصة رفع من سيرفرنا — التوكن بيتحط هنا سيرفر-side فقط
+                setUploadProgress(0, 'جاري تحضير رخصة الرفع من Gumlet...');
+                const ticket = await requestGumletUploadTicket(title);
+                const assetId = ticket.asset_id || '';
+
+                // 2) رفع الملف مباشرة إلى Gumlet مع شريط تقدم حقيقي
+                setUploadProgress(0, 'جاري رفع الفيديو مباشرة إلى Gumlet...');
+                await putFileToGumlet(ticket.upload_url, file, (pct) => {
+                    setUploadProgress(pct, pct < 100
+                        ? 'جاري رفع الفيديو مباشرة إلى Gumlet...'
+                        : 'اكتمل الرفع ✓ جاري الحفظ في قاعدة البيانات...');
+                });
+
+                const gumletUrl = assetId ? `https://play.gumlet.io/embed/${assetId}` : '';
+                if (!gumletUrl) {
+                    throw new Error('لم يصل رابط تشغيل من Gumlet');
+                }
+
+                const record = {
+                    title, grade, course, duration, access,
+                    gumletUrl,
+                    host: 'gumlet',
+                    createdAt: Date.now(),
+                };
+                if (description) record.description = description;
+                if (assetId) record.gumletAssetId = assetId;
+
+                await dbRef.push().set(record);
+                showToast('تم رفع الفيديو على Gumlet ونشر المحاضرة بنجاح ✓ (جاري معالجته — ممكن تاخد دقائق)');
 
                 e.target.reset();
                 document.getElementById('selectedFileName').textContent = "اسحب ملف الفيديو هنا أو اضغط للاختيار";
-                toggleGumletUrlInput(document.getElementById('videoHostSelect').value);
                 hideUploadProgress();
             } catch (err) {
                 console.error('Video upload failed:', err);
