@@ -2018,7 +2018,7 @@
 
         /* The two card buttons stack full-width so they are impossible to miss
            (they were invisible text buttons before this fix). */
-        .course-actions {
+        .course-body .course-actions {
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -2033,8 +2033,10 @@
             font-size: 12.5px;
         }
 
-        .course-actions .btn-outline-blue,
-        .course-actions .btn-solid-blue {
+        .course-body .course-actions .btn-outline-blue,
+        .course-body .course-actions .btn-solid-blue,
+        .course-body .course-actions button.btn-outline-blue,
+        .course-body .course-actions button.btn-solid-blue {
             width: 100%;
             display: inline-flex;
             align-items: center;
@@ -2042,8 +2044,10 @@
             gap: 8px;
             font-family: inherit;
             line-height: 1.2;
+            text-decoration: none;
         }
 
+        button.btn-solid-blue,
         .btn-solid-blue {
             background: var(--primary-blue);
             color: #ffffff;
@@ -2054,14 +2058,18 @@
             font-size: 15px;
             cursor: pointer;
             transition: var(--transition);
+            -webkit-appearance: none;
+            appearance: none;
         }
 
+        button.btn-solid-blue:hover,
         .btn-solid-blue:hover {
             background: var(--primary-blue-hover);
             box-shadow: 0 5px 15px rgba(255, 51, 51, 0.35);
             transform: translateY(-2px);
         }
 
+        button.btn-outline-blue,
         .btn-outline-blue {
             background: transparent;
             color: var(--primary-blue);
@@ -2072,12 +2080,16 @@
             font-weight: 800;
             cursor: pointer;
             transition: var(--transition);
+            -webkit-appearance: none;
+            appearance: none;
         }
 
+        button.btn-outline-blue:hover,
         .btn-outline-blue:hover {
             background: rgba(255, 51, 51, 0.1);
         }
 
+        button.btn-primary,
         .btn-primary {
             background: var(--primary-blue);
             color: #ffffff;
@@ -2090,6 +2102,7 @@
             transition: var(--transition);
         }
 
+        button.btn-primary:hover,
         .btn-primary:hover {
             background: var(--primary-blue-hover);
         }
