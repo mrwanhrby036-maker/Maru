@@ -173,6 +173,17 @@ describe('Security Rules', () => {
       await assertFails(result);
     });
 
+    it('allows the safe access label the course page renders', async () => {
+      const admin = withAdmin();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+
+      await assertSucceeds(admin.database()
+        .ref('lessonIndex/course-1/l1')
+        .set({ title: 'عربي 2', duration: '6/2/26', access: 'محاضرة مجانية تجريبية', index: 1 }));
+    });
+
     it('rejects a lesson without a title', async () => {
       const admin = withAdmin();
       await env.withSecurityRulesDisabled(async (owner) => {

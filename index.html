@@ -1867,298 +1867,293 @@
             white-space: nowrap;
         }
 
-        /* ================= COURSE LESSONS SHEET ================= */
-        .lessons-box {
-            max-width: 640px;
+        /* ================= COURSE PAGE ================= */
+        .course-page {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 96px 20px 60px;
         }
 
-        .lessons-list {
+        .course-page-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 16px;
+            transition: var(--transition);
+        }
+
+        .course-page-back:hover {
+            color: var(--primary-blue);
+            border-color: var(--primary-blue);
+        }
+
+        .course-hero {
+            position: relative;
+            width: 100%;
+            border-radius: 22px;
+            overflow: hidden;
+            background: #0b1220;
+            box-shadow: var(--shadow-lg);
+            aspect-ratio: 16 / 7;
+        }
+
+        .course-hero-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .course-hero-fallback {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 64px;
+            color: rgba(255, 255, 255, 0.28);
+            background: linear-gradient(135deg, #6d1818 0%, #991b1b 60%, #b91c1c 100%);
+        }
+
+        .course-hero-badge {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 2;
+        }
+
+        .course-page-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 22px;
+            padding: 24px;
+            margin-top: -54px;
+            position: relative;
+            z-index: 3;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .course-page-head {
+            display: grid;
+            grid-template-columns: 1fr 260px;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .course-page-title {
+            font-size: 26px;
+            font-weight: 900;
+            line-height: 1.45;
+            margin: 0 0 10px;
+        }
+
+        .course-page-desc {
+            color: var(--text-muted);
+            font-size: 14.5px;
+            line-height: 1.95;
+            white-space: pre-line;
+            margin: 0;
+        }
+
+        .course-page-buy {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .course-page-price {
+            display: block;
+            font-size: 26px;
+            font-weight: 900;
+            color: var(--primary-blue);
+            direction: ltr;
+        }
+
+        .course-page-price-note {
+            display: block;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .course-page-facts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin: 20px 0 6px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border-color);
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .course-page-facts i {
+            color: var(--primary-blue);
+            margin-left: 4px;
+        }
+
+        .course-page-section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 900;
+            margin: 26px 0 6px;
+        }
+
+        .course-page-hint {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.8;
+            margin: 0 0 14px;
+        }
+
+        .course-lessons {
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            max-height: 52vh;
-            overflow-y: auto;
-            padding-left: 2px;
+            gap: 10px;
         }
 
-        .lesson-row {
+        /* Accordion row: header (title + duration + chevron) and a body with the
+           watch button. Collapsed by default, exactly like the reference. */
+        .lesson-item {
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            overflow: hidden;
+            background: var(--bg-input);
+        }
+
+        .lesson-item.open {
+            border-color: var(--primary-blue);
+            background: rgba(255, 51, 51, 0.06);
+        }
+
+        .lesson-head {
             display: flex;
             align-items: center;
             gap: 12px;
             width: 100%;
-            text-align: right;
-            background: var(--bg-input);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 11px 13px;
-            cursor: pointer;
+            padding: 14px 16px;
+            background: transparent;
+            border: 0;
             color: inherit;
             font-family: inherit;
-            transition: var(--transition);
+            text-align: right;
+            cursor: pointer;
         }
 
-        .lesson-row:hover {
-            border-color: var(--primary-blue);
-            background: rgba(255, 51, 51, 0.07);
-        }
-
-        .lesson-row:disabled {
-            cursor: not-allowed;
-            opacity: 0.65;
-        }
-
-        .lesson-row-index {
+        .lesson-chevron {
             width: 30px;
             height: 30px;
+            border-radius: 50%;
             flex-shrink: 0;
-            border-radius: 9px;
-            background: rgba(255, 51, 51, 0.15);
+            background: rgba(255, 51, 51, 0.16);
             color: var(--primary-blue);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 900;
-            font-size: 13px;
+            font-size: 12px;
+            transition: var(--transition);
         }
 
-        .lesson-row-main {
+        .lesson-item.open .lesson-chevron {
+            background: var(--primary-blue);
+            color: #fff;
+            transform: rotate(180deg);
+        }
+
+        .lesson-head-main {
             flex: 1;
             min-width: 0;
         }
 
-        .lesson-row-title {
-            font-size: 14px;
+        .lesson-title {
+            font-size: 14.5px;
             font-weight: 800;
             margin: 0 0 3px;
+        }
+
+        .lesson-note {
+            font-size: 12px;
+            color: var(--text-muted);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        .lesson-row-meta {
-            font-size: 11.5px;
+        .lesson-duration {
+            font-size: 12px;
+            font-weight: 800;
             color: var(--text-muted);
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .lesson-row-lock {
-            color: var(--text-muted);
-            font-size: 15px;
+            direction: ltr;
             flex-shrink: 0;
         }
 
-        .lessons-footer {
-            margin-top: 14px;
-            font-size: 12.5px;
+        .lesson-body {
+            display: none;
+            padding: 0 16px 14px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .lesson-item.open .lesson-body {
+            display: flex;
+        }
+
+        .lesson-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 10px;
+            padding: 9px 16px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            background: var(--primary-blue);
+            color: #fff;
+            transition: var(--transition);
+        }
+
+        .lesson-action:hover { filter: brightness(1.08); }
+
+        .lesson-action.locked {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .lesson-body-note {
+            width: 100%;
+            font-size: 12px;
             color: var(--text-muted);
             line-height: 1.7;
         }
 
-
-        .lecture-player-box {
-            max-width: 960px;
-            padding: 22px;
+        @media (max-width: 860px) {
+            .course-page { padding: 84px 14px 48px; }
+            .course-hero { aspect-ratio: 4 / 3; }
+            .course-page-card { padding: 18px; margin-top: -28px; }
+            .course-page-head { grid-template-columns: 1fr; }
+            .course-page-title { font-size: 21px; }
         }
 
-        .lecture-player-frame {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            background: #000000;
-            border-radius: 14px;
-            overflow: hidden;
-        }
-
-        .lecture-player-frame iframe {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            border: 0;
-        }
-
-        .badge-mandatory {
-            position: absolute;
-            top: 14px;
-            left: 14px;
-            background: var(--accent-red);
-            color: #fff;
-            padding: 4px 12px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 800;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
-        }
-
-        .badge-grade {
-            position: absolute;
-            top: 14px;
-            right: 14px;
-            background: rgba(0, 0, 0, 0.45);
-            backdrop-filter: blur(4px);
-            color: #fff;
-            padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 800;
-        }
-
-        .banner-content {
-            z-index: 2;
-            color: #fff;
-            max-width: 65%;
-        }
-
-        .banner-content h3 {
-            font-size: 23px;
-            font-weight: 900;
-            line-height: 1.25;
-            margin-bottom: 8px;
-        }
-
-        .banner-tag {
-            display: inline-block;
-            background: rgba(255,255,255,0.2);
-            padding: 3px 12px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 700;
-        }
-
-        .instructor-avatar-graphic {
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.15);
-            border: 3px solid rgba(255,255,255,0.4);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            z-index: 2;
-            text-align: center;
-        }
-
-        .instructor-avatar-graphic i {
-            font-size: 40px;
-            margin-bottom: 4px;
-        }
-
-        .instructor-avatar-graphic span {
-            font-size: 11px;
-            font-weight: 800;
-        }
-
-        .course-body {
-            padding: 20px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .course-title-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .course-title {
-            font-size: 17px;
-            font-weight: 800;
-            line-height: 1.5;
-        }
-
-        .grade-pill {
-            background: rgba(255, 51, 51, 0.15);
-            color: var(--primary-blue);
-            padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 800;
-            white-space: nowrap;
-        }
-
-        .course-meta {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .price-tag {
-            color: var(--primary-blue);
-            font-size: 20px;
-            font-weight: 900;
-        }
-
-        .dates-info {
-            font-size: 12px;
-            color: var(--text-muted);
-            text-align: left;
-        }
-
-        .course-desc {
-            font-size: 13.5px;
-            color: var(--text-muted);
-            line-height: 1.6;
-            margin-bottom: 18px;
-            flex: 1;
-        }
-
-        .course-desc a {
-            color: var(--primary-blue);
-            text-decoration: underline;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .course-actions {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .btn-outline-blue {
-            background: transparent;
-            color: var(--primary-blue);
-            border: 1.5px solid var(--primary-blue);
-            padding: 10px;
-            border-radius: 12px;
-            font-weight: 800;
-            font-size: 14px;
-            cursor: pointer;
-            transition: var(--transition);
-        }
-
-        .btn-outline-blue:hover {
-            background: rgba(255, 51, 51, 0.1);
-        }
-
-        .btn-solid-blue {
-            background: var(--primary-blue);
-            color: #ffffff;
-            border: none;
-            padding: 11px;
-            border-radius: 12px;
-            font-weight: 800;
-            font-size: 15px;
-            cursor: pointer;
-            transition: var(--transition);
-        }
-
-        .btn-solid-blue:hover {
-            background: var(--primary-blue-hover);
-            box-shadow: 0 5px 15px rgba(255, 51, 51, 0.35);
-        }
-
-        /* ================= AUTH PAGES (LOGIN & REGISTER) ================= */
+/* ================= AUTH PAGES (LOGIN & REGISTER) ================= */
         .auth-container {
             max-width: 560px;
             margin: 30px auto 60px;
@@ -3312,7 +3307,64 @@
         </div>
     </section>
 
-    <!-- ================= 5. MY COURSES VIEW (كورساتي المشترك فيها) ================= -->
+    <!-- ================= 5. COURSE PAGE (صفحة الكورس + دروسه) ================= -->
+    <!-- Modelled on the reference platform: cover on top, title + description,
+         instructor, then the lessons as an accordion. The course is the only
+         card with a picture; lessons are plain rows, never images. -->
+    <section id="view-course" class="view-section">
+        <div class="course-page">
+
+            <button class="course-page-back" onclick="navigateTo('home')">
+                <i class="fa-solid fa-arrow-right"></i> رجوع للكورسات
+            </button>
+
+            <!-- Cover -->
+            <div class="course-hero" id="courseHero">
+                <img class="course-hero-img" id="courseHeroImg" alt="" style="display:none;">
+                <div class="course-hero-fallback" id="courseHeroFallback">
+                    <i class="fa-solid fa-book-open-reader"></i>
+                </div>
+                <span class="grade-pill course-hero-badge" id="coursePageGrade">—</span>
+            </div>
+
+            <div class="course-page-card">
+                <div class="course-page-head">
+                    <div>
+                        <h1 class="course-page-title" id="coursePageTitle">اسم الكورس</h1>
+                        <p class="course-page-desc" id="coursePageDesc"></p>
+                    </div>
+                    <div class="course-page-buy" id="coursePageBuy">
+                        <span class="course-page-price" id="coursePagePrice">—</span>
+                        <span class="course-page-price-note">سعر الكورس كامل</span>
+                        <button class="btn-solid-blue" id="coursePageActionBtn" style="width:100%; margin-top:10px;">
+                            <i class="fa-solid fa-graduation-cap"></i> اشترك في الكورس
+                        </button>
+                    </div>
+                </div>
+
+                <div class="course-page-facts">
+                    <span><i class="fa-solid fa-clapperboard"></i> <span id="coursePageLessonCount">0</span> محاضرة</span>
+                    <span><i class="fa-solid fa-chalkboard-user"></i> أ/ أبو راضي</span>
+                    <span id="coursePageStart" style="display:none;"><i class="fa-regular fa-calendar"></i> <span></span></span>
+                    <span id="coursePageEnd" style="display:none;"><i class="fa-regular fa-clock"></i> <span></span></span>
+                    <span id="coursePageEnrolledBadge" style="display:none; color:var(--accent-mint); font-weight:800;">
+                        <i class="fa-solid fa-circle-check"></i> انت مشترك
+                    </span>
+                </div>
+
+                <h2 class="course-page-section-title">
+                    <i class="fa-solid fa-list-ol" style="color:var(--primary-blue);"></i> الدروس
+                    <span class="grade-pill" id="coursePageLessonsBadge" style="font-size:12.5px;">0</span>
+                </h2>
+                <p class="course-page-hint" id="coursePageHint"></p>
+
+                <div class="course-lessons" id="coursePageLessons"></div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ================= 5b. MY COURSES VIEW (كورساتي المشترك فيها) ================= -->
     <section id="view-my-courses" class="view-section">
         <div class="dashboard-container">
             <!-- Quick Navigation Card -->
@@ -3580,20 +3632,6 @@
                 </div>
             </div>
             <button class="btn-solid-blue" style="width:100%;" id="modalSubscribeBtn">الاشتراك في الكورس الآن</button>
-        </div>
-    </div>
-
-    <!-- ================= MODAL: COURSE LESSONS (دروس الكورس) ================= -->
-    <!-- Lessons are text rows on purpose: only the course itself is a
-         picture card, lectures/derses never carry a cover image. -->
-    <div class="modal-backdrop" id="courseLessonsModal">
-        <div class="modal-box lessons-box">
-            <button class="modal-close" onclick="closeModal('courseLessonsModal')"><i class="fa-solid fa-xmark"></i></button>
-            <span class="grade-pill" id="lessonsGradeBadge">—</span>
-            <h3 id="lessonsCourseTitle" style="font-size:21px; font-weight:900; margin:12px 0 4px;">دروس الكورس</h3>
-            <p id="lessonsCourseHint" style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px; line-height:1.7;"></p>
-            <div class="lessons-list" id="lessonsList"></div>
-            <div class="lessons-footer" id="lessonsFooter"></div>
         </div>
     </div>
 
@@ -3945,6 +3983,12 @@
             if (typeof window.renderEnrolledCourses === 'function') {
                 window.renderEnrolledCourses();
             }
+            // An open course page must repaint too: a lecture uploaded while
+            // the student is reading, or their enrolment just arriving, has to
+            // show up without them navigating away and back.
+            if (activeCourseId && typeof window.renderCoursePage === 'function') {
+                window.renderCoursePage();
+            }
         }
 
         // Re-read the parts of a signed-in student's data that other people can
@@ -4202,7 +4246,7 @@
                     </div>
                 `;
                 card.querySelector('.course-details-link').addEventListener('click', () => openCourseDetails(course.id));
-                card.querySelector('.course-lessons-btn').addEventListener('click', () => openCourseLessons(course.id));
+                card.querySelector('.course-lessons-btn').addEventListener('click', () => openCoursePage(course.id));
                 const enterBtn = card.querySelector('.course-enter-btn');
                 if (enterBtn) enterBtn.addEventListener('click', () => enterCourse(course.id));
                 const subscribeBtn = card.querySelector('.course-subscribe-btn');
@@ -4344,6 +4388,9 @@
             if (viewName === 'my-courses') {
                 renderEnrolledCourses();
                 renderMyLectures();
+            }
+            if (viewName === 'course') {
+                renderCoursePage();
             }
             if (viewName === 'home') {
                 renderLectures();
@@ -4917,89 +4964,163 @@ document.getElementById('regPhone').addEventListener('input', function () {
         }
         window.openCourseDetails = openCourseDetails;
 
-        // The lessons of one course, as a list inside the course.
-        // A guest sees the (locked) list so they know exactly what they are
-        // buying before creating an account — the requirement that pushed
-        // this whole flow. Nothing plays without sign-in + subscription.
-        function openCourseLessons(id) {
+        // ------------------------------------------------------------------
+        // Course page (view-course)
+        //
+        // The course is the only thing with a picture: a full-width cover, the
+        // title/description, the price and the instructor. Its lessons are an
+        // accordion of plain rows — number, title, duration, and a watch
+        // button once the student is subscribed. A guest may open the course
+        // and expand a lesson (that is the preview that sells the course), but
+        // the button asks them to sign in, then to subscribe.
+        // ------------------------------------------------------------------
+        let activeCourseId = null;
+
+        function openCoursePage(id) {
             const course = coursesData.find((c) => c && c.id === id);
+            if (!course) return;
+            activeCourseId = id;
+            renderCoursePage();
+            navigateTo('course');
+        }
+        // Kept for existing call sites: the old name opened a small sheet.
+        function openCourseLessons(id) {
+            openCoursePage(id);
+        }
+
+        function renderCoursePage() {
+            const course = coursesData.find((c) => c && c.id === activeCourseId);
             if (!course) return;
             const presented = presentCourse(course);
             const lessons = lecturesForCourse(course);
-            const enrolled = enrolledCourses.includes(id);
+            const enrolled = enrolledCourses.includes(course.id);
 
-            document.getElementById('lessonsGradeBadge').textContent = presented.gradeLabel;
-            document.getElementById('lessonsCourseTitle').textContent = presented.title;
+            // Cover
+            const img = document.getElementById('courseHeroImg');
+            const fallback = document.getElementById('courseHeroFallback');
+            if (presented.coverUrl) {
+                img.src = presented.coverUrl;
+                img.alt = presented.title;
+                img.style.display = 'block';
+                if (fallback) fallback.style.display = 'none';
+                img.onerror = () => { img.style.display = 'none'; if (fallback) fallback.style.display = 'flex'; };
+            } else {
+                img.removeAttribute('src');
+                img.style.display = 'none';
+                if (fallback) fallback.style.display = 'flex';
+            }
 
-            const hintEl = document.getElementById('lessonsCourseHint');
-            hintEl.innerHTML = lessons.length === 0
-                ? 'الإدارة لسه مضافتش محاضرات للكورس ده — بيتضافوا أول بأول.'
+            document.getElementById('coursePageGrade').textContent = presented.gradeLabel;
+            document.getElementById('coursePageTitle').textContent = presented.title;
+            document.getElementById('coursePageDesc').textContent =
+                presented.desc || 'كورس كامل بكل محاضراته وملزماته — تقدر تتابع براحتك وتعيد أي درس وقت ما تحب.';
+            document.getElementById('coursePagePrice').textContent = presented.price ? `${presented.price} جنيه` : '—';
+            document.getElementById('coursePageLessonCount').textContent = String(lessons.length);
+            document.getElementById('coursePageLessonsBadge').textContent = String(lessons.length);
+
+            // Start / end dates, when the admin filled them in.
+            [['coursePageStart', presented.startDate], ['coursePageEnd', presented.endDate]].forEach(([elId, value]) => {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                el.style.display = value ? 'inline-flex' : 'none';
+                const span = el.querySelector('span');
+                if (span && value) span.textContent = value;
+            });
+
+            const enrolledBadge = document.getElementById('coursePageEnrolledBadge');
+            if (enrolledBadge) enrolledBadge.style.display = enrolled ? 'inline-flex' : 'none';
+
+            // Action button: sign in -> subscribe -> open the first lesson.
+            const actionBtn = document.getElementById('coursePageActionBtn');
+            actionBtn.innerHTML = enrolled
+                ? '<i class="fa-solid fa-circle-play"></i> ابدأ من أول محاضرة'
+                : currentUser
+                    ? '<i class="fa-solid fa-graduation-cap"></i> اشترك في الكورس'
+                    : '<i class="fa-solid fa-right-to-bracket"></i> سجّل حسابك واشترك';
+            actionBtn.onclick = () => {
+                if (!currentUser) { showToast('سجّل دخولك الأول عشان تشترك في الكورس'); navigateTo('login'); return; }
+                if (!enrolled) { startSubscription(course.id); return; }
+                const first = lessons.find((l) => lecturePlayerUrl(l));
+                if (first) playLesson(first, presented.title);
+                else showToast('الفيديوهات لسه بتتجهز على Gumlet — استنى شوية وجرب تاني');
+            };
+
+            const hint = document.getElementById('coursePageHint');
+            hint.textContent = lessons.length === 0
+                ? 'الإدارة لسه مضافتش محاضرات للكورس ده — هتلاقيها هنا أول ما تتنشر.'
                 : enrolled
-                    ? 'اضغط على أي درس لمشاهدته.'
-                    : 'دي دروس الكورس كاملة — المشاهدة للمشتركين فقط.';
+                    ? 'كل الدروس مفتوحة ليك — اضغط على الدرس عشان تفتحه وتشغّل الفيديو.'
+                    : currentUser
+                        ? 'دي كل دروس الكورس. اشترك عشان تفتحها كلها وتشغّل الفيديوهات.'
+                        : 'دي كل دروس الكورس — المشاهدة للمشتركين. سجّل حسابك عشان تشترك وتفتح الدروس.';
 
-            const list = document.getElementById('lessonsList');
+            // Lessons accordion
+            const list = document.getElementById('coursePageLessons');
             list.innerHTML = '';
             lessons.forEach((lesson, index) => {
-                const row = document.createElement('button');
-                row.type = 'button';
-                row.className = 'lesson-row';
-                const playable = Boolean(currentUser) && enrolled;
-                row.innerHTML = `
-                    <span class="lesson-row-index">${index + 1}</span>
-                    <span class="lesson-row-main">
-                        <span class="lesson-row-title">${escapeHtml(lesson.title || 'محاضرة')}</span>
-                        <span class="lesson-row-meta">
-                            <span><i class="fa-regular fa-clock"></i> ${escapeHtml(lesson.duration || '—')}</span>
-                            ${/مجان|تجريب/i.test(String(lesson.access || ''))
-                                ? '<span style="color:var(--accent-mint); font-weight:800;">مجانية</span>'
-                                : ''}
+                const item = document.createElement('div');
+                item.className = 'lesson-item';
+                const freeTrial = /مجان|تجريب/i.test(String(lesson.access || ''));
+                const playable = Boolean(currentUser) && (enrolled || freeTrial);
+
+                item.innerHTML = `
+                    <button type="button" class="lesson-head" aria-expanded="false">
+                        <span class="lesson-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+                        <span class="lesson-head-main">
+                            <span class="lesson-title">${index + 1}. ${escapeHtml(lesson.title || 'محاضرة')}</span>
+                            <span class="lesson-note">${freeTrial ? 'محاضرة مجانية — اضغط لعرض التفاصيل' : 'اضغط لعرض تفاصيل الدرس والمشاهدة'}</span>
                         </span>
-                    </span>
-                    <i class="fa-solid ${playable ? 'fa-circle-play' : 'fa-lock'} lesson-row-lock"></i>
+                        <span class="lesson-duration">${escapeHtml(lesson.duration || '')}</span>
+                    </button>
+                    <div class="lesson-body">
+                        ${playable
+                            ? `<button type="button" class="lesson-action"><i class="fa-solid fa-play"></i> مشاهدة</button>`
+                            : `<button type="button" class="lesson-action locked"><i class="fa-solid fa-lock"></i> ${currentUser ? 'للمشتركين' : 'سجّل دخولك'}</button>`}
+                        <p class="lesson-body-note">${playable
+                            ? 'الفيديو بيُبث مباشرة من Gumlet — لو ظهر «جاري المعالجة» استنى دقيقة وجرب تاني.'
+                            : (currentUser
+                                ? 'الدرس ده ضمن الكورس — اشترك عشان تفتح كل المحاضرات.'
+                                : 'سجّل حسابك، وبعدها اشترك في الكورس عشان تفتح المحاضرات.')}</p>
+                    </div>
                 `;
-                row.addEventListener('click', () => {
+
+                const head = item.querySelector('.lesson-head');
+                head.addEventListener('click', () => {
+                    const isOpen = item.classList.toggle('open');
+                    head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                });
+
+                item.querySelector('.lesson-action').addEventListener('click', (ev) => {
+                    ev.stopPropagation();
                     if (!currentUser) {
                         showToast('سجّل دخولك الأول عشان تشوف المحاضرات');
-                        closeModal('courseLessonsModal');
                         navigateTo('login');
                         return;
                     }
-                    if (!enrolled) {
+                    if (!enrolled && !freeTrial) {
                         showToast('المحاضرات دي للمشتركين في الكورس — اشترك عشان تفتحها');
-                        closeModal('courseLessonsModal');
-                        startSubscription(id);
+                        startSubscription(course.id);
                         return;
                     }
-                    const url = lecturePlayerUrl(lesson);
-                    if (!url) {
-                        showToast('الفيديو لسه بيتجهز على Gumlet — استنى دقيقة وجرب تاني');
-                        return;
-                    }
-                    openLecturePlayer(lesson.title || presented.title, url);
+                    playLesson(lesson, presented.title);
                 });
-                list.appendChild(row);
+
+                list.appendChild(item);
             });
-
-            const footer = document.getElementById('lessonsFooter');
-            if (lessons.length === 0) {
-                footer.innerHTML = '';
-            } else if (enrolled) {
-                footer.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--accent-mint);"></i> انت مشترك في الكورس — كل الدروس مفتوحة.';
-            } else {
-                footer.innerHTML = `
-                    <i class="fa-solid fa-lock"></i> الاشتراك في الكورس بيفتح كل الدروس (${lessons.length} ${lessons.length === 1 ? 'محاضرة' : 'محاضرات'}) بسعر ${escapeHtml(presented.price)} جنيه من محفظتك.
-                    <button type="button" class="btn-solid-blue" style="width:100%; margin-top:10px; padding:11px;" id="lessonsSubscribeBtn">
-                        <i class="fa-solid fa-graduation-cap"></i> ${currentUser ? 'اشترك في الكورس الآن' : 'سجّل حسابك واشترك'}
-                    </button>`;
-                document.getElementById('lessonsSubscribeBtn').addEventListener('click', () => {
-                    closeModal('courseLessonsModal');
-                    startSubscription(id);
-                });
-            }
-
-            document.getElementById('courseLessonsModal').classList.add('active');
         }
+        window.renderCoursePage = renderCoursePage;
+        window.openCoursePage = openCoursePage;
+
+        // Play one lesson in the Gumlet modal.
+        function playLesson(lesson, courseTitle) {
+            const url = lecturePlayerUrl(lesson);
+            if (!url) {
+                showToast('الفيديو لسه بيتجهز على Gumlet — استنى دقيقة وجرب تاني');
+                return;
+            }
+            openLecturePlayer(lesson.title || courseTitle || 'المحاضرة', url);
+        }
+
         window.openCourseLessons = openCourseLessons;
 
         function enterCourse(id) {
@@ -5009,9 +5130,9 @@ document.getElementById('regPhone').addEventListener('input', function () {
                 return;
             }
             if (enrolledCourses.includes(id)) {
-                // Lessons live inside the course: opening the course opens its
-                // lessons sheet (same list the guest previewed, now unlocked).
-                openCourseLessons(id);
+                // Lessons live inside the course: the course page lists them,
+                // unlocked, exactly like the reference platform.
+                openCoursePage(id);
             } else {
                 showToast('أنت غير مشترك في هذا الكورس بعد. أرسل طلب اشتراك للإدارة للموافقة عليه');
                 // Auto-open invoice modal to request enrollment

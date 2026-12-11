@@ -1310,6 +1310,17 @@
                                     </div>
                                 </div>
 
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label" for="courseStartInput">تاريخ بداية الكورس (اختياري)</label>
+                                        <input type="text" class="form-control no-icon" id="courseStartInput" placeholder="مثال: السبت، 10 أغسطس 2026">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="courseEndInput">تاريخ النهاية (اختياري)</label>
+                                        <input type="text" class="form-control no-icon" id="courseEndInput" placeholder="مثال: الخميس، 1 ديسمبر 2026">
+                                    </div>
+                                </div>
+
                                 <div class="form-group">
                                     <label class="form-label">صورة غلاف الكورس (اختياري)</label>
                                     <div class="cover-picker" id="courseCoverPicker" onclick="document.getElementById('courseCoverFileInput').click()">
@@ -2738,6 +2749,12 @@
                 };
                 if (desc) record.desc = desc;
                 if (uploadedCourseCoverUrl) record.coverUrl = uploadedCourseCoverUrl;
+                // Dates are display-only strings (the reference platform shows
+                // them on the card); index.html renders them when present.
+                const startDate = document.getElementById('courseStartInput').value.trim();
+                const endDate = document.getElementById('courseEndInput').value.trim();
+                if (startDate) record.startDate = startDate;
+                if (endDate) record.endDate = endDate;
 
                 await firebase.database().ref('courses').push().set(record);
                 showToast('تم نشر الكورس وهيبان للطلاب فورًا ✓');

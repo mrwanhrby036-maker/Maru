@@ -82,6 +82,7 @@ function buildSandbox() {
     const db = {};
 
     let coursesData = [];
+    let activeCourseId = null;
     // The grids were removed from the page; stand-ins keep the call sites alive.
     function renderLectures() {}
     function renderMyLectures() {}
@@ -204,13 +205,22 @@ describe('index.html lectures (videos node)', () => {
     assert.deepStrictEqual(sb.visibleLectures().map((v) => v.title), ['third']);
   });
 
-  it('renders lessons as text rows, never as image cards', () => {
-    // The owner's model: the course is the picture card, the lessons inside it
-    // are plain list rows. Nothing in the lessons path may emit an <img>.
-    const sheet = slice(moduleSource(), 'openCourseLessons', 'window.openCourseLessons = openCourseLessons;');
-    assert.ok(!/<img/i.test(sheet), 'the lessons sheet must not render images');
-    assert.match(sheet, /lesson-row/);
-    assert.match(sheet, /lessons-course-title|lessonsCourseTitle/, 'the sheet is titled by the course');
+  it('renders the course page with a cover and text-only lesson accordion', () => {
+    // The owner's model: the course page carries the picture, the lessons
+    // inside it are plain accordion rows — no images in the lesson markup.
+    const sheet = slice(moduleSource(), 'renderCoursePage', 'window.renderCoursePage = renderCoursePage;');
+    assert.match(sheet, /lesson-item/, 'lessons are accordion items');
+    assert.match(sheet, /lesson-action/, 'each lesson has a watch/locked action');
+    const lessonsMarkup = sheet.slice(sheet.indexOf('list.innerHTML'), sheet.indexOf('const head ='));
+    assert.ok(!/<img/i.test(lessonsMarkup), 'lesson rows must never carry an image');
+    assert.match(sheet, /courseHeroImg|courseHeroFallback/, 'the cover belongs to the course itself');
+  });
+
+  it('opens the course page from a card, not a modal', () => {
+    const src = moduleSource();
+    assert.match(src, /function openCoursePage\(/);
+    assert.match(src, /navigateTo\('course'\)/);
+    assert.ok(!/courseLessonsModal/.test(src), 'the old lessons modal is gone');
   });
 
   it('only renders an https cover image, never a scripty URL', () => {

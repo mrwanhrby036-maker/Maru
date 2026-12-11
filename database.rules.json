@@ -91,6 +91,7 @@
           ".validate": "newData.hasChildren(['title'])",
           "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
           "duration": { ".validate": "!newData.exists() || newData.isString()" },
+          "access": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 60)" },
           "index": { ".validate": "!newData.exists() || newData.isNumber()" },
           "$other": { ".validate": false }
         }
