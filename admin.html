@@ -968,7 +968,7 @@
                 <li class="nav-item" data-tab="admins" onclick="switchAdminTab('admins', this)">
                     <div class="nav-item-left">
                         <i class="fa-solid fa-key"></i>
-                        <span>إدخال أدمن (UID) <span class="en-label">(Admins)</span></span>
+                        <span>إضافة أدمن <span class="en-label">(Admins)</span></span>
                     </div>
                     <span class="nav-badge" id="adminsCountBadge">3</span>
                 </li>
@@ -1202,8 +1202,8 @@
                 <section id="tab-admins" class="tab-view">
                     <div class="page-header">
                         <div>
-                            <h1 class="page-title">إدخال أدمن جديد بنظام (UID Key : Value)</h1>
-                            <p class="page-subtitle">أضف معرف الـ <code>UID</code> الخاص بالمشرف داخل عقدة <code>admins</code> ومنحه صلاحية الدخول (<code>true</code>).</p>
+                            <h1 class="page-title">إضافة أدمن جديد</h1>
+                            <p class="page-subtitle">اختر الشخص من قائمة حسابات المنصة — هيتسجل كأدمن ويقدر يدخل لوحة التحكم فورًا.</p>
                         </div>
                     </div>
 
@@ -1211,31 +1211,19 @@
                         <!-- Add Admin Form -->
                         <div class="panel-card">
                             <div class="panel-header">
-                                <h3 class="panel-title"><i class="fa-solid fa-key" style="color:var(--primary-blue);"></i> إضافة مفتاح UID جديد</h3>
+                                <h3 class="panel-title"><i class="fa-solid fa-key" style="color:var(--primary-blue);"></i> إضافة من حسابات المنصة</h3>
                             </div>
 
                             <form onsubmit="handleAddAdminUid(event)">
                                 <div class="form-group">
-                                    <label class="form-label">معرف المستخدم (Key : UID)</label>
-                                    <div class="input-wrapper">
-                                        <i class="fa-solid fa-fingerprint field-icon"></i>
-                                        <input type="text" class="form-control ltr-input" id="newAdminUidKey" placeholder="مثال: uid_ahmed_5521" required>
-                                    </div>
-                                </div>
-
-                                <div class="form-group">
-                                    <label class="form-label">حالة الصلاحية (Value : Boolean)</label>
-                                    <div class="input-wrapper">
-                                        <i class="fa-solid fa-toggle-on field-icon"></i>
-                                        <select class="form-control ltr-input" id="newAdminUidValue">
-                                            <option value="true">true (مُفعل - يمتلك صلاحية الدخول)</option>
-                                            <option value="false">false (مُعطل - محظور من الدخول)</option>
-                                        </select>
-                                    </div>
+                                    <label class="form-label">اختر الشخص من حسابات المنصة</label>
+                                    <select class="form-control no-icon" id="newAdminStudent" required>
+                                        <option value="">— اختر الشخص —</option>
+                                    </select>
                                 </div>
 
                                 <button type="submit" class="btn-mint" style="width:100%; justify-content:center; padding:13px; font-size:15px;">
-                                    <i class="fa-solid fa-plus-circle"></i> حفظ في قاعدة بيانات admins
+                                    <i class="fa-solid fa-user-shield"></i> إضافة المحدد كأدمن
                                 </button>
                             </form>
 
@@ -1843,17 +1831,38 @@
     } catch (err) { showToast('تعذر الإضافة'); }
 }
 
-        // Admins Management (UID Key : Value)
+        // Admins Management — pick a registered person, save admins/{uid} = true
+        function refreshAdminStudentOptions() {
+            const select = document.getElementById('newAdminStudent');
+            if (!select) return;
+            const current = select.value;
+            const entries = Object.entries(studentsCache)
+                .filter(([uid, s]) => s && s.profile && adminsCache[uid] !== true)
+                .sort((a, b) => String(a[1].profile.name || a[0])
+                    .localeCompare(String(b[1].profile.name || b[0]), 'ar'));
+            const placeholder = '<option value="">— اختر الشخص —</option>';
+            select.innerHTML = entries.length === 0
+                ? placeholder + '<option value="" disabled>لا يوجد حسابات مسجلة بعد</option>'
+                : placeholder + entries.map(([uid, s]) => {
+                    const p = s.profile;
+                    const grade = p.grade ? ` — ${p.grade}` : '';
+                    const pending = p.active === false ? ' (غير مفعل)' : '';
+                    return `<option value="${escapeHtml(uid)}">${escapeHtml(p.name || uid)}${escapeHtml(grade)}${escapeHtml(pending)}</option>`;
+                }).join('');
+            if (current) select.value = current;
+        }
+
         async function handleAddAdminUid(e) {
             e.preventDefault();
-            const uid = document.getElementById('newAdminUidKey').value.trim();
-            const val = document.getElementById('newAdminUidValue').value === 'true';
-            if (!uid) { showToast('أدخل UID صالح'); return; }
+            const uid = document.getElementById('newAdminStudent').value;
+            if (!uid) { showToast('اختر الشخص أولاً من القائمة'); return; }
             try {
-                await firebase.database().ref('admins/' + uid).set(val);
-                showToast('تم الحفظ في قاعدة البيانات ✓');
-                document.getElementById('newAdminUidKey').value = '';
-            } catch (err) { showToast('تعذر الحفظ'); }
+                // حفظ مباشر بصلاحية true — أي أدمن بيتسجل في قاعدة البيانات فورًا
+                await firebase.database().ref('admins/' + uid).set(true);
+                showToast('تمت إضافة الأدمن بصلاحية دخول مباشرة ✓');
+                document.getElementById('newAdminStudent').value = '';
+                refreshAdminStudentOptions();
+            } catch (err) { showToast('تعذر الحفظ'); console.error(err); }
         }
 
                 async function deleteAdminUid(uid) {
@@ -1907,10 +1916,12 @@
     firebase.database().ref('students').on('value', snap => {
         studentsCache = snap.val() || {};
         renderStudents();
+        refreshAdminStudentOptions();
     });
     firebase.database().ref('admins').on('value', snap => {
         adminsCache = snap.val() || {};
         renderAdmins();
+        refreshAdminStudentOptions();
     });
     firebase.database().ref('videos').on('value', snap => {
         const v = snap.val() || {};
