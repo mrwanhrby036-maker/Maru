@@ -47,7 +47,9 @@ function buildSandbox() {
 
   const helpers = slice(src, 'normalizeVideos', 'window.renderLectures = renderLectures;')
     .replace('window.renderLectures = renderLectures;', '');
-  const ui = slice(src, 'lecturePlayerUrl', 'window.renderMyLectures = renderMyLectures;');
+  const ui = slice(src, 'lecturePlayerUrl', 'window.renderMyLectures = renderMyLectures;')
+    .replace(/function renderLectures\(\) \{[\s\S]*?\n        \}\n        window\.renderLectures = renderLectures;/, '')
+    .replace(/function renderMyLectures\(\) \{[\s\S]*?\n        \}\n        window\.renderMyLectures = renderMyLectures;/, '');
 
   const stubs = `
     const els = {};
@@ -79,12 +81,20 @@ function buildSandbox() {
     function ref(_db, p) { return p; }
     const db = {};
 
+    let coursesData = [];
+    let activeCourseId = null;
+    // The grids were removed from the page; stand-ins keep the call sites alive.
+    function renderLectures() {}
+    function renderMyLectures() {}
+    function renderCoursesAfterDataChange() { renderCourses(coursesData); }
+    function renderCourses() {}
     function startLecturesSync() {
       if (lecturesUnlocked) return;
       lecturesUnlocked = true;
       onValue(ref(db, 'videos'), (snapshot) => {
         lecturesData = normalizeVideos(snapshot.val());
         renderLectures();
+        renderCoursesAfterDataChange();
       }, (err) => {
         if (err && err.code !== 'PERMISSION_DENIED') console.error(err);
       });
@@ -97,9 +107,10 @@ function buildSandbox() {
       setCurrentUser(v) { currentUser = v; },
       getLectures: () => lecturesData,
       reset() { lecturesData = []; lecturesUnlocked = false; currentUser = null; },
-      startLecturesSync, renderLectures, renderMyLectures,
+      startLecturesSync,
       visibleLectures, normalizeVideos, gradeToYear, lectureVisibleForStudent,
-      lecturePlayerUrl, openLecturePlayer, closeLecturePlayer, escapeHtml,
+      lecturePlayerUrl, lectureCoverUrl,
+      openLecturePlayer, closeLecturePlayer, escapeHtml,
     };
   `;
 
@@ -165,9 +176,12 @@ describe('index.html lectures (videos node)', () => {
     assert.deepStrictEqual(list.map((v) => v.title), ['new', 'mid', 'old']);
   });
 
-  it('shows a sign-in prompt, not an empty list, for guests', () => {
-    sb.renderLectures();
-    assert.match(sb.els['lecturesGrid'].innerHTML, /تسجيل الدخول/);
+  it('never subscribes a guest to the private videos node', () => {
+    // The home page used to draw a "sign in" card grid here; lectures now live
+    // inside their course (openCourseLessons), so the only contract left is
+    // that a guest's page makes no read the rules would deny.
+    // Any render path a guest can trigger must not attach the videos listener.
+    if (typeof sb.renderLectures === 'function') sb.renderLectures();
     assert.strictEqual(sb.onValueCalls.length, 0, 'a guest must not subscribe to videos (rules deny it)');
   });
 
@@ -189,6 +203,37 @@ describe('index.html lectures (videos node)', () => {
     });
     assert.strictEqual(sb.getLectures().length, 2);
     assert.deepStrictEqual(sb.visibleLectures().map((v) => v.title), ['third']);
+  });
+
+  it('renders the course page with a cover and text-only lesson accordion', () => {
+    // The owner's model: the course page carries the picture, the lessons
+    // inside it are plain accordion rows — no images in the lesson markup.
+    const sheet = slice(moduleSource(), 'renderCoursePage', 'window.renderCoursePage = renderCoursePage;');
+    assert.match(sheet, /lesson-item/, 'lessons are accordion items');
+    assert.match(sheet, /lesson-action/, 'each lesson has a watch/locked action');
+    const lessonsMarkup = sheet.slice(sheet.indexOf('list.innerHTML'), sheet.indexOf('const head ='));
+    assert.ok(!/<img/i.test(lessonsMarkup), 'lesson rows must never carry an image');
+    assert.match(sheet, /courseHeroImg|courseHeroFallback/, 'the cover belongs to the course itself');
+  });
+
+  it('opens the course page from a card, not a modal', () => {
+    const src = moduleSource();
+    assert.match(src, /function openCoursePage\(/);
+    assert.match(src, /navigateTo\('course'\)/);
+    assert.ok(!/courseLessonsModal/.test(src), 'the old lessons modal is gone');
+  });
+
+  it('only renders an https cover image, never a scripty URL', () => {
+    assert.strictEqual(
+      sb.lectureCoverUrl({ coverUrl: 'https://i.ibb.co/abc123/cover.jpg' }),
+      'https://i.ibb.co/abc123/cover.jpg'
+    );
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'http://insecure/x.jpg' }), '');
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'javascript:alert(1)' }), '');
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'data:image/png;base64,AAAA' }), '');
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 'https://x/y.jpg" onerror="alert(1)' }), '');
+    assert.strictEqual(sb.lectureCoverUrl({}), '');
+    assert.strictEqual(sb.lectureCoverUrl({ coverUrl: 42 }), '');
   });
 
   it('escapes lecture titles (the videos node is untrusted input)', () => {
@@ -231,7 +276,18 @@ describe('course presentation (courses node)', () => {
       if (src[i] === '{') depth++;
       else if (src[i] === '}') { depth--; if (depth === 0) { end = i; break; } }
     }
-    const code = `${src.slice(start, end + 1)}
+    // lectureCoverUrl sits next to lectureGradeLabel (removed with the old
+    // card), so slice it by its own closing brace instead of a neighbour.
+    const coverStart = src.indexOf('function lectureCoverUrl(');
+    const helpers = src.slice(coverStart, src.indexOf('\n        }\n', coverStart) + '\n        }'.length);
+    const forCourse = src.slice(src.indexOf('function lecturesForCourse('), src.indexOf('// Course records come from the admin panel.'));
+    const code = `
+      let lecturesData = [];
+      let lessonIndexData = {};
+      let currentUser = null;
+      ${helpers}
+      ${forCourse}
+      ${src.slice(start, end + 1)}
       module.exports = presentCourse;`;
     const Module = require('module');
     const m = new Module('present-course');

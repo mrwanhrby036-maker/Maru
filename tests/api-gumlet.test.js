@@ -100,6 +100,19 @@ describe('api/gumlet', () => {
     assert.match(res.body.error, /GUMLET_PAT/);
   });
 
+  // The variable exists on Vercel with an empty value, which the old message
+  // reported as "not configured" and sent the admin hunting the wrong thing.
+  it('treats an empty GUMLET_PAT as missing and tags the response', async () => {
+    process.env.GUMLET_PAT = '   ';
+    const handler = freshHandler();
+    const res = makeRes();
+    await handler(makeReq({ action: 'workspace' }), res);
+    assert.strictEqual(res.statusCode, 500);
+    assert.strictEqual(res.body.code, 'GUMLET_PAT_MISSING');
+    assert.match(res.body.error, /Redeploy/);
+    assert.match(res.body.error, /متغيرات بيئة Vercel/);
+  });
+
   it('discovers the workspace from the token when no env var is set', async () => {
     const handler = freshHandler();
     let sent = null;

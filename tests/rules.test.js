@@ -125,6 +125,76 @@ describe('Security Rules', () => {
     });
   });
 
+  describe('Courses - guests can browse (public catalogue)', () => {
+    it('lets a signed-out visitor read the course list', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
+      });
+
+      const anon = env.unauthenticatedContext();
+      await assertSucceeds(anon.database().ref('courses').once('value'));
+    });
+
+    it('still rejects a signed-out visitor writing a course', async () => {
+      const anon = env.unauthenticatedContext();
+      const result = anon.database().ref('courses/hacked').set({ title: 'مجاني', price: 1 });
+      await assertFails(result);
+    });
+
+    it('still rejects a signed-out visitor writing a video', async () => {
+      const anon = env.unauthenticatedContext();
+      const result = anon.database().ref('videos/free').set({ title: 'Free lecture' });
+      await assertFails(result);
+    });
+  });
+
+  describe('Lesson index - public list of what a course contains', () => {
+    it('lets a signed-out visitor read the lesson index', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('lessonIndex/course-1/l1').set({ title: 'المحاضرة الأولى', duration: '45 دقيقة', index: 1 });
+      });
+
+      const anon = env.unauthenticatedContext();
+      const snap = await anon.database().ref('lessonIndex').once('value');
+      assert.deepStrictEqual(snap.val()['course-1'].l1.title, 'المحاضرة الأولى');
+    });
+
+    it('never exposes a video URL through the lesson index', async () => {
+      const admin = withAdmin();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+
+      // The public node is validated to title/duration/index only, so an admin
+      // (or anything else) cannot park a playback URL there for guests.
+      const result = admin.database()
+        .ref('lessonIndex/course-1/l1')
+        .set({ title: 'ok', gumletUrl: 'https://play.gumlet.io/embed/secret' });
+      await assertFails(result);
+    });
+
+    it('allows the safe access label the course page renders', async () => {
+      const admin = withAdmin();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+
+      await assertSucceeds(admin.database()
+        .ref('lessonIndex/course-1/l1')
+        .set({ title: 'عربي 2', duration: '6/2/26', access: 'محاضرة مجانية تجريبية', index: 1 }));
+    });
+
+    it('rejects a lesson without a title', async () => {
+      const admin = withAdmin();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+
+      const result = admin.database().ref('lessonIndex/course-1/l1').set({ duration: '45' });
+      await assertFails(result);
+    });
+  });
+
   describe('Videos - student can\'t upload', () => {
     it('should reject student video upload', async () => {
       const student = withAdmin('student-uid4');
