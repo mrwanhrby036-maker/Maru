@@ -1900,6 +1900,51 @@
             }
         }
 
+        async function uploadExistingCourseCover(courseKey, input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (!/^image\//i.test(file.type || '')) {
+                showToast('الملف المختار ليس صورة — اختر JPG أو PNG أو WEBP');
+                input.value = '';
+                return;
+            }
+            if (file.size > 4 * 1024 * 1024) {
+                showToast('حجم صورة الكورس أكبر من 4 ميجابايت — اختر صورة أصغر');
+                input.value = '';
+                return;
+            }
+
+            const button = input.closest('.course-admin-actions')?.querySelector('[aria-label="تغيير غلاف الكورس"]');
+            const originalHtml = button ? button.innerHTML : '';
+            if (button) {
+                button.disabled = true;
+                button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            }
+
+            try {
+                const form = new FormData();
+                form.append('file', file, file.name || 'course-cover.jpg');
+                const response = await fetch('/api/cover', { method: 'POST', body: form });
+                const data = await response.json().catch(() => ({}));
+                const imageUrl = data.url || data.display_url || '';
+                if (!response.ok || !imageUrl) {
+                    throw new Error(data.error || `تعذر رفع صورة الكورس (HTTP ${response.status})`);
+                }
+
+                await firebase.database().ref(`courses/${courseKey}/coverUrl`).set(imageUrl);
+                showToast('تم تحديث غلاف الكورس ✓');
+            } catch (err) {
+                console.error('Existing course cover update failed:', err);
+                showToast(err && err.message ? err.message : 'تعذر تحديث غلاف الكورس');
+            } finally {
+                input.value = '';
+                if (button && button.isConnected) {
+                    button.disabled = false;
+                    button.innerHTML = originalHtml;
+                }
+            }
+        }
+
         // ---- Gumlet direct upload helpers ---------------------------------
         // الملف بيترفع مباشرة إلى رابط Gumlet الموقّع مسبقاً (من غير ما يعدي
         // على سيرفرنا خالص)، عشان كده فيديوهات 300MB وساعتين مش مشكلة: المتصفح
@@ -2661,6 +2706,10 @@
                                 <button class="btn-mint" style="padding:8px 12px; font-size:12.5px; white-space:nowrap;" onclick="openLessonModal('${safeKey}')" title="إضافة درس / محاضرة جوه الكورس">
                                     <i class="fa-solid fa-circle-plus"></i> إضافة محاضرة
                                 </button>
+                                <button type="button" class="btn-outline" style="padding:8px 10px;" onclick="document.getElementById('courseCoverFile-${safeKey}').click()" title="تغيير غلاف الكورس" aria-label="تغيير غلاف الكورس">
+                                    <i class="fa-solid fa-image"></i>
+                                </button>
+                                <input type="file" id="courseCoverFile-${safeKey}" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" onchange="uploadExistingCourseCover('${safeKey}', this)">
                                 <button class="btn-sm btn-delete" onclick="deleteCourse('${safeKey}')" title="حذف الكورس">
                                     <i class="fa-solid fa-trash"></i>
                                 </button>
