@@ -190,9 +190,25 @@ function createHandler({ adminSdk, env = process.env }) {
         console.log(
           `[center-code-login] Transaction not committed for code "${code}" (committed=${claim.committed}, exists=${claim.snapshot.exists()})`
         );
+        // Temporary diagnostics: which database is connected and whether the
+        // code exists under a differently-cased key.
+        let databaseHost = null;
+        let lookup = null;
+        try {
+          databaseHost = new URL(env.FIREBASE_DATABASE_URL).host;
+          const indexSnapshot = await database.ref('centerCodes').get();
+          const entries = indexSnapshot.val() || {};
+          const keys = Object.keys(entries);
+          lookup = {
+            count: keys.length,
+            caseInsensitiveMatch: keys.find((key) => key.trim().toUpperCase() === code) || null,
+          };
+        } catch (lookupError) {
+          lookup = { error: lookupError && lookupError.message };
+        }
         return json(res, 401, {
           error: 'كود السنتر غير صحيح أو غير متاح',
-          detail: rejection || 'transaction callback did not run',
+          detail: { ...(rejection || {}), databaseHost, lookup },
         });
       }
 
