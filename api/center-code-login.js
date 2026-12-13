@@ -82,6 +82,28 @@ function isValidCodeRecord(record, code) {
   return codeRecordIssues(record, code).length === 0;
 }
 
+function listApps(adminSdk) {
+  if (Array.isArray(adminSdk.apps)) return adminSdk.apps;
+  return require('firebase-admin/app').getApps();
+}
+
+function buildCredential(adminSdk, serviceAccount) {
+  if (adminSdk.credential && typeof adminSdk.credential.cert === 'function') {
+    return adminSdk.credential.cert(serviceAccount);
+  }
+  return require('firebase-admin/app').cert(serviceAccount);
+}
+
+function getDatabase(adminSdk, app) {
+  if (typeof adminSdk.database === 'function') return adminSdk.database(app);
+  return require('firebase-admin/database').getDatabase(app);
+}
+
+function getAuth(adminSdk, app) {
+  if (typeof adminSdk.auth === 'function') return adminSdk.auth(app);
+  return require('firebase-admin/auth').getAuth(app);
+}
+
 function createHandler({ adminSdk, env = process.env }) {
   let firebaseApp;
 
@@ -94,9 +116,9 @@ function createHandler({ adminSdk, env = process.env }) {
     if (!databaseURL) throw new Error('FIREBASE_DATABASE_URL is not configured');
 
     const appName = `center-code-${serviceAccount.project_id}`;
-    firebaseApp = adminSdk.apps.find((app) => app.name === appName) ||
+    firebaseApp = listApps(adminSdk).find((app) => app.name === appName) ||
       adminSdk.initializeApp({
-        credential: adminSdk.credential.cert(serviceAccount),
+        credential: buildCredential(adminSdk, serviceAccount),
         databaseURL,
       }, appName);
     return firebaseApp;
@@ -113,7 +135,7 @@ function createHandler({ adminSdk, env = process.env }) {
 
     try {
       const app = getFirebaseApp();
-      const database = adminSdk.database(app);
+      const database = getDatabase(adminSdk, app);
       const codeRef = database.ref(`centerCodes/${code}`);
       const now = Date.now();
       let diagnosticsLogged = false;
@@ -160,7 +182,7 @@ function createHandler({ adminSdk, env = process.env }) {
         return json(res, 403, { error: 'الحساب غير متاح، تواصل مع إدارة المنصة' });
       }
 
-      const token = await adminSdk.auth(app).createCustomToken(uid, {
+      const token = await getAuth(adminSdk, app).createCustomToken(uid, {
         centerCodeLogin: true,
       });
       return json(res, 200, {
@@ -168,8 +190,12 @@ function createHandler({ adminSdk, env = process.env }) {
         student: { uid, name: record.studentName.trim() },
       });
     } catch (error) {
-      console.error('Center code sign-in failed:', error && error.message);
-      return json(res, 500, { error: 'تعذر تسجيل الدخول الآن، حاول مرة أخرى لاحقًا' });
+      console.error('Center code sign-in failed:', error && (error.stack || error));
+      const detail = error && (error.message || String(error));
+      return json(res, 500, {
+        error: 'تعذر تسجيل الدخول الآن، حاول مرة أخرى لاحقًا',
+        detail,
+      });
     }
   };
 }
