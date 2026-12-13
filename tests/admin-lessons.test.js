@@ -10,7 +10,7 @@
  *   - a course open   -> the lesson record carries that course's title + grade
  *                        (and its database key), no matter what the hidden
  *                        inputs say,
- *   - the lesson is mirrored into the public lesson index right away,
+ *   - the lesson is mirrored into its course-scoped index right away,
  *   - the upload form is cleared but the sheet stays open for the next lesson.
  *
  * Run: npx mocha tests/admin-lessons.test.js
@@ -157,12 +157,12 @@ describe('admin.html: a lesson is created inside its course', () => {
     assert.strictEqual(record.coverUrl, undefined, 'a lesson carries no image of its own');
   });
 
-  it('mirrors the new lesson into the public lesson index and repaints', async () => {
+  it('mirrors the new lesson into its course index and repaints', async () => {
     const sb = buildSandbox({ courses: COURSES, openKey: '-courseA' });
 
     await sb.run(file());
 
-    assert.strictEqual(sb.syncCalls, 1, 'guests must see the new lesson without a reload');
+    assert.strictEqual(sb.syncCalls, 1, 'enrolled students must see the new lesson without a reload');
     assert.ok(sb.listRenders >= 1, 'the course + lesson lists are repainted');
   });
 

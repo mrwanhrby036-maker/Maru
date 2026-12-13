@@ -99,8 +99,7 @@ function buildHarness() {
     function closeModal() {}
     function navigateTo(v) { toasts.push('nav:' + v); }
     function renderEnrolledCourses() {}
-    function renderLectures() {}
-    function renderMyLectures() {}
+    function startLecturesSync() {}
     function updateBalanceUI() {}
     function setButtonLoading() { loadingCalls++; }
     function resetButtonLoading() { resetButtonCalls++; }

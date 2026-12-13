@@ -30,7 +30,6 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
   // Step 3: Account & Credentials
   await page.waitForSelector('[data-field="phone"]');
   await page.fill('[data-field="phone"]', '0501234567');
-  await page.fill('#regEmail', '0501234567@aburadi-students.local');
   await page.fill('#regPassword', 'password123');
   await page.fill('#regPasswordConfirm', 'password123');
 

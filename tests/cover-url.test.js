@@ -1,10 +1,6 @@
 /**
- * The `coverUrl` fallback is shared across pages.
- *
- * A cover belongs to a lecture (a video record), but a course is what the
- * student actually buys, so a course with no cover of its own borrows the
- * cover of its newest lecture before falling back to the gradient banner.
- * This file holds that rule for index.html (which renders both).
+ * Course cover URLs come directly from the course record so their image loads
+ * with the course snapshot instead of waiting for the videos node.
  *
  * Run: npx mocha tests/cover-url.test.js
  */
@@ -24,27 +20,25 @@ function moduleSource() {
 
 function buildSandbox() {
   const src = moduleSource();
-  const start = src.indexOf('function lectureCoverUrl(');
-  const end = src.indexOf('window.renderLectures = renderLectures;');
-  assert.ok(start >= 0 && end > start, 'cover helpers must exist');
+  const start = src.indexOf('function courseCoverUrl(');
+  assert.ok(start >= 0, 'cover helpers must exist');
 
-  // lectureCoverUrl's neighbour was removed with the old lecture card, so
-  // slice the helper itself by brace matching.
+  // Slice the helper itself by brace matching.
   const coverEnd = src.indexOf('\n        }\n', start) + '\n        }'.length;
   const code = `
     ${src.slice(start, coverEnd)}
-    ${src.slice(src.indexOf('function lectureBelongsToCourse('), src.indexOf('function lectureVisibleForStudent('))}
+    ${src.slice(src.indexOf('function lectureBelongsToCourse('), src.indexOf('function escapeHtml('))}
     ${src.slice(src.indexOf('function lecturesForCourse('), src.indexOf('// Course records come from the admin panel.'))}
     ${src.slice(src.indexOf('function presentCourse('), src.indexOf('// Render Courses'))}
     let lecturesData = [];
-    let lessonIndexData = {};
     let currentUser = null;
+    let enrolledCourses = [];
     function setLectures(v) { lecturesData = v; }
-    function setLessonIndex(v) { lessonIndexData = v; }
     function setCurrentUser(v) { currentUser = v; }
+    function setEnrolledCourses(v) { enrolledCourses = v; }
     module.exports = {
-      lectureCoverUrl, presentCourse, lecturesForCourse,
-      setLectures, setLessonIndex, setCurrentUser,
+      courseCoverUrl, presentCourse, lecturesForCourse,
+      setLectures, setCurrentUser, setEnrolledCourses,
       getLectures: () => lecturesData,
     };
   `;
@@ -56,13 +50,13 @@ function buildSandbox() {
   return m.exports;
 }
 
-describe('lectureCoverUrl', () => {
+describe('courseCoverUrl', () => {
   let sb;
   before(() => { sb = buildSandbox(); });
 
   it('keeps a plain https cover', () => {
     assert.strictEqual(
-      sb.lectureCoverUrl({ coverUrl: 'https://i.ibb.co/abc/cover.jpg' }),
+      sb.courseCoverUrl({ coverUrl: 'https://i.ibb.co/abc/cover.jpg' }),
       'https://i.ibb.co/abc/cover.jpg'
     );
   });
@@ -78,108 +72,82 @@ describe('lectureCoverUrl', () => {
       42,
       null,
     ]) {
-      assert.strictEqual(sb.lectureCoverUrl({ coverUrl: bad }), '', `${bad} must be rejected`);
+      assert.strictEqual(sb.courseCoverUrl({ coverUrl: bad }), '', `${bad} must be rejected`);
     }
   });
 });
 
-describe('guest lesson list (public lesson index)', () => {
+describe('course lesson visibility', () => {
   let sb;
   before(() => { sb = buildSandbox(); });
 
   beforeEach(() => {
     sb.setLectures([]);
-    sb.setLessonIndex({});
     sb.setCurrentUser(null);
+    sb.setEnrolledCourses([]);
   });
 
-  it('lists lessons for a signed-out visitor from the public index', () => {
-    sb.setLessonIndex({
-      'الفيزياء': {
-        l2: { title: 'المحاضرة الثانية', duration: '50 دقيقة', index: 2 },
-        l1: { title: 'المحاضرة الأولى', duration: '45 دقيقة', index: 1 },
-      },
-    });
+  it('hides all lessons from guests', () => {
+    sb.setLectures([{ title: 'محاضرة', courseKey: 'c1', course: 'الفيزياء' }]);
+    assert.deepStrictEqual(sb.lecturesForCourse({ id: 'c1', title: 'الفيزياء' }), []);
+  });
+
+  it('hides lessons from signed-in students who are not enrolled', () => {
+    sb.setCurrentUser({ uid: 'u1' });
+    sb.setLectures([{ title: 'محاضرة', courseKey: 'c1', course: 'الفيزياء' }]);
+    assert.deepStrictEqual(sb.lecturesForCourse({ id: 'c1', title: 'الفيزياء' }), []);
+  });
+
+  it('shows only videos keyed to an enrolled course', () => {
+    sb.setEnrolledCourses(['c1']);
+    sb.setCurrentUser({ uid: 'u1' });
+    sb.setLectures([
+      { title: 'الدرس المطلوب', courseKey: 'c1', createdAt: 5 },
+      { title: 'درس آخر', courseKey: 'c2', createdAt: 6 },
+    ]);
     const lessons = sb.lecturesForCourse({ id: 'c1', title: 'الفيزياء' });
-    assert.deepStrictEqual(lessons.map((l) => l.title), ['المحاضرة الأولى', 'المحاضرة الثانية']);
-    assert.ok(lessons.every((l) => l._public === true));
+    assert.deepStrictEqual(lessons.map((l) => l.title), ['الدرس المطلوب']);
   });
 
-  it('matches the index key case-insensitively and by slug', () => {
-    sb.setLessonIndex({ 'الباب-الأول': { l1: { title: 'درس', index: 1 } } });
-    const lessons = sb.lecturesForCourse({ id: 'k1', title: 'الباب الأول' });
-    assert.strictEqual(lessons.length, 1);
-  });
-
-  it('prefers the signed-in student\'s full lecture list when available', () => {
-    sb.setLessonIndex({ 'الفيزياء': { l1: { title: 'من الفهرس', index: 1 } } });
-    sb.setCurrentUser({ uid: 'u1', grade: '12' });
-    sb.setLectures([{ title: 'من الفيديوهات', course: 'الفيزياء', createdAt: 5 }]);
-    const lessons = sb.lecturesForCourse({ id: 'c1', title: 'الفيزياء' });
-    assert.deepStrictEqual(lessons.map((l) => l.title), ['من الفيديوهات']);
-  });
-
-  it('returns an empty list when nothing is published for the course', () => {
-    assert.deepStrictEqual(sb.lecturesForCourse({ id: 'c1', title: 'الرياضيات' }), []);
-    assert.deepStrictEqual(sb.lecturesForCourse(null), []);
-  });
 });
 
-describe('presentCourse cover fallback', () => {
+describe('presentCourse cover source', () => {
   let sb;
   before(() => { sb = buildSandbox(); });
 
   beforeEach(() => {
     sb.setLectures([]);
-    sb.setLessonIndex({});
-    // Cover-lending reads the full `videos` node, which only a signed-in
-    // student can read; guests fall back to the course's own cover.
     sb.setCurrentUser({ uid: 'u1', grade: '12' });
+    sb.setEnrolledCourses([]);
   });
 
-  it('uses the course cover when the admin set one', () => {
-    sb.setLectures([{ title: 'lec', course: 'الفيزياء', coverUrl: 'https://i.ibb.co/lec/cover.jpg', createdAt: 1 }]);
+  it('uses the course record cover even when lecture covers differ', () => {
+    sb.setEnrolledCourses(['c1']);
+    sb.setLectures([{ title: 'lec', courseKey: 'c1', coverUrl: 'https://i.ibb.co/lec/cover.jpg', createdAt: 1 }]);
     const course = sb.presentCourse({ id: 'c1', title: 'الفيزياء', price: 100, coverUrl: 'https://i.ibb.co/course/cover.jpg' });
     assert.strictEqual(course.coverUrl, 'https://i.ibb.co/course/cover.jpg');
   });
 
-  it('borrows the newest lecture cover for a course that has none', () => {
-    sb.setLectures([
-      { title: 'old', course: 'الفيزياء', coverUrl: 'https://i.ibb.co/old/cover.jpg', createdAt: 10 },
-      { title: 'new', course: 'الفيزياء', coverUrl: 'https://i.ibb.co/new/cover.jpg', createdAt: 99 },
-      { title: 'other course', course: 'الكيمياء', coverUrl: 'https://i.ibb.co/chem/cover.jpg', createdAt: 200 },
-    ]);
-    const course = sb.presentCourse({ id: 'c1', title: 'الفيزياء', price: 100 });
-    assert.strictEqual(course.coverUrl, 'https://i.ibb.co/new/cover.jpg', 'newest matching lecture wins');
-  });
-
-  it('matches the course name with surrounding spaces and case-insensitively', () => {
-    sb.setLectures([{ title: 'lec', course: ' Physics ', coverUrl: 'https://i.ibb.co/p/cover.jpg', createdAt: 1 }]);
-    const course = sb.presentCourse({ id: 'c1', title: 'physics', price: 100 });
-    assert.strictEqual(course.coverUrl, 'https://i.ibb.co/p/cover.jpg');
-  });
-
-  it('leaves the gradient banner when nothing has a cover', () => {
-    sb.setLectures([{ title: 'lec', course: 'الفيزياء', createdAt: 1 }]);
+  it('does not wait for a lecture cover when the course has none', () => {
+    sb.setEnrolledCourses(['c1']);
+    sb.setLectures([{ title: 'lec', courseKey: 'c1', coverUrl: 'https://i.ibb.co/lec/cover.jpg', createdAt: 1 }]);
     const course = sb.presentCourse({ id: 'c1', title: 'الفيزياء', price: 100 });
     assert.strictEqual(course.coverUrl, '');
   });
 
-  it('never borrows a non-https lecture cover', () => {
-    sb.setLectures([{ title: 'lec', course: 'الفيزياء', coverUrl: 'javascript:alert(1)', createdAt: 1 }]);
+  it('rejects an invalid course cover without borrowing a lecture cover', () => {
+    sb.setEnrolledCourses(['c1']);
+    sb.setLectures([{ title: 'lec', courseKey: 'c1', coverUrl: 'https://i.ibb.co/lec/cover.jpg', createdAt: 1 }]);
+    const course = sb.presentCourse({ id: 'c1', title: 'الفيزياء', price: 100, coverUrl: 'javascript:alert(1)' });
+    assert.strictEqual(course.coverUrl, '');
+  });
+
+  it('leaves the fallback when the course has no cover', () => {
     const course = sb.presentCourse({ id: 'c1', title: 'الفيزياء', price: 100 });
     assert.strictEqual(course.coverUrl, '');
   });
 
-  it('never borrows a lecture from a different course', () => {
-    sb.setLectures([{ title: 'lec', course: 'الكيمياء', coverUrl: 'https://i.ibb.co/chem/cover.jpg', createdAt: 1 }]);
-    const course = sb.presentCourse({ id: 'c1', title: 'الفيزياء', price: 100 });
-    assert.strictEqual(course.coverUrl, '');
-  });
-
-  it('shows only the course\'s own cover to a signed-out visitor', () => {
-    // `videos` (and therefore lecture covers) is not readable without auth,
-    // so a guest card must not depend on it.
+  it('uses the course record cover for signed-out visitors', () => {
     sb.setCurrentUser(null);
     sb.setLectures([{ title: 'lec', course: 'الفيزياء', coverUrl: 'https://i.ibb.co/lec/cover.jpg', createdAt: 1 }]);
     assert.strictEqual(sb.presentCourse({ id: 'c1', title: 'الفيزياء', price: 100 }).coverUrl, '');
@@ -187,5 +155,33 @@ describe('presentCourse cover fallback', () => {
       sb.presentCourse({ id: 'c1', title: 'الفيزياء', price: 100, coverUrl: 'https://i.ibb.co/own/cover.jpg' }).coverUrl,
       'https://i.ibb.co/own/cover.jpg'
     );
+  });
+});
+
+describe('course cover loading UI', () => {
+  const src = moduleSource();
+
+  it('creates eager, high-priority image requests for the first visible covers', () => {
+    assert.match(src, /data-cover-src="\$\{escapeHtml\(course\.coverUrl\)\}"[^`]*loading="\$\{prioritizeCover \? 'eager' : 'lazy'\}" fetchpriority="\$\{prioritizeCover \? 'high' : 'low'\}"/);
+  });
+
+  it('attaches card image events before assigning the source', () => {
+    const loaded = src.indexOf("cover.addEventListener('load'");
+    const failed = src.indexOf("cover.addEventListener('error'");
+    const assigned = src.indexOf('cover.src = cover.dataset.coverSrc');
+    assert.ok(loaded >= 0 && failed > loaded && assigned > failed);
+  });
+
+  it('preloads one validated course cover after the course snapshot arrives', () => {
+    assert.match(src, /preload\.rel = 'preload';[\s\S]*?preload\.as = 'image';[\s\S]*?preload\.href = coverUrl;/);
+    assert.ok(src.indexOf('preloadFirstCourseCover(coursesData);') < src.indexOf('renderCourses(coursesData);'));
+  });
+
+  it('keeps the course-page fallback until the eager image loads', () => {
+    const loadHandler = src.indexOf('img.onload = () => {', src.indexOf('function renderCoursePage()'));
+    const fallbackHidden = src.indexOf("fallback.style.display = 'none'", loadHandler);
+    const sourceAssigned = src.indexOf('img.src = presented.coverUrl', loadHandler);
+    assert.ok(loadHandler >= 0 && fallbackHidden > loadHandler && sourceAssigned > fallbackHidden);
+    assert.match(src, /img\.loading = 'eager';[\s\S]*?img\.setAttribute\('fetchpriority', 'high'\);/);
   });
 });
