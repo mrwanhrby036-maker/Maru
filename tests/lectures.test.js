@@ -29,6 +29,21 @@ describe('enrolled course lesson access', () => {
     assert.match(script, /if \(!currentUser \|\| !enrolledCourses\.includes\(id\)\)/);
   });
 
+  it('blocks restricted accounts from normal and restored sessions', () => {
+    assert.match(script, /profile\.blocked === true[\s\S]*?تم تقييد هذا الحساب/);
+    assert.match(script, /profile\.blocked === true \|\| profile\.active === false[\s\S]*?signOut\(auth\)/);
+  });
+
+  it('does not clear signed-in UI on a stale signed-out auth callback', () => {
+    assert.match(script, /onAuthStateChanged\(auth, async \(user\) => \{[\s\S]*?\} else \{[\s\S]*?if \(auth\.currentUser\) return;[\s\S]*?classList\.remove\('logged-in'\)/);
+  });
+
+  it('grants center-code accounts access to every published course', () => {
+    assert.match(script, /function isCenterCodeStudent\([\s\S]*?\^center_\[a-f0-9\]\{32\}\$/);
+    assert.match(script, /if \(isCenterCodeStudent\(\)\)[\s\S]*?enrolledCourses = coursesData\.map/);
+    assert.match(script, /enrolledCourses = isCenterCodeStudent\(\)[\s\S]*?coursesData\.map/);
+  });
+
   it('checks enrollment again before opening a video player', () => {
     assert.match(script, /function playLesson\(lesson, courseTitle, courseId\) \{[\s\S]*?!enrolledCourses\.includes\(courseId\)/);
     assert.doesNotMatch(script, /freeTrial/);

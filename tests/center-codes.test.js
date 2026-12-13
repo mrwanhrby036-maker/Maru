@@ -25,6 +25,13 @@ describe('center code login integration', () => {
     assert.match(adminHtml, /await firebase\.database\(\)\.ref\(`centerCodes\/\$\{oldCode\}`\)\.remove\(\)/);
   });
 
+  it('allows admins to block and restore any student account from the students list', () => {
+    assert.match(adminHtml, /function toggleStudentBlock\(uid, shouldBlock\)/);
+    assert.match(adminHtml, /profile\/blocked`\)\.set\(Boolean\(shouldBlock\)\)/);
+    assert.match(adminHtml, /toggleStudentBlock\('\$\{safeUid\}', \$\{!isBlocked\}\)/);
+    assert.match(adminHtml, /isBlocked \? 'إلغاء الحظر' : 'حظر'/);
+  });
+
   it('keeps center-code records admin-only in Realtime Database', () => {
     const centerCodes = rules.centerCodes;
     assert.match(centerCodes['.read'], /admins/);

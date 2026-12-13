@@ -186,7 +186,7 @@ function createHandler({ adminSdk, env = process.env }) {
       const uid = record.studentUid;
       const profileRef = database.ref(`students/${uid}/profile`);
       const profileResult = await profileRef.transaction((current) => {
-        if (current && current.active === false) return;
+        if (current && (current.active === false || current.blocked === true)) return;
         return {
           ...(current || {}),
           name: record.studentName.trim(),
