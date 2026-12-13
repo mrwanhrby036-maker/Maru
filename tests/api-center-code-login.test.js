@@ -94,6 +94,16 @@ describe('center code login endpoint', () => {
     );
   });
 
+  it('accepts records created without the optional audit fields', () => {
+    const record = validCodeRecord();
+    delete record.isUsed;
+    delete record.createdBy;
+
+    assert.strictEqual(isValidCodeRecord(record, CENTER_CODE), true);
+    assert.strictEqual(isValidCodeRecord({ ...record, createdAt: undefined }, CENTER_CODE), false);
+    assert.strictEqual(isValidCodeRecord({ ...record, studentUid: 'center_short' }, CENTER_CODE), false);
+  });
+
   it('issues a reusable custom token for a valid code and provisions its student profile', async () => {
     const harness = createHarness({ [`centerCodes/${CENTER_CODE}`]: validCodeRecord() });
     const res = response();

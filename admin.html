@@ -1627,7 +1627,7 @@
                                 <div class="form-group">
                                     <label class="form-label" for="centerCodeInput">كود السنتر (8 إلى 32 حرفًا/رقمًا)</label>
                                     <div style="display:flex; gap:8px;">
-                                        <input type="text" class="form-control no-icon" id="centerCodeInput" minlength="8" maxlength="32" pattern="[A-Za-z0-9-]{8,32}" autocomplete="off" required>
+                                        <input type="text" class="form-control no-icon" id="centerCodeInput" minlength="8" maxlength="32" pattern="[A-Za-z0-9\-]{8,32}" autocomplete="off" required>
                                         <button type="button" class="btn-outline" onclick="generateCenterCode()">توليد</button>
                                     </div>
                                 </div>

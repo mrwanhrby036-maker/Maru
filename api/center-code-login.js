@@ -49,19 +49,37 @@ function serviceAccountFromEnv(env) {
   return serviceAccount;
 }
 
+// isUsed and createdBy are audit-only fields; records created directly in the
+// Firebase console may omit them, so they are optional (but typed if present).
+function codeRecordIssues(record, code) {
+  if (!record || typeof record !== 'object') return ['record is missing or not an object'];
+  const issues = [];
+  if (record.id !== code) issues.push(`id=${JSON.stringify(record.id)} does not match "${code}"`);
+  if (record.centerCode !== code) issues.push(`centerCode=${JSON.stringify(record.centerCode)} does not match "${code}"`);
+  if (typeof record.studentName !== 'string') {
+    issues.push(`studentName is ${typeof record.studentName}, expected string`);
+  } else {
+    const nameLength = record.studentName.trim().length;
+    if (nameLength < 3 || nameLength > 100) issues.push(`studentName length is ${nameLength}, expected 3-100`);
+  }
+  if (record.isUsed !== undefined && typeof record.isUsed !== 'boolean') {
+    issues.push(`isUsed is ${typeof record.isUsed}, expected boolean or absent`);
+  }
+  if (record.createdBy !== undefined && typeof record.createdBy !== 'string') {
+    issues.push(`createdBy is ${typeof record.createdBy}, expected string or absent`);
+  }
+  if (record.createdAt === undefined || record.createdAt === null || record.createdAt === '') {
+    issues.push('createdAt is missing');
+  }
+  if (!STUDENT_UID_PATTERN.test(typeof record.studentUid === 'string' ? record.studentUid : '')) {
+    const uid = JSON.stringify(record.studentUid || null);
+    issues.push(`studentUid=${uid} does not match ${STUDENT_UID_PATTERN}`);
+  }
+  return issues;
+}
+
 function isValidCodeRecord(record, code) {
-  return Boolean(
-    record &&
-    record.id === code &&
-    record.centerCode === code &&
-    typeof record.studentName === 'string' &&
-    record.studentName.trim().length >= 3 &&
-    record.studentName.trim().length <= 100 &&
-    typeof record.isUsed === 'boolean' &&
-    typeof record.createdBy === 'string' &&
-    typeof record.createdAt === 'number' &&
-    STUDENT_UID_PATTERN.test(record.studentUid || '')
-  );
+  return codeRecordIssues(record, code).length === 0;
 }
 
 function createHandler({ adminSdk, env = process.env }) {
@@ -98,12 +116,28 @@ function createHandler({ adminSdk, env = process.env }) {
       const database = adminSdk.database(app);
       const codeRef = database.ref(`centerCodes/${code}`);
       const now = Date.now();
+      let diagnosticsLogged = false;
       const claim = await codeRef.transaction((current) => {
-        if (!isValidCodeRecord(current, code)) return;
+        if (!diagnosticsLogged) {
+          diagnosticsLogged = true;
+          console.log(
+            `[center-code-login] Loaded centerCodes/${code}:`,
+            JSON.stringify(current),
+            `(createdAt type: ${typeof (current && current.createdAt)}, isUsed type: ${typeof (current && current.isUsed)}, createdBy type: ${typeof (current && current.createdBy)})`
+          );
+        }
+        const issues = codeRecordIssues(current, code);
+        if (issues.length) {
+          console.log(`[center-code-login] Rejecting centerCodes/${code}:`, issues);
+          return;
+        }
         return { ...current, isUsed: true, lastUsedAt: now };
       }, undefined, false);
 
       if (!claim.committed || !claim.snapshot.exists()) {
+        console.log(
+          `[center-code-login] Transaction not committed for code "${code}" (committed=${claim.committed}, exists=${claim.snapshot.exists()})`
+        );
         return json(res, 401, { error: 'كود السنتر غير صحيح أو غير متاح' });
       }
 

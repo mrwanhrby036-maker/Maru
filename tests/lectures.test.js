@@ -90,7 +90,7 @@ describe('enrolled course lesson access', () => {
   it('offers permanent center-code login through the server-issued Firebase token', () => {
     assert.match(source, /id="centerCodeLoginTab"/);
     assert.match(source, /الدخول بكود السنتر/);
-    assert.match(source, /id="centerCodeLoginInput"[^>]*pattern="\[A-Za-z0-9-\]\{8,32\}"/);
+    assert.match(source, /id="centerCodeLoginInput"[^>]*pattern="\[A-Za-z0-9\\-\]\{8,32\}"/);
     assert.match(script, /fetch\('\/api\/center-code-login'/);
     assert.match(script, /signInWithCustomToken\(auth, result\.token\)/);
     assert.match(script, /result\.student\?\.name \|\| profile\.name/);
