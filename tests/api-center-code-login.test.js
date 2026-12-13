@@ -177,7 +177,7 @@ describe('center code login endpoint', () => {
     assert.strictEqual(wrongMethod.statusCode, 405);
   });
 
-  it('does not issue a token for a disabled student account', async () => {
+  it('does not issue a token for a disabled or blocked student account', async () => {
     const harness = createHarness({
       [`centerCodes/${CENTER_CODE}`]: validCodeRecord(),
       [`students/${STUDENT_UID}/profile`]: {
@@ -195,5 +195,27 @@ describe('center code login endpoint', () => {
 
     assert.strictEqual(res.statusCode, 403);
     assert.strictEqual(harness.issuedTokens.length, 0);
+  });
+
+  it('rejects a blocked center-code account even when its code is valid', async () => {
+    const harness = createHarness({
+      [`centerCodes/${CENTER_CODE}`]: validCodeRecord(),
+      [`students/${STUDENT_UID}/profile`]: {
+        name: 'أحمد علي',
+        phone: 'كود السنتر',
+        grade: 'غير محدد',
+        active: true,
+        blocked: true,
+      },
+    });
+    const res = response();
+    await harness.handler(
+      { method: 'POST', headers: { host: 'platform.example' }, body: { code: CENTER_CODE } },
+      res
+    );
+
+    assert.strictEqual(res.statusCode, 403);
+    assert.strictEqual(harness.issuedTokens.length, 0);
+    assert.strictEqual(harness.records.get(`students/${STUDENT_UID}/profile`).blocked, true);
   });
 });

@@ -67,11 +67,16 @@ function load(sandbox = {}) {
     const firebase = {
       database() {
         return {
-          ref(p) {
+          ref(p = '') {
             return {
               set(v) {
                 if (failNext) return Promise.reject(new Error('boom'));
                 writes.push({ path: p, value: v });
+                return Promise.resolve();
+              },
+              update(values) {
+                if (failNext) return Promise.reject(new Error('boom'));
+                writes.push({ path: p, value: values });
                 return Promise.resolve();
               },
               remove() {
@@ -137,10 +142,14 @@ describe('admin wallet charges', () => {
     const a = load({ studentsCache: CACHE });
     await a.approveWalletCharge('uid-1', 'req-a');
 
-    assert.deepStrictEqual(a.writes, [
-      { path: 'students/uid-1/wallet', value: 300 }, // 100 + 200
-    ]);
-    assert.deepStrictEqual(a.removes, ['students/uid-1/purchaseRequests/req-a']);
+    assert.deepStrictEqual(a.writes, [{
+      path: '',
+      value: {
+        'students/uid-1/wallet': 300, // 100 + 200
+        'students/uid-1/purchaseRequests/req-a': null,
+      },
+    }]);
+    assert.deepStrictEqual(a.removes, []);
     assert.ok(a.toasts.some((t) => /تم شحن 200/.test(t)), a.toasts.join('|'));
   });
 

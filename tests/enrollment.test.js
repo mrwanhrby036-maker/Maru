@@ -26,46 +26,16 @@ function moduleSource() {
   return m[1];
 }
 
-/** Slice a function by its brace-matched body (string/template aware). */
+/** Slice a top-level function using its consistent indentation. */
 function sliceFunction(src, name) {
-  const start = src.search(new RegExp(`(?:async\\s+)?function\\s+${name}\\s*\\(`));
+  const lines = src.split('\n');
+  const start = lines.findIndex((line) => new RegExp(`^\\s*(?:async\\s+)?function\\s+${name}\\s*\\(`).test(line));
   assert.ok(start >= 0, `missing function ${name}`);
-  const braceStart = src.indexOf('{', start);
-  let depth = 0;
-  let mode = 'code';
-  const exprStack = [];
-  for (let i = braceStart; i < src.length; i++) {
-    const c = src[i];
-    const n = src[i + 1] || '';
-    if (mode === 'code') {
-      if (c === '/' && n === '/') { mode = 'line'; i++; continue; }
-      if (c === '/' && n === '*') { mode = 'block'; i++; continue; }
-      if (c === "'") { mode = 'sq'; continue; }
-      if (c === '"') { mode = 'dq'; continue; }
-      if (c === '`') { mode = 'tmpl'; continue; }
-      if (c === '{') { depth++; continue; }
-      if (c === '}') {
-        depth--;
-        if (exprStack.length && depth === exprStack[exprStack.length - 1]) {
-          exprStack.pop(); mode = 'tmpl'; continue;
-        }
-        if (depth === 0) return src.slice(start, i + 1);
-        continue;
-      }
-      continue;
-    }
-    if (mode === 'line') { if (c === '\n') mode = 'code'; continue; }
-    if (mode === 'block') { if (c === '*' && n === '/') { mode = 'code'; i++; } continue; }
-    if (mode === 'sq') { if (c === '\\') { i++; continue; } if (c === "'") mode = 'code'; continue; }
-    if (mode === 'dq') { if (c === '\\') { i++; continue; } if (c === '"') mode = 'code'; continue; }
-    if (mode === 'tmpl') {
-      if (c === '\\') { i++; continue; }
-      if (c === '`') { mode = 'code'; continue; }
-      if (c === '$' && n === '{') { exprStack.push(depth + 1); depth++; mode = 'code'; i++; continue; }
-      continue;
-    }
+  const indent = lines[start].match(/^\s*/)[0];
+  for (let i = start + 1; i < lines.length; i++) {
+    if (lines[i] === `${indent}}`) return lines.slice(start, i + 1).join('\n');
   }
-  throw new Error(`unbalanced function ${name}`);
+  throw new Error(`could not find the end of ${name}`);
 }
 
 function buildHarness() {

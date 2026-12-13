@@ -55,6 +55,33 @@ describe('Security Rules', () => {
     });
   });
 
+  describe('Students - admin deletion', () => {
+    it('allows an admin to block and unblock a student account', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref('students/student-to-block/profile').set({
+          name: 'طالب', phone: '1234567890', grade: '1', active: true,
+        });
+      });
+      const admin = withAdmin().database();
+      await assertSucceeds(admin.ref('students/student-to-block/profile/blocked').set(true));
+      await assertSucceeds(admin.ref('students/student-to-block/profile/blocked').set(false));
+      await assertFails(withAdmin('student-to-block').database().ref('students/student-to-block/profile/blocked').set(false));
+    });
+
+    it('allows an admin to delete an entire student record', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref('students/remove-me').set({ profile: { name: 'طالب', phone: '1234567890', grade: '1' }, wallet: 50 });
+      });
+      await assertSucceeds(withAdmin().database().ref('students/remove-me').remove());
+      await env.withSecurityRulesDisabled(async (owner) => {
+        const result = await owner.database().ref('students/remove-me').once('value');
+        assert.strictEqual(result.exists(), false);
+      });
+    });
+  });
+
   describe('Students - anonymous rejection', () => {
     it('should reject anonymous writes', async () => {
       const anon = env.unauthenticatedContext();
@@ -62,6 +89,28 @@ describe('Security Rules', () => {
         .ref(`students/uid1/profile`)
         .set({ name: 'Test' });
       await assertFails(result);
+    });
+  });
+
+  describe('Admin wallet-charge approval', () => {
+    it('atomically credits the wallet and removes the matching request', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref('students/charge-student').set({
+          profile: { name: 'طالب', phone: '1234567890', grade: '1', active: true },
+          wallet: 100,
+          purchaseRequests: { request1: { price: 50, requestedAt: 123, type: 'wallet_charge' } },
+        });
+      });
+      await assertSucceeds(withAdmin().database().ref().update({
+        'students/charge-student/wallet': 150,
+        'students/charge-student/purchaseRequests/request1': null,
+      }));
+      await env.withSecurityRulesDisabled(async (owner) => {
+        const snapshot = await owner.database().ref('students/charge-student').once('value');
+        assert.strictEqual(snapshot.val().wallet, 150);
+        assert.strictEqual(snapshot.child('purchaseRequests/request1').exists(), false);
+      });
     });
   });
 
@@ -174,6 +223,32 @@ describe('Security Rules', () => {
       await assertFails(student.ref('lessonIndex').once('value'));
     });
 
+    it('denies lesson access to a blocked center-code account', async () => {
+      const centerUid = `center_${'e'.repeat(32)}`;
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('courses/course-1').set({ title: 'الفيزياء' });
+        await owner.database().ref('students').child(centerUid).set({ profile: { blocked: true } });
+        await owner.database().ref('lessonIndex/course-1/l1').set({ title: 'محاضرة 1' });
+        await owner.database().ref('videos/video-1').set({ title: 'فيديو 1', courseKey: 'course-1' });
+      });
+      const blockedStudent = env.authenticatedContext(centerUid).database();
+      await assertFails(blockedStudent.ref('lessonIndex/course-1').once('value'));
+      await assertFails(blockedStudent.ref('videos/video-1').once('value'));
+    });
+
+    it('lets a server-issued center-code student read every published course lesson index', async () => {
+      const centerUid = `center_${'b'.repeat(32)}`;
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('courses/course-1').set({ title: 'الفيزياء' });
+        await owner.database().ref('courses/course-2').set({ title: 'الكيمياء' });
+        await owner.database().ref('lessonIndex/course-1/l1').set({ title: 'محاضرة 1' });
+        await owner.database().ref('lessonIndex/course-2/l2').set({ title: 'محاضرة 2' });
+      });
+      const centerStudent = env.authenticatedContext(centerUid).database();
+      assert.strictEqual((await assertSucceeds(centerStudent.ref('lessonIndex/course-1').once('value'))).val().l1.title, 'محاضرة 1');
+      assert.strictEqual((await assertSucceeds(centerStudent.ref('lessonIndex/course-2').once('value'))).val().l2.title, 'محاضرة 2');
+    });
+
     it('allows an admin to atomically replace the full lesson index', async () => {
       const admin = withAdmin();
       await env.withSecurityRulesDisabled(async (owner) => {
@@ -236,6 +311,19 @@ describe('Security Rules', () => {
   });
 
   describe('Videos - playback URLs require course enrollment', () => {
+    it('lets a center-code student read videos for all published courses', async () => {
+      const centerUid = `center_${'c'.repeat(32)}`;
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('courses/course-1').set({ title: 'الفيزياء' });
+        await owner.database().ref('courses/course-2').set({ title: 'الكيمياء' });
+        await owner.database().ref('videos/video-1').set({ title: 'محاضرة 1', courseKey: 'course-1' });
+        await owner.database().ref('videos/video-2').set({ title: 'محاضرة 2', courseKey: 'course-2' });
+      });
+      const centerStudent = env.authenticatedContext(centerUid).database();
+      assert.strictEqual((await assertSucceeds(centerStudent.ref('videos/video-1').once('value'))).val().title, 'محاضرة 1');
+      assert.strictEqual((await assertSucceeds(centerStudent.ref('videos/video-2').once('value'))).val().title, 'محاضرة 2');
+    });
+
     it('lets a student read only videos for an enrolled course', async () => {
       await env.withSecurityRulesDisabled(async (owner) => {
         await owner.database().ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
@@ -413,6 +501,25 @@ describe('Security Rules', () => {
   });
 
   describe('Center codes', () => {
+    it('honors legacy string-valued admin flags for admin database access', async () => {
+      const adminUid = 'legacy-string-admin';
+      const code = 'LEGACY1234';
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${adminUid}`).set('true');
+      });
+      const admin = env.authenticatedContext(adminUid).database();
+      await assertSucceeds(admin.ref(`centerCodes/${code}`).set({
+        id: code,
+        centerCode: code,
+        studentName: 'اسم المشرف',
+        studentUid: `center_${'d'.repeat(32)}`,
+        isUsed: false,
+        createdBy: adminUid,
+        createdAt: 1700000000000,
+      }));
+      await assertSucceeds(admin.ref(`centerCodes/${code}`).remove());
+    });
+
     it('allows admins to manage valid codes but keeps code records private from students', async () => {
       const adminUid = 'code-admin';
       const code = 'ABCD2345EF';
@@ -440,6 +547,9 @@ describe('Security Rules', () => {
         ...record,
         studentName: 'اسم آخر',
       }));
+      await assertSucceeds(admin.ref(`centerCodes/${code}`).remove());
+      const deleted = await admin.ref(`centerCodes/${code}`).once('value');
+      assert.strictEqual(deleted.exists(), false);
     });
 
     it('rejects malformed or mismatched code records', async () => {
