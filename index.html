@@ -1113,6 +1113,302 @@
             display: block;
         }
 
+        .platform-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: grid;
+            place-items: center;
+            background: var(--bg-main);
+            color: var(--text-white);
+        }
+
+        .platform-loader[hidden] { display: none; }
+
+        .platform-loader-content {
+            display: grid;
+            justify-items: center;
+            gap: 12px;
+            padding: 28px;
+            text-align: center;
+        }
+
+        /* From Uiverse.io by Pradeepsaranbishnoi - https://uiverse.io/Pradeepsaranbishnoi/tall-fish-38
+        MIT License, Copyright (c) Pradeepsaranbishnoi (Pradeep Saran) */
+        .platform-loader-hand {
+            --skin-color: #E4C560;
+            --tap-speed: 0.6s;
+            --tap-stagger: 0.1s;
+            position: relative;
+            width: 80px;
+            height: 60px;
+            margin-left: 80px;
+        }
+
+        .platform-loader-hand::before {
+            content: '';
+            display: block;
+            width: 180%;
+            height: 75%;
+            position: absolute;
+            top: 70%;
+            right: 20%;
+            background-color: black;
+            border-radius: 40px 10px;
+            filter: blur(10px);
+            opacity: 0.3;
+        }
+
+        .platform-loader-palm {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background-color: var(--skin-color);
+            border-radius: 10px 40px;
+        }
+
+        .platform-loader-thumb {
+            position: absolute;
+            width: 120%;
+            height: 38px;
+            background-color: var(--skin-color);
+            bottom: -18%;
+            right: 1%;
+            transform-origin: calc(100% - 20px) 20px;
+            transform: rotate(-20deg);
+            border-radius: 30px 20px 20px 10px;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+            border-left: 2px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .platform-loader-thumb::after {
+            width: 20%;
+            height: 60%;
+            content: '';
+            background-color: rgba(255, 255, 255, 0.3);
+            position: absolute;
+            bottom: -8%;
+            left: 5px;
+            border-radius: 60% 10% 10% 30%;
+            border-right: 2px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .platform-loader-finger {
+            position: absolute;
+            width: 80%;
+            height: 35px;
+            background-color: var(--skin-color);
+            bottom: 32%;
+            right: 64%;
+            transform-origin: 100% 20px;
+            animation-duration: calc(var(--tap-speed) * 2);
+            animation-timing-function: ease-in-out;
+            animation-iteration-count: infinite;
+            transform: rotate(10deg);
+        }
+
+        .platform-loader-finger::before {
+            content: '';
+            position: absolute;
+            width: 140%;
+            height: 30px;
+            background-color: var(--skin-color);
+            bottom: 8%;
+            right: 65%;
+            transform-origin: calc(100% - 20px) 20px;
+            transform: rotate(-60deg);
+            border-radius: 20px;
+        }
+
+        .platform-loader-finger:nth-child(1) {
+            animation-delay: 0;
+            filter: brightness(70%);
+            animation-name: platform-loader-tap-upper-1;
+        }
+
+        .platform-loader-finger:nth-child(2) {
+            animation-delay: var(--tap-stagger);
+            filter: brightness(80%);
+            animation-name: platform-loader-tap-upper-2;
+        }
+
+        .platform-loader-finger:nth-child(3) {
+            animation-delay: calc(var(--tap-stagger) * 2);
+            filter: brightness(90%);
+            animation-name: platform-loader-tap-upper-3;
+        }
+
+        .platform-loader-finger:nth-child(4) {
+            animation-delay: calc(var(--tap-stagger) * 3);
+            filter: brightness(100%);
+            animation-name: platform-loader-tap-upper-4;
+        }
+
+        @keyframes platform-loader-tap-upper-1 {
+            0%, 50%, 100% { transform: rotate(10deg) scale(0.4); }
+            40% { transform: rotate(50deg) scale(0.4); }
+        }
+
+        @keyframes platform-loader-tap-upper-2 {
+            0%, 50%, 100% { transform: rotate(10deg) scale(0.6); }
+            40% { transform: rotate(50deg) scale(0.6); }
+        }
+
+        @keyframes platform-loader-tap-upper-3 {
+            0%, 50%, 100% { transform: rotate(10deg) scale(0.8); }
+            40% { transform: rotate(50deg) scale(0.8); }
+        }
+
+        @keyframes platform-loader-tap-upper-4 {
+            0%, 50%, 100% { transform: rotate(10deg) scale(1); }
+            40% { transform: rotate(50deg) scale(1); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .platform-loader-finger { animation-duration: 2s; }
+        }
+
+        .student-support-widget {
+            display: none;
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 4500;
+        }
+
+        body.logged-in .student-support-widget { display: block; }
+
+        .student-support-toggle {
+            width: 58px;
+            height: 58px;
+            border: 0;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            color: #fff;
+            font-size: 23px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            touch-action: none;
+            user-select: none;
+            animation: studentSupportFabPulse 2.8s ease-in-out infinite;
+            transition: scale 140ms ease;
+        }
+
+        .student-support-toggle:active { scale: 0.9; }
+        .student-support-toggle.is-dragging { cursor: grabbing; animation-play-state: paused; }
+
+        @keyframes studentSupportFabPulse {
+            0%, 100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+            50% { box-shadow: 0 8px 30px rgba(255, 51, 51, 0.55); }
+        }
+
+        .student-support-panel {
+            position: fixed;
+            display: flex;
+            flex-direction: column;
+            width: min(360px, calc(100vw - 32px));
+            height: min(500px, calc(100vh - 32px));
+            min-height: min(300px, calc(100vh - 32px));
+            overflow: hidden;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .student-support-panel[hidden] { display: none; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .student-support-toggle { animation: none; }
+        }
+
+        .student-support-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: var(--bg-input);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .student-support-close {
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 19px;
+            cursor: pointer;
+        }
+
+        .student-support-messages {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: 9px;
+            overflow-y: auto;
+            padding: 14px;
+        }
+
+        .student-support-message {
+            max-width: 85%;
+            padding: 9px 12px;
+            border-radius: 13px;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .student-support-message.student { align-self: flex-start; background: rgba(255, 51, 51, 0.18); }
+        .student-support-message.admin { align-self: flex-end; background: rgba(92, 230, 156, 0.15); }
+
+        .student-support-message-time {
+            display: block;
+            margin-top: 4px;
+            color: var(--text-muted);
+            font-size: 10px;
+            text-align: left;
+        }
+
+        .student-support-compose {
+            display: flex;
+            gap: 8px;
+            padding: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .student-support-compose[hidden],
+        .student-support-new[hidden] { display: none; }
+
+        .student-support-compose textarea {
+            min-width: 0;
+            flex: 1;
+            resize: none;
+            padding: 9px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-input);
+            color: var(--text-white);
+            font: inherit;
+        }
+
+        .student-support-send,
+        .student-support-new {
+            border: 0;
+            border-radius: 10px;
+            padding: 9px 12px;
+            background: var(--primary-blue);
+            color: #fff;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .student-support-new {
+            margin: 10px;
+            background: var(--accent-green);
+        }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(12px); }
             to { opacity: 1; transform: translateY(0); }
@@ -1714,6 +2010,8 @@
             max-height: min(70vh, 620px);
             object-fit: contain;
             object-position: center top;
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
             animation: heroImageReveal 850ms ease-out both;
         }
 
@@ -1824,6 +2122,34 @@
             overflow: hidden;
         }
 
+        .course-banner.has-cover {
+            background-color: transparent;
+            background-image: none;
+        }
+
+        .course-cover-skeleton {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: linear-gradient(90deg, #263244 25%, #37465b 50%, #263244 75%);
+            background-size: 200% 100%;
+            animation: courseCoverShimmer 1.2s linear infinite;
+        }
+
+        .course-banner.is-loading .course-cover-skeleton,
+        .course-hero.is-loading .course-cover-skeleton {
+            display: block;
+        }
+
+        @keyframes courseCoverShimmer {
+            to { background-position: -200% 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .course-cover-skeleton { animation: none; }
+        }
+
         .banner-green {
             background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 60%, #43a047 100%);
         }
@@ -1851,9 +2177,17 @@
         .course-banner-img {
             position: absolute;
             inset: 0;
+            z-index: 2;
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            background-color: transparent;
+            object-fit: contain;
+            opacity: 0;
+            transition: opacity 180ms ease;
+        }
+
+        .course-banner.has-cover:not(.is-loading) .course-banner-img {
+            opacity: 1;
         }
 
         /* Keep uploaded covers clean; course details are repeated below. */
@@ -2210,7 +2544,7 @@
             width: 100%;
             border-radius: 22px;
             overflow: hidden;
-            background: #0b1220;
+            background-color: transparent;
             box-shadow: var(--shadow-lg);
             aspect-ratio: 16 / 7;
         }
@@ -2218,13 +2552,22 @@
         .course-hero-img {
             position: absolute;
             inset: 0;
+            z-index: 2;
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            background-color: transparent;
+            object-fit: contain;
+            opacity: 0;
+            transition: opacity 180ms ease;
+        }
+
+        .course-hero.is-loaded .course-hero-img {
+            opacity: 1;
         }
 
         .course-hero-fallback {
             position: absolute;
+            z-index: 0;
             inset: 0;
             display: flex;
             align-items: center;
@@ -2238,7 +2581,7 @@
             position: absolute;
             top: 16px;
             right: 16px;
-            z-index: 2;
+            z-index: 3;
         }
 
         .course-page-card {
@@ -2527,6 +2870,34 @@
             text-decoration: underline;
         }
 
+        .login-method-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 0 0 20px;
+            padding: 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--bg-input);
+        }
+
+        .login-method-tab {
+            padding: 9px 7px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--text-muted);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .login-method-tab.active {
+            background: var(--primary-blue);
+            color: #fff;
+        }
+
         .form-grid-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -2574,6 +2945,17 @@
         .form-control:focus {
             border-color: var(--primary-blue);
             box-shadow: 0 0 0 3px rgba(255, 51, 51, 0.15);
+        }
+
+        #loginPhone {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+
+        #loginPhone::-webkit-inner-spin-button,
+        #loginPhone::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
 
         .helper-hint {
@@ -2890,27 +3272,6 @@
             border-color: var(--primary-blue);
         }
 
-        .fab-support {
-            background: var(--primary-blue);
-            color: #fff;
-            border: none;
-            padding: 12px 22px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            box-shadow: 0 8px 25px rgba(255, 51, 51, 0.45);
-            font-size: 15px;
-            font-weight: 800;
-            transition: var(--transition);
-        }
-
-        .fab-support:hover {
-            transform: translateY(-3px);
-            background: var(--primary-blue-hover);
-        }
-
         /* ================= MODALS ================= */
         .modal-backdrop {
             position: fixed;
@@ -3045,6 +3406,19 @@
     </style>
 </head>
 <body>
+
+    <div id="platformLoader" class="platform-loader" role="status" aria-live="polite" aria-busy="true" aria-label="تحميل المحتوى">
+        <div class="platform-loader-content">
+            <div class="platform-loader-hand" aria-hidden="true">
+                <div class="platform-loader-finger"></div>
+                <div class="platform-loader-finger"></div>
+                <div class="platform-loader-finger"></div>
+                <div class="platform-loader-finger"></div>
+                <div class="platform-loader-palm"></div>
+                <div class="platform-loader-thumb"></div>
+            </div>
+        </div>
+    </div>
 
     <!-- ================= GUEST PILL NAVBAR ================= -->
     <header class="navbar-wrapper" id="guestNavbar">
@@ -3231,9 +3605,7 @@
             </div>
         </section>
 
-        <!-- Lectures are NOT a separate section any more: each course card
-             opens its own lessons sheet (openCourseLessons), so the home page
-             stays a clean catalogue of courses. -->
+        <!-- Lessons are available only from a course the student has joined. -->
     </main>
 
     <!-- ================= 2. LOGIN VIEW ================= -->
@@ -3251,18 +3623,23 @@
 
                 <h2 class="auth-title">أهلا تاني! جاهز للمذاكرة؟</h2>
                 <p class="auth-subtitle">
-                    ادخل على حسابك بإدخال رقم الهاتف و كلمة المرور المسجل بهم من قبل.
+                    سجّل دخولك ببياناتك المعتادة أو بكود السنتر.
                 </p>
                 <p class="auth-switch">
                     لا يوجد لديك حساب؟ <span onclick="navigateTo('register')">انشئ حسابك الان !</span>
                 </p>
 
-                <form onsubmit="handleLogin(event)">
+                <div class="login-method-tabs" role="tablist" aria-label="طريقة تسجيل الدخول">
+                    <button class="login-method-tab active" id="phoneLoginTab" type="button" role="tab" aria-selected="true" aria-controls="phoneLoginPanel" onclick="switchLoginMethod('phone')">تسجيل الدخول العادي</button>
+                    <button class="login-method-tab" id="centerCodeLoginTab" type="button" role="tab" aria-selected="false" aria-controls="centerCodeLoginPanel" onclick="switchLoginMethod('center-code')">الدخول بكود السنتر</button>
+                </div>
+
+                <form id="phoneLoginPanel" role="tabpanel" aria-labelledby="phoneLoginTab" onsubmit="handleLogin(event)">
                     <div class="form-group">
                         <label for="loginPhone" class="sr-only">رقم الهاتف</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="tel" class="form-control" id="loginPhone" data-field="phone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel" required>
+                            <input type="number" class="form-control" id="loginPhone" data-field="phone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel" inputmode="numeric" pattern="[0-9]*" min="0" step="1" required>
                         </div>
                     </div>
 
@@ -3275,28 +3652,25 @@
                         </div>
                     </div>
 
-                    <!-- خيار الدخول الاحتياطي بالبريد الإلكتروني -->
-                    <div id="emailBackupSection" style="margin-bottom: 14px;">
-                        <div style="text-align: right;">
-                            <button type="button" onclick="toggleEmailBackupLogin()" id="toggleEmailBackupBtn" style="background:none; border:none; color:var(--text-muted); font-size:12px; cursor:pointer; text-decoration:underline; padding:0;">
-                                <i class="fa-regular fa-envelope"></i> الدخول بالبريد الإلكتروني (طريقة احتياطية)
-                            </button>
-                        </div>
-                        <div class="form-group" id="loginEmailGroup" style="display:none; margin-top:10px;">
-                            <label for="loginEmail" class="sr-only">البريد الإلكتروني (احتياطي)</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-envelope field-icon"></i>
-                                <input type="email" class="form-control ltr-input" id="loginEmail" data-field="email" placeholder="البريد الإلكتروني (مثال: student@domain.com)" autocomplete="email">
-                            </div>
-                        </div>
-                    </div>
-
                     <div style="text-align:left; margin-bottom:22px; font-size:13px; color:var(--text-muted);">
                         هل نسيت كلمة السر؟ <a href="javascript:void(0)" onclick="showToast('ميزة استعادة كلمة المرور قادمة قريباً')">استعادة كلمة المرور</a>
                     </div>
 
                     <button type="submit" class="btn-solid-blue" id="loginSubmitBtn" style="width:100%; padding:14px; font-size:16px;">
                         تسجيل الدخول · <span class="en-label">Login</span>
+                    </button>
+                </form>
+
+                <form id="centerCodeLoginPanel" role="tabpanel" aria-labelledby="centerCodeLoginTab" onsubmit="handleCenterCodeLogin(event)" hidden>
+                    <div class="form-group">
+                        <label for="centerCodeLoginInput" class="sr-only">كود السنتر</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-ticket field-icon"></i>
+                            <input type="text" class="form-control" id="centerCodeLoginInput" placeholder="أدخل كود السنتر" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" minlength="8" maxlength="32" pattern="[A-Za-z0-9-]{8,32}" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-solid-blue" id="centerCodeLoginSubmitBtn" style="width:100%; padding:14px; font-size:16px;">
+                        دخول بالكود
                     </button>
                 </form>
             </div>
@@ -3531,15 +3905,6 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="regEmail" class="sr-only">البريد الإلكتروني</label>
-                            <div class="input-wrapper">
-                                <i class="fa-solid fa-envelope field-icon"></i>
-                                <input type="email" class="form-control ltr-input" id="regEmail" data-field="email" placeholder="البريد الإلكتروني (يتم إنشاؤه تلقائياً من رقم الهاتف)" autocomplete="email">
-                            </div>
-                            <span class="helper-hint">يتم إنشاء الإيميل تلقائياً من رقم الهاتف، ويمكنك تغييره إن أردت</span>
-                        </div>
-
-                        <div class="form-group">
                             <label for="regPassword" class="sr-only">كلمة المرور</label>
                             <div class="input-wrapper">
                                 <i class="fa-solid fa-lock field-icon"></i>
@@ -3630,6 +3995,7 @@
 
             <!-- Cover -->
             <div class="course-hero" id="courseHero">
+                <div class="course-cover-skeleton" aria-hidden="true"></div>
                 <img class="course-hero-img" id="courseHeroImg" alt="" style="display:none;">
                 <div class="course-hero-fallback" id="courseHeroFallback">
                     <i class="fa-solid fa-book-open-reader"></i>
@@ -3708,8 +4074,7 @@
                 <!-- Subscribed courses rendered dynamically -->
             </div>
 
-            <!-- Lectures open from inside each subscribed course card
-                 (openCourseLessons) instead of a duplicate grid here. -->
+            <!-- Enrolled students open lessons from their course cards. -->
         </div>
     </section>
 
@@ -3918,10 +4283,6 @@
             <span>اضغط هنا عشان تكتب ملاحظاتك (Notes)</span>
         </button>
 
-        <button class="fab-support" onclick="contactSupport()">
-            <i class="fa-solid fa-headset"></i>
-            <span>تواصل مع الدعم</span>
-        </button>
     </div>
 
     <!-- ================= MODAL: COURSE DETAILS ================= -->
@@ -3932,7 +4293,7 @@
             <h3 id="modalCourseTitle" style="font-size:22px; font-weight:900; margin:12px 0;">عنوان الكورس</h3>
             <p id="modalCourseDesc" style="color:var(--text-muted); line-height:1.7; font-size:14.5px; margin-bottom:18px;"></p>
             <div style="background:var(--bg-input); padding:14px; border-radius:12px; margin-bottom:20px;">
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <div id="modalLecturesCountRow" style="display:none; justify-content:space-between; margin-bottom:8px;">
                     <span>عدد المحاضرات:</span>
                     <strong id="modalLecturesCount">—</strong>
                 </div>
@@ -4049,11 +4410,30 @@
         </div>
     </footer>
 
+    <div class="student-support-widget" id="studentSupportWidget">
+        <section class="student-support-panel" id="studentSupportPanel" aria-label="محادثة الدعم الفني" hidden>
+            <header class="student-support-header">
+                <strong>الدعم الفني</strong>
+                <button class="student-support-close" type="button" onclick="toggleStudentSupport(false)" aria-label="إغلاق">×</button>
+            </header>
+            <p id="studentSupportNotice" style="padding:8px 14px; color:var(--text-muted); font-size:12px;"></p>
+            <div class="student-support-messages" id="studentSupportMessages" role="log" aria-live="polite"></div>
+            <button class="student-support-new" id="studentSupportNew" type="button" onclick="startStudentSupportChat()" hidden>بدء محادثة جديدة</button>
+            <form class="student-support-compose" id="studentSupportCompose" onsubmit="sendStudentSupportMessage(event)" hidden>
+                <textarea id="studentSupportInput" rows="2" maxlength="2000" placeholder="اكتب رسالتك..." aria-label="اكتب رسالتك"></textarea>
+                <button class="student-support-send" type="submit" aria-label="إرسال"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </section>
+        <button class="student-support-toggle" id="studentSupportToggle" type="button" aria-label="فتح الدعم الفني">
+            <i class="fa-solid fa-headset" aria-hidden="true"></i>
+        </button>
+    </div>
+
     <!-- ================= JAVASCRIPT LOGIC WITH FIREBASE ================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, set, get, update, onValue, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithCustomToken, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         // Your web app's Firebase configuration
         const firebaseConfig = {
@@ -4081,12 +4461,7 @@
         // ------------------------------------------------------------------
         // Page-level state.
         //
-        // These MUST stay above the onAuthStateChanged listener below: that
-        // listener fires synchronously on load, calls renderLectures() ->
-        // visibleLectures() -> reads currentUser, and a `let` declared after
-        // the listener is still in its temporal dead zone at that moment
-        // (ReferenceError: Cannot access 'currentUser' before initialization),
-        // which would take the whole module down for every visitor.
+        // State read by the authentication listener must be initialized first.
         // ------------------------------------------------------------------
         let coursesData = [];
         let currentUser = null;
@@ -4094,19 +4469,66 @@
         let walletBalance = 0;
         let selectedCourse = null;
         let enrolledCourses = [];
-        // Lectures uploaded from the admin panel live under the `videos` node.
-        // They are streamed from Gumlet; this page only needs their metadata.
+        let activeCourseId = null;
+        // Lesson and video reads are limited to the student's enrolled courses.
         let lecturesData = [];
-        let lecturesUnlocked = false;
-        // The public shape of the lectures (`lessonIndex`): title/duration/index
-        // per course, readable even when signed out. It is what lets a guest
-        // see what is inside a course before creating an account. Signed-in
-        // students get the full `videos` node on top of this.
         let lessonIndexData = {};
-        let lessonIndexUnlocked = false;
+        let courseIndexSubscriptions = [];
+        let videoSubscriptions = new Map();
+        let privateLectureRecords = new Map();
+        let catalogueReady = false;
+        let authReady = false;
+        let pendingStudentRedirect = false;
         // Full profile of the signed-in student, so the dashboard can show the
         // real study system / track instead of hardcoded sample values.
         let studentProfile = {};
+        let studentSupportUid = null;
+        let studentSupportChats = {};
+        let stopStudentSupportListener = null;
+
+        function markDataReady() {
+            catalogueReady = true;
+            if (!authReady) return;
+            const loader = document.getElementById('platformLoader');
+            if (!loader) return;
+            loader.setAttribute('aria-busy', 'false');
+            loader.hidden = true;
+        }
+
+        function markAuthReady() {
+            authReady = true;
+            if (catalogueReady) markDataReady();
+        }
+        window.markDataReady = markDataReady;
+
+        function navigateStudentDestination() {
+            if (!catalogueReady) {
+                pendingStudentRedirect = true;
+                return;
+            }
+            pendingStudentRedirect = false;
+            const hasExistingEnrollment = enrolledCourses.some((courseId) =>
+                coursesData.some((course) => course && course.id === courseId));
+            if (hasExistingEnrollment) {
+                navigateTo('my-courses');
+                return;
+            }
+            navigateTo('home');
+            setTimeout(() => {
+                const section = document.getElementById('coursesSection');
+                if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 220);
+        }
+
+        function stopLecturesSync() {
+            courseIndexSubscriptions.forEach((unsubscribe) => unsubscribe());
+            videoSubscriptions.forEach((unsubscribe) => unsubscribe());
+            courseIndexSubscriptions = [];
+            videoSubscriptions.clear();
+            privateLectureRecords.clear();
+            lessonIndexData = {};
+            lecturesData = [];
+        }
 
         // Restore student session on page refresh / F5.
         // Without this, currentUser stays null after reload even though the
@@ -4142,33 +4564,38 @@
                 );
             } catch (err) {
                 console.error('Session restore failed:', err);
+            } finally {
+                markAuthReady();
             }
         }
 
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
             if (user) {
                 if (user.uid === restoredUid) return; // already handled by the login flow
                 restoredUid = user.uid;
                 currentUser = user;
                 document.body.classList.add('logged-in');
-                // Lectures are readable only to signed-in users, so the
-                // listener starts here rather than on page load.
-                startLecturesSync();
-                restoreStudentSession(user);
+                startStudentSupportSync(user.uid);
+                stopLecturesSync();
+                await restoreStudentSession(user);
             } else {
                 currentUser = null;
                 restoredUid = null;
+                enrolledCourses = [];
+                activeCourseId = null;
+                pendingStudentRedirect = false;
                 document.body.classList.remove('logged-in');
+                stopStudentSupportSync();
                 const dash = document.querySelector('[data-testid="dashboard"]');
                 if (dash) dash.classList.add('inactive');
-                // Drop the cached lectures so a different student signing in
-                // never sees the previous student's grade-filtered list.
                 studentProfile = {};
-                lecturesData = [];
-                lecturesUnlocked = false;
-                renderLectures();
-                renderMyLectures();
+                stopLecturesSync();
+                closeLecturePlayer();
+                markAuthReady();
             }
+        }, (err) => {
+            console.error('Authentication state check failed:', err);
+            markAuthReady();
         });
 
         // Note: Anonymous auth removed - database rules now require admin authentication
@@ -4185,19 +4612,36 @@
             return Object.entries(val).map(([key, c]) => ({ ...c, id: c?.id ?? key }));
         }
 
+        let preloadedCourseCoverUrl = '';
+        function preloadFirstCourseCover(courses) {
+            const coverUrl = (courses || []).map(courseCoverUrl).find(Boolean);
+            if (!coverUrl || coverUrl === preloadedCourseCoverUrl) return;
+            let preload = document.getElementById('courseCoverPreload');
+            if (!preload) {
+                preload = document.createElement('link');
+                preload.id = 'courseCoverPreload';
+                preload.rel = 'preload';
+                preload.as = 'image';
+                preload.setAttribute('fetchpriority', 'high');
+                document.head.appendChild(preload);
+            }
+            preload.href = coverUrl;
+            preloadedCourseCoverUrl = coverUrl;
+        }
+
         const coursesRef = ref(db, 'courses');
         onValue(coursesRef, (snapshot) => {
             coursesData = normalizeCourses(snapshot.val());
+            if (currentUser) startLecturesSync();
+            preloadFirstCourseCover(coursesData);
             renderCourses(coursesData);
-            if (typeof window.markDataReady === 'function') {
-                window.markDataReady();
-            }
+            routeAwayFromRemovedCourse();
+            markDataReady();
+            if (currentUser && pendingStudentRedirect) navigateStudentDestination();
+        }, (err) => {
+            console.error('Course catalogue sync failed:', err);
+            markDataReady();
         });
-
-        // Guests read the public lesson index (titles/durations only) so course
-        // cards and the lessons sheet work before sign-in. Signed-in users get
-        // the full `videos` node in addition, inside startLecturesSync().
-        startLessonIndexSync();
 
         // ------------------------------------------------------------------
         // Every-minute resync.
@@ -4208,25 +4652,18 @@
         // lesson counts until F5. This re-reads the public catalogue once a
         // minute and re-renders whatever is on screen; a signed-in student's
         // private data is re-read too so their wallet/enrolments cannot drift.
-        // Cheap on purpose: `courses` + `lessonIndex` are the only reads a
-        // guest can make, and they are small.
+        // Guests only re-read the public course catalogue.
         const DATA_SYNC_INTERVAL_MS = 60 * 1000;
         let dataSyncTimer = null;
 
         async function resyncCatalogue() {
             try {
-                const [coursesSnap, indexSnap] = await Promise.all([
-                    get(coursesRef),
-                    get(ref(db, 'lessonIndex')),
-                ]);
+                const coursesSnap = await get(coursesRef);
                 coursesData = normalizeCourses(coursesSnap.val());
-                const val = indexSnap.val();
-                lessonIndexData = val && typeof val === 'object' ? val : {};
                 renderCourses(coursesData);
+                routeAwayFromRemovedCourse();
                 renderCoursesAfterDataChange();
-                if (typeof window.markDataReady === 'function') {
-                    window.markDataReady();
-                }
+                markDataReady();
                 if (currentUser) {
                     // Private data: safe to re-read only when signed in.
                     await refreshStudentPrivateData(currentUser.uid);
@@ -4247,40 +4684,19 @@
 
         startDataSync();
 
-        // ------------------------------------------------------------------
-        // Lectures (videos node) — uploaded from admin.html to Gumlet.
-        //
-        // The `videos` node is readable to any signed-in user (see
-        // database.rules.json). A visitor who is not signed in must NOT get a
-        // permission error thrown at them, so the listener is only attached
-        // once there is an authenticated user; the error is swallowed until then.
-        // ------------------------------------------------------------------
-        function normalizeVideos(val) {
-            if (!val) return [];
-            const entries = Array.isArray(val)
-                ? val.map((v, i) => [String(i), v])
-                : Object.entries(val);
-            return entries
-                .filter(([, v]) => v && typeof v === 'object' && v.title)
-                .map(([key, v]) => ({ ...v, _key: v.id ?? key }))
-                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        }
-
-        // The public lesson index is subscribed for everyone (guests included),
-        // once per page load, so a course card can say how many lessons it has
-        // and the lessons sheet can list them before sign-in.
-        function startLessonIndexSync() {
-            if (lessonIndexUnlocked) return;
-            lessonIndexUnlocked = true;
-            onValue(ref(db, 'lessonIndex'), (snapshot) => {
-                const val = snapshot.val();
-                lessonIndexData = val && typeof val === 'object' ? val : {};
-                renderCoursesAfterDataChange();
-            }, (err) => {
-                if (err && err.code !== 'PERMISSION_DENIED') {
-                    console.error('Lesson index sync failed:', err);
-                }
-            });
+        function routeAwayFromRemovedCourse() {
+            if (!currentUser) return;
+            const activeView = document.querySelector('.view-section.active')?.id;
+            const hasEnrolledCourse = coursesData.some((course) =>
+                course && enrolledCourses.includes(course.id));
+            const activeCourseExists = coursesData.some((course) =>
+                course && course.id === activeCourseId);
+            if (activeView === 'view-course' && !activeCourseExists) {
+                activeCourseId = null;
+                navigateTo('home');
+            } else if (activeView === 'view-my-courses' && !hasEnrolledCourse) {
+                navigateTo('home');
+            }
         }
 
         // Re-render whatever is currently on screen after a data change, so a
@@ -4313,16 +4729,17 @@
                     walletBalance = Number(walletSnap.val()) || 0;
                     updateBalanceUI();
                 }
-                if (enrolledSnap.exists()) {
-                    const next = Object.entries(enrolledSnap.val())
-                        .map(([key, v]) => (typeof v === 'string' ? v : (v && v.courseId) || key));
-                    const changed = next.length !== enrolledCourses.length ||
-                        next.some((id) => !enrolledCourses.includes(id));
-                    enrolledCourses = next;
-                    if (changed) {
-                        renderEnrolledCourses();
-                        renderCoursesAfterDataChange();
-                    }
+                const next = enrolledSnap.exists()
+                    ? Object.entries(enrolledSnap.val())
+                        .map(([key, v]) => (typeof v === 'string' ? v : (v && v.courseId) || key))
+                    : [];
+                const changed = next.length !== enrolledCourses.length ||
+                    next.some((id) => !enrolledCourses.includes(id));
+                enrolledCourses = next;
+                if (changed) {
+                    startLecturesSync();
+                    renderEnrolledCourses();
+                    renderCoursesAfterDataChange();
                 }
             } catch (err) {
                 if (err && err.code !== 'PERMISSION_DENIED') {
@@ -4331,74 +4748,59 @@
             }
         }
 
+        function refreshPrivateLectureSubscriptions() {
+            const desiredKeys = new Set(
+                Object.values(lessonIndexData)
+                    .flatMap((node) => Object.keys(node || {}))
+            );
+            for (const [key, unsubscribe] of videoSubscriptions) {
+                if (desiredKeys.has(key)) continue;
+                unsubscribe();
+                videoSubscriptions.delete(key);
+                privateLectureRecords.delete(key);
+            }
+            for (const key of desiredKeys) {
+                if (videoSubscriptions.has(key)) continue;
+                const unsubscribe = onValue(ref(db, `videos/${key}`), (snapshot) => {
+                    const lecture = snapshot.val();
+                    if (lecture && lecture.title && enrolledCourses.includes(String(lecture.courseKey || ''))) {
+                        privateLectureRecords.set(key, { ...lecture, _key: key });
+                    } else {
+                        privateLectureRecords.delete(key);
+                    }
+                    lecturesData = [...privateLectureRecords.values()]
+                        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    renderCoursesAfterDataChange();
+                }, (err) => {
+                    console.error(`Enrolled lesson read failed (${key}):`, err);
+                });
+                videoSubscriptions.set(key, unsubscribe);
+            }
+        }
+
         function startLecturesSync() {
-            if (lecturesUnlocked) return;
-            lecturesUnlocked = true;
-            onValue(ref(db, 'videos'), (snapshot) => {
-                lecturesData = normalizeVideos(snapshot.val());
-                // Course cards show lesson counts and borrow lecture covers.
+            stopLecturesSync();
+            if (!currentUser || enrolledCourses.length === 0) {
                 renderCoursesAfterDataChange();
-            }, (err) => {
-                // Permission errors are expected before sign-in; anything else
-                // is worth surfacing in the console for debugging.
-                if (err && err.code !== 'PERMISSION_DENIED') {
-                    console.error('Lectures sync failed:', err);
-                }
+                return;
+            }
+            const courseIds = [...new Set(enrolledCourses.map(String))]
+                .filter((courseId) => coursesData.some((course) => course && course.id === courseId));
+            courseIds.forEach((courseId) => {
+                const unsubscribe = onValue(ref(db, `lessonIndex/${courseId}`), (snapshot) => {
+                    const value = snapshot.val();
+                    lessonIndexData[courseId] = value && typeof value === 'object' ? value : {};
+                    refreshPrivateLectureSubscriptions();
+                    renderCoursesAfterDataChange();
+                }, (err) => {
+                    console.error(`Enrolled course lesson index read failed (${courseId}):`, err);
+                });
+                courseIndexSubscriptions.push(unsubscribe);
             });
         }
 
-        // Grade matching: admin videos use labels like "الصف الثالث الثانوي",
-        // while student profiles are free text ("10" or "3 ثانوي"). Normalize
-        // both sides to a year (1/2/3) and only filter when a year is known,
-        // so a student always sees lectures instead of a wrongly-empty list.
-        function gradeToYear(value) {
-            const text = String(value || '').trim();
-            if (!text) return null;
-            const arabicDigits = { '١': '1', '٢': '2', '٣': '3', '٤': '4' };
-            const normalized = text
-                .replace(/[١٢٣٤]/g, (d) => arabicDigits[d] || d)
-                .replace(/[ةه]/g, 'ه')   // ثانوية / ثانويه
-                .replace(/[إأآا]/g, 'ا'); // الأول / الاول
-            // Ordinals first, so "الثالث الثانوي" is never read as a bare digit.
-            // "تانية"/"تالته" are how students actually write it in WhatsApp-era
-            // Egyptian Arabic, and the admin panel's own labels use "الثاني".
-            if (/ثالث|تالته|تالت|3\s*ث|3sec|3rd/i.test(normalized)) return 3;
-            if (/ثاني|تانيه|تانى|تاني|2\s*ث|2sec|2nd/i.test(normalized)) return 2;
-            if (/اول|1\s*ث|1sec|1st/i.test(normalized)) return 1;
-            const numeric = normalized.match(/\d{1,2}/);
-            if (numeric) {
-                const n = parseInt(numeric[0], 10);
-                if (n >= 10 && n <= 12) return n - 9; // 10 -> 1, 11 -> 2, 12 -> 3
-                if (n >= 1 && n <= 3) return n;
-            }
-            return null;
-        }
-
-        // A lecture is visible to a student when its grade matches theirs
-        // (or the lecture has no grade), or when it is a free trial lecture.
-        // A lesson may be matched to a course by the course's database key
-        // (new lessons save `courseKey`) or, for older data, by course title.
         function lectureBelongsToCourse(lecture, course) {
-            if (!lecture || !course) return false;
-            const storedKey = String(lecture.courseKey || '').trim();
-            if (storedKey && course.id) return storedKey === String(course.id);
-            const wanted = String(course.title || '').trim().toLowerCase();
-            if (!wanted) return false;
-            return String(lecture.course || '').trim().toLowerCase() === wanted;
-        }
-
-        function lectureVisibleForStudent(lecture, studentGrade) {
-            const lectureYear = gradeToYear(lecture.grade);
-            const studentYear = gradeToYear(studentGrade);
-            const gradeOk = !lectureYear || !studentYear || lectureYear === studentYear;
-            const isFreeTrial = /مجان|تجريب/i.test(String(lecture.access || ''));
-            return gradeOk || isFreeTrial;
-        }
-
-        // Lectures for the signed-in student; newest first.
-        function visibleLectures() {
-            const studentGrade = currentUser && currentUser.grade ? currentUser.grade : '';
-            return lecturesData.filter((v) => lectureVisibleForStudent(v, studentGrade));
+            return Boolean(lecture && course && String(lecture.courseKey || '') === String(course.id));
         }
 
         // Escapes text before it is inserted via innerHTML, to prevent stored XSS
@@ -4410,46 +4812,286 @@
             return div.innerHTML;
         }
 
-        // Lectures that belong to one course. The admin form stores the course
-        // *title* on the video record (`course`), so match on that: exact
-        // title, trimmed and case-insensitive.
-        function lecturesForCourse(course) {
-            if (!course) return [];
-            if (currentUser) {
-                return lecturesData
-                    .filter((lecture) => lectureBelongsToCourse(lecture, course))
-                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            }
-            // Signed out: build the list from the public lesson index only
-            // (title / duration / index — no URLs, no descriptions).
-            return lessonEntriesForCourse(course)
-                .map((entry) => ({ ...entry, _public: true }));
+        function studentSupportChatEntries() {
+            return Object.entries(studentSupportChats)
+                .map(([id, chat]) => ({ id, ...chat }))
+                .sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
         }
 
-        // The lesson index is keyed by the course's database key, a slug of its
-        // title, or its title — accept all three so an existing course keeps
-        // working whichever convention the admin data was written with.
-        function lessonEntriesForCourse(course) {
-            if (!course) return [];
-            const wanted = String(course.title || '').trim().toLowerCase();
-            const slug = wanted.replace(/\s+/g, '-');
-            const keys = [String(course.id || ''), slug, wanted].filter(Boolean);
-            for (const key of keys) {
-                const node = lessonIndexData[key];
-                if (!node || typeof node !== 'object') continue;
-                const entries = Object.entries(node)
-                    .filter(([, v]) => v && typeof v === 'object' && v.title)
-                    .map(([k, v]) => ({
-                        _key: k,
-                        title: String(v.title),
-                        duration: String(v.duration || ''),
-                        access: String(v.access || ''),
-                        index: Number(v.index) || 0,
-                    }))
-                    .sort((a, b) => (a.index || 0) - (b.index || 0));
-                if (entries.length) return entries;
+        function currentStudentSupportChat() {
+            const chats = studentSupportChatEntries();
+            return chats.find((chat) => chat.status === 'open') || chats[0] || null;
+        }
+
+        function renderStudentSupport() {
+            const messagesElement = document.getElementById('studentSupportMessages');
+            const composeElement = document.getElementById('studentSupportCompose');
+            const newChatButton = document.getElementById('studentSupportNew');
+            const notice = document.getElementById('studentSupportNotice');
+            if (!messagesElement || !composeElement || !newChatButton || !notice) return;
+
+            const chat = currentStudentSupportChat();
+            messagesElement.replaceChildren();
+            if (!chat) {
+                notice.textContent = 'لا توجد محادثة حالية.';
+                composeElement.hidden = true;
+                newChatButton.hidden = false;
+                return;
             }
-            return [];
+
+            const isOpen = chat.status === 'open';
+            notice.textContent = isOpen
+                ? 'المحادثة مفتوحة مع فريق الدعم.'
+                : 'تم إغلاق المحادثة. يمكنك بدء محادثة جديدة.';
+            const messages = Object.entries(chat.messages || {})
+                .map(([id, message]) => ({ id, ...message }))
+                .sort((a, b) => (a.created_at || 0) - (b.created_at || 0));
+
+            if (!messages.length) {
+                const empty = document.createElement('p');
+                empty.textContent = 'اكتب رسالتك لبدء التواصل مع الدعم.';
+                empty.style.color = 'var(--text-muted)';
+                messagesElement.append(empty);
+            }
+            messages.forEach((message) => {
+                const row = document.createElement('div');
+                row.className = `student-support-message ${message.sender_role === 'student' ? 'student' : 'admin'}`;
+                const body = document.createElement('span');
+                body.textContent = message.message_text || '';
+                const time = document.createElement('small');
+                time.className = 'student-support-message-time';
+                time.textContent = message.created_at
+                    ? new Date(message.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                    : '';
+                row.append(body, time);
+                messagesElement.append(row);
+            });
+
+            composeElement.hidden = !isOpen;
+            newChatButton.hidden = isOpen;
+            messagesElement.scrollTop = messagesElement.scrollHeight;
+            if (!document.getElementById('studentSupportPanel').hidden) {
+                markStudentSupportMessagesRead(chat);
+            }
+        }
+
+        function markStudentSupportMessagesRead(chat) {
+            if (!studentSupportUid) return;
+            Object.entries(chat.messages || {}).forEach(([messageId, message]) => {
+                if (message.sender_role !== 'admin' || message.is_read) return;
+                update(ref(db, `supportChats/${studentSupportUid}/${chat.id}/messages/${messageId}`), {
+                    is_read: true
+                }).catch((err) => console.error('Could not mark support message as read:', err));
+            });
+        }
+
+        function startStudentSupportSync(uid) {
+            if (studentSupportUid === uid && stopStudentSupportListener) return;
+            stopStudentSupportSync();
+            studentSupportUid = uid;
+            stopStudentSupportListener = onValue(ref(db, `supportChats/${uid}`), (snapshot) => {
+                studentSupportChats = snapshot.val() || {};
+                renderStudentSupport();
+            }, (err) => {
+                console.error('Student support chat sync failed:', err);
+                showToast('تعذر تحميل محادثة الدعم الفني');
+            });
+        }
+
+        function stopStudentSupportSync() {
+            if (stopStudentSupportListener) stopStudentSupportListener();
+            stopStudentSupportListener = null;
+            studentSupportUid = null;
+            studentSupportChats = {};
+            const panel = document.getElementById('studentSupportPanel');
+            if (panel) panel.hidden = true;
+        }
+
+        function positionStudentSupportPanel() {
+            const widget = document.getElementById('studentSupportWidget');
+            const panel = document.getElementById('studentSupportPanel');
+            if (!widget || !panel || panel.hidden) return;
+
+            const widgetRect = widget.getBoundingClientRect();
+            const panelWidth = panel.offsetWidth;
+            const panelHeight = panel.offsetHeight;
+            const maxLeft = Math.max(16, window.innerWidth - panelWidth - 16);
+            const maxTop = Math.max(16, window.innerHeight - panelHeight - 16);
+            const left = Math.max(16, Math.min(maxLeft, widgetRect.left + (widgetRect.width - panelWidth) / 2));
+            let top = widgetRect.top - panelHeight - 12;
+            if (top < 16) top = widgetRect.bottom + 12;
+            top = Math.max(16, Math.min(maxTop, top));
+            panel.style.left = `${left}px`;
+            panel.style.top = `${top}px`;
+        }
+
+        function positionStudentSupportWidget(left, top) {
+            const widget = document.getElementById('studentSupportWidget');
+            if (!widget) return;
+            const maxLeft = Math.max(0, window.innerWidth - widget.offsetWidth);
+            const maxTop = Math.max(0, window.innerHeight - widget.offsetHeight);
+            widget.style.left = `${Math.max(0, Math.min(maxLeft, left))}px`;
+            widget.style.top = `${Math.max(0, Math.min(maxTop, top))}px`;
+            widget.style.right = 'auto';
+            widget.style.bottom = 'auto';
+            positionStudentSupportPanel();
+        }
+
+        function initializeStudentSupportFab() {
+            const widget = document.getElementById('studentSupportWidget');
+            const button = document.getElementById('studentSupportToggle');
+            if (!widget || !button) return;
+
+            let drag = null;
+            let suppressClickUntil = 0;
+            button.addEventListener('pointerdown', (event) => {
+                if (event.pointerType === 'mouse' && event.button !== 0) return;
+                const rect = widget.getBoundingClientRect();
+                widget.style.left = `${rect.left}px`;
+                widget.style.top = `${rect.top}px`;
+                widget.style.right = 'auto';
+                widget.style.bottom = 'auto';
+                drag = {
+                    pointerId: event.pointerId,
+                    startX: event.clientX,
+                    startY: event.clientY,
+                    left: rect.left,
+                    top: rect.top,
+                    moved: false
+                };
+                button.classList.add('is-dragging');
+                if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
+            });
+
+            window.addEventListener('pointermove', (event) => {
+                if (!drag || drag.pointerId !== event.pointerId) return;
+                const deltaX = event.clientX - drag.startX;
+                const deltaY = event.clientY - drag.startY;
+                if (!drag.moved && Math.hypot(deltaX, deltaY) < 5) return;
+                drag.moved = true;
+                positionStudentSupportWidget(drag.left + deltaX, drag.top + deltaY);
+            });
+
+            const finishDrag = (event) => {
+                if (!drag || drag.pointerId !== event.pointerId) return;
+                if (drag.moved) suppressClickUntil = Date.now() + 350;
+                drag = null;
+                button.classList.remove('is-dragging');
+            };
+            window.addEventListener('pointerup', finishDrag);
+            window.addEventListener('pointercancel', finishDrag);
+            button.addEventListener('click', (event) => {
+                if (Date.now() < suppressClickUntil) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+                toggleStudentSupport();
+            });
+            window.addEventListener('resize', () => {
+                if (widget.style.left) {
+                    const rect = widget.getBoundingClientRect();
+                    positionStudentSupportWidget(rect.left, rect.top);
+                } else {
+                    positionStudentSupportPanel();
+                }
+            });
+        }
+
+        function toggleStudentSupport(forceOpen) {
+            const panel = document.getElementById('studentSupportPanel');
+            if (!panel) return;
+            panel.hidden = typeof forceOpen === 'boolean' ? !forceOpen : !panel.hidden;
+            if (!panel.hidden) {
+                renderStudentSupport();
+                positionStudentSupportPanel();
+            }
+        }
+        window.toggleStudentSupport = toggleStudentSupport;
+        initializeStudentSupportFab();
+
+        async function startStudentSupportChat() {
+            if (!studentSupportUid) return;
+            const existing = studentSupportChatEntries().find((chat) => chat.status === 'open');
+            if (existing) return;
+
+            const now = Date.now();
+            const chatRef = push(ref(db, `supportChats/${studentSupportUid}`));
+            const chatId = chatRef.key;
+            if (!chatId) {
+                showToast('تعذر بدء محادثة الدعم الفني');
+                return;
+            }
+            try {
+                await update(ref(db, `supportChats/${studentSupportUid}/${chatId}`), {
+                    id: chatId,
+                    student_id: studentSupportUid,
+                    admin_id: '',
+                    status: 'open',
+                    created_at: now,
+                    updated_at: now,
+                    last_message_text: '',
+                    last_message_at: now,
+                    last_sender_id: '',
+                    last_sender_role: ''
+                });
+            } catch (err) {
+                console.error('Could not start support chat:', err);
+                showToast('تعذر بدء المحادثة، حاول مرة أخرى');
+            }
+        }
+        window.startStudentSupportChat = startStudentSupportChat;
+
+        async function sendStudentSupportMessage(event) {
+            event.preventDefault();
+            const chat = currentStudentSupportChat();
+            const input = document.getElementById('studentSupportInput');
+            const messageText = input.value.trim();
+            if (!studentSupportUid || !chat || chat.status !== 'open' || !messageText) return;
+            if (messageText.length > 2000) {
+                showToast('الرسالة أطول من الحد المسموح');
+                return;
+            }
+
+            const messageRef = push(ref(db, `supportChats/${studentSupportUid}/${chat.id}/messages`));
+            const messageId = messageRef.key;
+            if (!messageId) {
+                showToast('تعذر إرسال الرسالة');
+                return;
+            }
+            const now = Date.now();
+            const chatPath = `supportChats/${studentSupportUid}/${chat.id}`;
+            const updates = {
+                [`${chatPath}/messages/${messageId}`]: {
+                    id: messageId,
+                    chat_id: chat.id,
+                    sender_id: studentSupportUid,
+                    sender_role: 'student',
+                    message_text: messageText,
+                    is_read: false,
+                    created_at: now
+                },
+                [`${chatPath}/updated_at`]: now,
+                [`${chatPath}/last_message_text`]: messageText,
+                [`${chatPath}/last_message_at`]: now,
+                [`${chatPath}/last_sender_id`]: studentSupportUid,
+                [`${chatPath}/last_sender_role`]: 'student'
+            };
+            try {
+                await update(ref(db), updates);
+                input.value = '';
+            } catch (err) {
+                console.error('Could not send support message:', err);
+                showToast('تعذر إرسال الرسالة، حاول مرة أخرى');
+            }
+        }
+        window.sendStudentSupportMessage = sendStudentSupportMessage;
+
+        function lecturesForCourse(course) {
+            if (!course || !currentUser || !enrolledCourses.includes(course.id)) return [];
+            return lecturesData
+                .filter((lecture) => lectureBelongsToCourse(lecture, course))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         }
 
         // Course records come from the admin panel. Older/partial records may
@@ -4460,17 +5102,13 @@
             if (!course) return null;
             const title = String(course.title || 'كورس');
             const grade = String(course.gradeLabel || course.grade || '');
-            // A course card is the only place the number of lessons shows, so
-            // count them here from the `videos` node (same name match the
-            // details modal uses: the lecture stores the course *title*).
-            const courseLectures = lecturesForCourse(course);
+            const courseLectures = currentUser && enrolledCourses.includes(course.id)
+                ? lecturesForCourse(course)
+                : [];
             return {
                 ...course,
                 lectureCount: courseLectures.length,
-                // Covers belong to lectures. A course with no cover of its own
-                // borrows the newest lecture cover so the card still has a
-                // photo instead of the flat gradient banner.
-                coverUrl: lectureCoverUrl(course) || lectureCoverUrl(courseLectures[0] || {}),
+                coverUrl: courseCoverUrl(course),
                 title,
                 gradeLabel: grade || 'كل الصفوف',
                 bannerHeading: String(course.bannerHeading || title),
@@ -4509,9 +5147,12 @@
                 return;
             }
 
+            let priorityCoverCount = 0;
             list.forEach(course => {
                 if (!course) return;
-                const isEnrolled = enrolledCourses.includes(course.id);
+                const prioritizeCover = Boolean(course.coverUrl) && priorityCoverCount < 2;
+                if (prioritizeCover) priorityCoverCount++;
+                const isEnrolled = Boolean(currentUser) && enrolledCourses.includes(course.id);
                 const card = document.createElement('div');
                 card.className = 'course-card';
                 // course.id is never interpolated into an inline onclick string:
@@ -4519,8 +5160,8 @@
                 // string (entities are decoded before the attribute's JS runs),
                 // so it is bound safely via data attributes + addEventListener below.
                 card.innerHTML = `
-                    <div class="course-banner ${escapeHtml(course.bannerClass) || 'banner-green'}${course.coverUrl ? ' has-cover' : ''}">
-                        ${course.coverUrl ? `<img class="course-banner-img" src="${escapeHtml(course.coverUrl)}" alt="${escapeHtml(course.title)}" loading="lazy" onerror="this.remove(); this.parentNode.classList.remove('has-cover')">` : ''}
+                    <div class="course-banner ${escapeHtml(course.bannerClass) || 'banner-green'}${course.coverUrl ? ' has-cover is-loading' : ''}">
+                        ${course.coverUrl ? `<div class="course-cover-skeleton" aria-hidden="true"></div><img class="course-banner-img" data-cover-src="${escapeHtml(course.coverUrl)}" alt="${escapeHtml(course.title)}" loading="${prioritizeCover ? 'eager' : 'lazy'}" fetchpriority="${prioritizeCover ? 'high' : 'low'}">` : ''}
                         ${course.mandatory ? '<span class="badge-mandatory">كورس إلزامي</span>' : ''}
                         <span class="badge-grade">${escapeHtml(course.gradeLabel)}</span>
                         <div class="banner-content">
@@ -4539,12 +5180,12 @@
                         </div>
                         <div class="course-meta">
                             <span class="price-tag">${escapeHtml(course.price)} جنيه</span>
-                            <span class="lecture-count-pill">
+                            ${isEnrolled ? `<span class="lecture-count-pill">
                                 <i class="fa-solid fa-clapperboard"></i>
                                 ${course.lectureCount > 0
                                     ? `${course.lectureCount} ${course.lectureCount === 1 ? 'محاضرة' : 'محاضرات'}`
                                     : 'لسه مفيش محاضرات'}
-                            </span>
+                            </span>` : ''}
                             ${(course.startDate || course.endDate) ? `<div class="dates-info">
                                 ${course.startDate ? `<div><i class="fa-regular fa-calendar"></i> ${escapeHtml(course.startDate)}</div>` : ''}
                                 ${course.endDate ? `<div><i class="fa-regular fa-clock"></i> ${escapeHtml(course.endDate)}</div>` : ''}
@@ -4554,22 +5195,30 @@
                             ${escapeHtml(course.desc.substring(0, 85))}${course.desc.length > 85 ? '...' : ''} <a class="course-details-link" style="cursor:pointer; color:var(--primary-blue);">عرض باقي التفاصيل</a>
                         </p>
                         <div class="course-actions">
-                            <button class="btn-outline-blue course-lessons-btn">
-                                <i class="fa-solid fa-clapperboard"></i>
-                                ${isEnrolled ? 'محاضرات الكورس' : 'شوف محاضرات الكورس'}
-                            </button>
                             ${isEnrolled
-                                ? `<button class="btn-solid-blue course-enter-btn"><i class="fa-solid fa-play"></i> الدخول للكورس</button>`
+                                ? `<button class="btn-outline-blue course-lessons-btn"><i class="fa-solid fa-clapperboard"></i> محاضرات الكورس</button>
+                                   <button class="btn-solid-blue course-enter-btn"><i class="fa-solid fa-play"></i> الدخول للكورس</button>`
                                 : `<button class="btn-solid-blue course-subscribe-btn">الإشتراك في الكورس !</button>`}
                         </div>
                     </div>
                 `;
                 card.querySelector('.course-details-link').addEventListener('click', () => openCourseDetails(course.id));
-                card.querySelector('.course-lessons-btn').addEventListener('click', () => openCoursePage(course.id));
+                const lessonsBtn = card.querySelector('.course-lessons-btn');
+                if (lessonsBtn) lessonsBtn.addEventListener('click', () => openCoursePage(course.id));
                 const enterBtn = card.querySelector('.course-enter-btn');
                 if (enterBtn) enterBtn.addEventListener('click', () => enterCourse(course.id));
                 const subscribeBtn = card.querySelector('.course-subscribe-btn');
                 if (subscribeBtn) subscribeBtn.addEventListener('click', () => startSubscription(course.id));
+                const banner = card.querySelector('.course-banner');
+                const cover = card.querySelector('.course-banner-img');
+                if (cover) {
+                    cover.addEventListener('load', () => banner.classList.remove('is-loading'), { once: true });
+                    cover.addEventListener('error', () => {
+                        cover.remove();
+                        banner.classList.remove('has-cover', 'is-loading');
+                    }, { once: true });
+                    cover.src = cover.dataset.coverSrc;
+                }
                 grid.appendChild(card);
             });
         }
@@ -4650,12 +5299,8 @@
             return /^https:\/\//i.test(lecture.videoUrl || '') ? lecture.videoUrl : '';
         }
 
-        // Cover images are uploaded to imgbb by the admin panel and stored on
-        // the lecture record as `coverUrl`. The URL comes from another page, so
-        // it is only rendered when it is a plain https URL (never javascript:,
-        // data: or a protocol-relative path).
-        function lectureCoverUrl(lecture) {
-            const url = String((lecture && lecture.coverUrl) || '').trim();
+        function courseCoverUrl(course) {
+            const url = String((course && course.coverUrl) || '').trim();
             return /^https:\/\/[^\s"'<>]+$/i.test(url) ? url : '';
         }
 
@@ -4680,20 +5325,6 @@
         }
         window.closeLecturePlayer = closeLecturePlayer;
 
-        // Lectures are no longer a standalone grid: they are listed inside
-        // their course (openCourseLessons). These hooks are kept as no-ops so
-        // every existing call site stays valid without a stale page section,
-        // and both delegate to the single re-render path instead.
-        function renderLectures() {
-            renderCoursesAfterDataChange();
-        }
-        window.renderLectures = renderLectures;
-
-        function renderMyLectures() {
-            renderEnrolledCourses();
-        }
-        window.renderMyLectures = renderMyLectures;
-
         // Navigation
         function navigateTo(viewName) {
             document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
@@ -4706,13 +5337,11 @@
             }
             if (viewName === 'my-courses') {
                 renderEnrolledCourses();
-                renderMyLectures();
             }
             if (viewName === 'course') {
                 renderCoursePage();
             }
             if (viewName === 'home') {
-                renderLectures();
                 renderCoursesAfterDataChange();
             }
             if (viewName === 'register') {
@@ -4802,35 +5431,27 @@
         window.togglePasswordVisibility = togglePasswordVisibility;
 
         // Auth Handlers with Realtime Database Sync
+const loginPhoneField = document.getElementById('loginPhone');
+if (loginPhoneField) {
+    loginPhoneField.addEventListener('beforeinput', (event) => {
+        if (event.inputType === 'insertText' && event.data && /[^0-9]/.test(event.data)) {
+            event.preventDefault();
+        }
+    });
+    loginPhoneField.addEventListener('input', () => {
+        const digitsOnly = loginPhoneField.value.replace(/[^0-9]/g, '');
+        if (loginPhoneField.value !== digitsOnly) loginPhoneField.value = digitsOnly;
+    });
+}
+
 function phoneToPseudoEmail(rawPhone) {
     const digitsOnly = rawPhone.replace(/[^0-9]/g, '');
     return `${digitsOnly}@aburadi-students.local`;
 }
 
-function toggleEmailBackupLogin() {
-    const group = document.getElementById('loginEmailGroup');
-    const phoneInput = document.getElementById('loginPhone');
-    const btn = document.getElementById('toggleEmailBackupBtn');
-    if (!group) return;
-    if (group.style.display === 'none') {
-        group.style.display = 'block';
-        if (phoneInput) phoneInput.removeAttribute('required');
-        if (btn) btn.innerHTML = '<i class="fa-solid fa-phone"></i> الدخول برقم الهاتف (الافتراضي)';
-    } else {
-        group.style.display = 'none';
-        if (phoneInput) phoneInput.setAttribute('required', 'required');
-        const emailEl = document.getElementById('loginEmail');
-        if (emailEl) emailEl.value = '';
-        if (btn) btn.innerHTML = '<i class="fa-regular fa-envelope"></i> الدخول بالبريد الإلكتروني (طريقة احتياطية)';
-    }
-}
-window.toggleEmailBackupLogin = toggleEmailBackupLogin;
-
 async function handleLogin(e) {
     e.preventDefault();
-    const phoneInput = document.getElementById('loginPhone') ? document.getElementById('loginPhone').value.trim() : '';
-    const emailEl = document.getElementById('loginEmail');
-    const emailInput = emailEl ? emailEl.value.trim() : '';
+    const phoneInput = document.getElementById('loginPhone').value.trim();
     const passwordInput = document.getElementById('loginPassword').value;
 
     if (!passwordInput) {
@@ -4838,33 +5459,16 @@ async function handleLogin(e) {
         return;
     }
 
-    let email = '';
-    if (emailInput) {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput)) {
-            showToast('البريد الإلكتروني غير صالح');
-            return;
-        }
-        email = emailInput;
-    } else {
-        if (!phoneInput) {
-            showToast('يرجى إدخال رقم الهاتف');
-            return;
-        }
-        if (phoneInput.includes('@')) {
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(phoneInput)) {
-                showToast('البريد الإلكتروني غير صالح');
-                return;
-            }
-            email = phoneInput;
-        } else {
-            const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
-            if (digitsOnly.length < 10 || digitsOnly.length > 15) {
-                showToast('رقم الهاتف غير صالح');
-                return;
-            }
-            email = phoneToPseudoEmail(digitsOnly);
-        }
+    if (!phoneInput) {
+        showToast('يرجى إدخال رقم الهاتف');
+        return;
     }
+    const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
+    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+        showToast('رقم الهاتف غير صالح');
+        return;
+    }
+    const email = phoneToPseudoEmail(digitsOnly);
 
     const submitBtn = document.getElementById('loginSubmitBtn');
     setButtonLoading(submitBtn, 'جاري تسجيل الدخول...');
@@ -4918,6 +5522,96 @@ async function handleLogin(e) {
     }
 }
 window.handleLogin = handleLogin;
+
+function switchLoginMethod(method) {
+    const useCode = method === 'center-code';
+    const normalPanel = document.getElementById('phoneLoginPanel');
+    const codePanel = document.getElementById('centerCodeLoginPanel');
+    const normalTab = document.getElementById('phoneLoginTab');
+    const codeTab = document.getElementById('centerCodeLoginTab');
+    if (!normalPanel || !codePanel || !normalTab || !codeTab) return;
+    normalPanel.hidden = useCode;
+    codePanel.hidden = !useCode;
+    normalTab.classList.toggle('active', !useCode);
+    codeTab.classList.toggle('active', useCode);
+    normalTab.setAttribute('aria-selected', String(!useCode));
+    codeTab.setAttribute('aria-selected', String(useCode));
+}
+window.switchLoginMethod = switchLoginMethod;
+
+const centerCodeInput = document.getElementById('centerCodeLoginInput');
+if (centerCodeInput) {
+    centerCodeInput.addEventListener('input', () => {
+        centerCodeInput.value = centerCodeInput.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    });
+}
+
+async function handleCenterCodeLogin(event) {
+    event.preventDefault();
+    const input = document.getElementById('centerCodeLoginInput');
+    const code = input.value.trim().toUpperCase();
+    if (!/^[A-Z0-9-]{8,32}$/.test(code)) {
+        showToast('أدخل كود سنتر صحيحًا');
+        return;
+    }
+
+    const submitButton = document.getElementById('centerCodeLoginSubmitBtn');
+    setButtonLoading(submitButton, 'جاري التحقق من الكود...');
+    let signedInUid = null;
+    try {
+        const response = await fetch('/api/center-code-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code }),
+            cache: 'no-store'
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.token) {
+            throw new Error(result.error || 'تعذر تسجيل الدخول بهذا الكود');
+        }
+
+        const credential = await signInWithCustomToken(auth, result.token);
+        const studentUid = credential.user.uid;
+        signedInUid = studentUid;
+        restoredUid = studentUid;
+        const [profileSnap, walletSnap, enrolledSnap, notesSnap] = await Promise.all([
+            get(ref(db, `students/${studentUid}/profile`)),
+            get(ref(db, `students/${studentUid}/wallet`)),
+            get(ref(db, `students/${studentUid}/enrolledCourses`)),
+            get(ref(db, `students/${studentUid}/notes`))
+        ]);
+        if (!profileSnap.exists()) {
+            await signOut(auth);
+            throw new Error('تعذر تحميل بيانات الطالب، تواصل مع إدارة المنصة');
+        }
+
+        const profile = profileSnap.val();
+        studentProfile = profile;
+        loginSuccess(
+            studentUid,
+            result.student?.name || profile.name,
+            profile.grade,
+            profile.phone,
+            walletSnap.exists() ? walletSnap.val() : 0,
+            enrolledSnap.exists()
+                ? Object.entries(enrolledSnap.val()).map(([key, value]) =>
+                    typeof value === 'string' ? value : (value.courseId ?? key))
+                : [],
+            profile.watchPct,
+            profile.examAvg,
+            notesSnap.exists() ? notesSnap.val() : null
+        );
+    } catch (error) {
+        console.error('Center code sign-in failed:', error);
+        if (signedInUid && auth.currentUser?.uid === signedInUid) {
+            await signOut(auth).catch((signOutError) => console.error('Center code sign-out failed:', signOutError));
+        }
+        showToast(error.message || 'تعذر تسجيل الدخول، تأكد من الكود وحاول مرة أخرى');
+    } finally {
+        resetButtonLoading(submitButton);
+    }
+}
+window.handleCenterCodeLogin = handleCenterCodeLogin;
 
 // Multi-step Registration Wizard Logic
 let currentRegStep = 1;
@@ -5079,14 +5773,7 @@ async function handleRegister(e) {
         return;
     }
 
-    // The email is derived from the phone number; an explicitly entered
-    // email (if any) is used instead and must be well-formed.
-    const emailInput = document.getElementById('regEmail').value.trim();
-    const email = emailInput || phoneToPseudoEmail(digitsOnlyPhone);
-    if (emailInput && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showToast('البريد الإلكتروني غير صالح');
-        return;
-    }
+    const email = phoneToPseudoEmail(digitsOnlyPhone);
     if (nationalId && !/^[0-9]{14}$/.test(nationalId)) {
         showToast('الرقم القومي يجب أن يتكون من 14 رقم');
         return;
@@ -5160,19 +5847,13 @@ async function handleRegister(e) {
 }
 window.handleRegister = handleRegister;
 
-// Keep the derived email field in sync with the phone number, but only until
-// the user types a custom email of their own.
-document.getElementById('regPhone').addEventListener('input', function () {
-    const emailField = document.getElementById('regEmail');
-    if (emailField && !emailField.value.trim()) {
-        emailField.value = phoneToPseudoEmail(this.value);
-    }
-});
-
         function loginSuccess(studentUid, name, grade, phone, balance, enrolled, watchPct, examAvg, notes) {
             currentUser = { uid: studentUid, name, grade, phone };
+            document.body.classList.add('logged-in');
+            startStudentSupportSync(studentUid);
             walletBalance = balance;
             enrolledCourses = enrolled;
+            startLecturesSync();
 
             document.getElementById('guestNavbar').style.display = 'none';
             document.getElementById('studentTopbar').classList.add('active');
@@ -5191,28 +5872,9 @@ document.getElementById('regPhone').addEventListener('input', function () {
             updateAcademicStatsUI(watchPct, examAvg);
             renderStudentNotes(notes);
             renderEnrolledCourses();
-            // Lesson counts and covers on the course cards come from the videos
-            // node, which is only readable once signed in — re-render so the
-            // cards fill in immediately instead of after the next data event.
             renderCoursesAfterDataChange();
-            renderLectures();
-            renderMyLectures();
 
-            // Where the student lands after signing in:
-            //  - never straight onto "بيانات حسابي"; that page is reached from
-            //    the menu, not forced on someone who just logged in;
-            //  - a student with no subscription goes to the courses page so
-            //    the next action is obvious (pick a course and subscribe);
-            //  - a subscribed student goes to "كورساتك" to start watching.
-            if (enrolled && enrolled.length > 0) {
-                navigateTo('my-courses');
-            } else {
-                navigateTo('home');
-                setTimeout(() => {
-                    const sec = document.getElementById('coursesSection');
-                    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 220);
-            }
+            navigateStudentDestination();
         }
 
         // Renders the student's real watch-percentage / exam-average (from their
@@ -5242,12 +5904,12 @@ document.getElementById('regPhone').addEventListener('input', function () {
         function logoutUser() {
             signOut(auth).catch(console.error);
             currentUser = null;
+            document.body.classList.remove('logged-in');
+            stopStudentSupportSync();
             studentProfile = {};
-            lecturesData = [];
-            lecturesUnlocked = false;
-            closeLecturePlayer();
-            renderLectures();
-            renderMyLectures();
+            enrolledCourses = [];
+            activeCourseId = null;
+            stopLecturesSync();
             toggleSidebar(false);
             document.getElementById('guestNavbar').style.display = 'block';
             document.getElementById('studentTopbar').classList.remove('active');
@@ -5261,6 +5923,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
         function openCourseDetails(id) {
             const course = coursesData.find(c => c && c.id === id);
             if (!course) return;
+            const isEnrolled = Boolean(currentUser) && enrolledCourses.includes(course.id);
             document.getElementById('modalGradeBadge').textContent = course.gradeLabel;
             document.getElementById('modalCourseTitle').textContent = course.title;
             document.getElementById('modalCourseDesc').textContent = course.desc;
@@ -5268,16 +5931,19 @@ document.getElementById('regPhone').addEventListener('input', function () {
 
             // Real lecture count for this course (was hardcoded "12 محاضرة").
             const countEl = document.getElementById('modalLecturesCount');
-            if (countEl) {
+            const countRow = document.getElementById('modalLecturesCountRow');
+            if (countEl && countRow) {
+                countRow.style.display = isEnrolled ? 'flex' : 'none';
                 const matching = lecturesForCourse(course);
-                countEl.textContent = currentUser
-                    ? (matching.length > 0 ? `${matching.length} محاضرة` : 'لسه مفيش محاضرات')
-                    : `${matching.length} محاضرة`;
+                countEl.textContent = matching.length > 0 ? `${matching.length} محاضرة` : 'لسه مفيش محاضرات';
             }
 
-            document.getElementById('modalSubscribeBtn').onclick = () => {
+            const action = document.getElementById('modalSubscribeBtn');
+            action.textContent = isEnrolled ? 'عرض دروس الكورس' : 'الاشتراك في الكورس الآن';
+            action.onclick = () => {
                 closeModal('courseDetailsModal');
-                startSubscription(course.id);
+                if (isEnrolled) openCoursePage(course.id);
+                else startSubscription(course.id);
             };
             document.getElementById('courseDetailsModal').classList.add('active');
         }
@@ -5289,44 +5955,62 @@ document.getElementById('regPhone').addEventListener('input', function () {
         // The course is the only thing with a picture: a full-width cover, the
         // title/description, the price and the instructor. Its lessons are an
         // accordion of plain rows — number, title, duration, and a watch
-        // button once the student is subscribed. A guest may open the course
-        // and expand a lesson (that is the preview that sells the course), but
-        // the button asks them to sign in, then to subscribe.
+        // button once the student is subscribed. Only enrolled students may
+        // open the lesson page or fetch a video's playback URL.
         // ------------------------------------------------------------------
-        let activeCourseId = null;
-
         function openCoursePage(id) {
             const course = coursesData.find((c) => c && c.id === id);
             if (!course) return;
+            if (!currentUser || !enrolledCourses.includes(id)) {
+                showToast('محتوى الدروس متاح للمشتركين في الكورس فقط');
+                return;
+            }
             activeCourseId = id;
             renderCoursePage();
             navigateTo('course');
         }
-        // Kept for existing call sites: the old name opened a small sheet.
-        function openCourseLessons(id) {
-            openCoursePage(id);
-        }
-
         function renderCoursePage() {
             const course = coursesData.find((c) => c && c.id === activeCourseId);
             if (!course) return;
+            if (!currentUser || !enrolledCourses.includes(course.id)) {
+                activeCourseId = null;
+                navigateTo('home');
+                return;
+            }
             const presented = presentCourse(course);
             const lessons = lecturesForCourse(course);
-            const enrolled = enrolledCourses.includes(course.id);
 
-            // Cover
             const img = document.getElementById('courseHeroImg');
+            const hero = document.getElementById('courseHero');
             const fallback = document.getElementById('courseHeroFallback');
+            const loadToken = String(Number(img.dataset.loadToken || 0) + 1);
+            img.dataset.loadToken = loadToken;
+            img.onload = null;
+            img.onerror = null;
+            img.removeAttribute('src');
+            img.style.display = 'none';
+            hero.classList.remove('is-loading', 'is-loaded');
+            if (fallback) fallback.style.display = 'flex';
             if (presented.coverUrl) {
-                img.src = presented.coverUrl;
+                hero.classList.add('is-loading');
                 img.alt = presented.title;
+                img.loading = 'eager';
+                img.setAttribute('fetchpriority', 'high');
+                img.onload = () => {
+                    if (img.dataset.loadToken !== loadToken) return;
+                    hero.classList.remove('is-loading');
+                    hero.classList.add('is-loaded');
+                    img.style.display = 'block';
+                    if (fallback) fallback.style.display = 'none';
+                };
+                img.onerror = () => {
+                    if (img.dataset.loadToken !== loadToken) return;
+                    hero.classList.remove('is-loading', 'is-loaded');
+                    img.style.display = 'none';
+                    if (fallback) fallback.style.display = 'flex';
+                };
                 img.style.display = 'block';
-                if (fallback) fallback.style.display = 'none';
-                img.onerror = () => { img.style.display = 'none'; if (fallback) fallback.style.display = 'flex'; };
-            } else {
-                img.removeAttribute('src');
-                img.style.display = 'none';
-                if (fallback) fallback.style.display = 'flex';
+                img.src = presented.coverUrl;
             }
 
             document.getElementById('coursePageGrade').textContent = presented.gradeLabel;
@@ -5347,31 +6031,20 @@ document.getElementById('regPhone').addEventListener('input', function () {
             });
 
             const enrolledBadge = document.getElementById('coursePageEnrolledBadge');
-            if (enrolledBadge) enrolledBadge.style.display = enrolled ? 'inline-flex' : 'none';
+            if (enrolledBadge) enrolledBadge.style.display = 'inline-flex';
 
-            // Action button: sign in -> subscribe -> open the first lesson.
             const actionBtn = document.getElementById('coursePageActionBtn');
-            actionBtn.innerHTML = enrolled
-                ? '<i class="fa-solid fa-circle-play"></i> ابدأ من أول محاضرة'
-                : currentUser
-                    ? '<i class="fa-solid fa-graduation-cap"></i> اشترك في الكورس'
-                    : '<i class="fa-solid fa-right-to-bracket"></i> سجّل حسابك واشترك';
+            actionBtn.innerHTML = '<i class="fa-solid fa-circle-play"></i> ابدأ من أول محاضرة';
             actionBtn.onclick = () => {
-                if (!currentUser) { showToast('سجّل دخولك الأول عشان تشترك في الكورس'); navigateTo('login'); return; }
-                if (!enrolled) { startSubscription(course.id); return; }
                 const first = lessons.find((l) => lecturePlayerUrl(l));
-                if (first) playLesson(first, presented.title);
+                if (first) playLesson(first, presented.title, course.id);
                 else showToast('الفيديوهات لسه بتتجهز على Gumlet — استنى شوية وجرب تاني');
             };
 
             const hint = document.getElementById('coursePageHint');
             hint.textContent = lessons.length === 0
                 ? 'الإدارة لسه مضافتش محاضرات للكورس ده — هتلاقيها هنا أول ما تتنشر.'
-                : enrolled
-                    ? 'كل الدروس مفتوحة ليك — اضغط على الدرس عشان تفتحه وتشغّل الفيديو.'
-                    : currentUser
-                        ? 'دي كل دروس الكورس. اشترك عشان تفتحها كلها وتشغّل الفيديوهات.'
-                        : 'دي كل دروس الكورس — المشاهدة للمشتركين. سجّل حسابك عشان تشترك وتفتح الدروس.';
+                : 'كل الدروس مفتوحة ليك — اضغط على الدرس عشان تفتحه وتشغّل الفيديو.';
 
             // Lessons accordion
             const list = document.getElementById('coursePageLessons');
@@ -5379,27 +6052,18 @@ document.getElementById('regPhone').addEventListener('input', function () {
             lessons.forEach((lesson, index) => {
                 const item = document.createElement('div');
                 item.className = 'lesson-item';
-                const freeTrial = /مجان|تجريب/i.test(String(lesson.access || ''));
-                const playable = Boolean(currentUser) && (enrolled || freeTrial);
-
                 item.innerHTML = `
                     <button type="button" class="lesson-head" aria-expanded="false">
                         <span class="lesson-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                         <span class="lesson-head-main">
                             <span class="lesson-title">${index + 1}. ${escapeHtml(lesson.title || 'محاضرة')}</span>
-                            <span class="lesson-note">${freeTrial ? 'محاضرة مجانية — اضغط لعرض التفاصيل' : 'اضغط لعرض تفاصيل الدرس والمشاهدة'}</span>
+                            <span class="lesson-note">اضغط لعرض تفاصيل الدرس والمشاهدة</span>
                         </span>
                         <span class="lesson-duration">${escapeHtml(lesson.duration || '')}</span>
                     </button>
                     <div class="lesson-body">
-                        ${playable
-                            ? `<button type="button" class="lesson-action"><i class="fa-solid fa-play"></i> مشاهدة</button>`
-                            : `<button type="button" class="lesson-action locked"><i class="fa-solid fa-lock"></i> ${currentUser ? 'للمشتركين' : 'سجّل دخولك'}</button>`}
-                        <p class="lesson-body-note">${playable
-                            ? 'الفيديو بيُبث مباشرة من Gumlet — لو ظهر «جاري المعالجة» استنى دقيقة وجرب تاني.'
-                            : (currentUser
-                                ? 'الدرس ده ضمن الكورس — اشترك عشان تفتح كل المحاضرات.'
-                                : 'سجّل حسابك، وبعدها اشترك في الكورس عشان تفتح المحاضرات.')}</p>
+                        <button type="button" class="lesson-action"><i class="fa-solid fa-play"></i> مشاهدة</button>
+                        <p class="lesson-body-note">الفيديو بيُبث مباشرة من Gumlet — لو ظهر «جاري المعالجة» استنى دقيقة وجرب تاني.</p>
                     </div>
                 `;
 
@@ -5411,17 +6075,7 @@ document.getElementById('regPhone').addEventListener('input', function () {
 
                 item.querySelector('.lesson-action').addEventListener('click', (ev) => {
                     ev.stopPropagation();
-                    if (!currentUser) {
-                        showToast('سجّل دخولك الأول عشان تشوف المحاضرات');
-                        navigateTo('login');
-                        return;
-                    }
-                    if (!enrolled && !freeTrial) {
-                        showToast('المحاضرات دي للمشتركين في الكورس — اشترك عشان تفتحها');
-                        startSubscription(course.id);
-                        return;
-                    }
-                    playLesson(lesson, presented.title);
+                    playLesson(lesson, presented.title, course.id);
                 });
 
                 list.appendChild(item);
@@ -5431,7 +6085,11 @@ document.getElementById('regPhone').addEventListener('input', function () {
         window.openCoursePage = openCoursePage;
 
         // Play one lesson in the Gumlet modal.
-        function playLesson(lesson, courseTitle) {
+        function playLesson(lesson, courseTitle, courseId) {
+            if (!currentUser || !courseId || !enrolledCourses.includes(courseId)) {
+                showToast('الفيديوهات متاحة للمشتركين في الكورس فقط');
+                return;
+            }
             const url = lecturePlayerUrl(lesson);
             if (!url) {
                 showToast('الفيديو لسه بيتجهز على Gumlet — استنى دقيقة وجرب تاني');
@@ -5440,8 +6098,6 @@ document.getElementById('regPhone').addEventListener('input', function () {
             openLecturePlayer(lesson.title || courseTitle || 'المحاضرة', url);
         }
 
-        window.openCourseLessons = openCourseLessons;
-
         function enterCourse(id) {
             if (!currentUser) {
                 showToast('يرجى تسجيل الدخول أولاً للدخول إلى محتوى الكورس');
@@ -5449,19 +6105,9 @@ document.getElementById('regPhone').addEventListener('input', function () {
                 return;
             }
             if (enrolledCourses.includes(id)) {
-                // Lessons live inside the course: the course page lists them,
-                // unlocked, exactly like the reference platform.
                 openCoursePage(id);
             } else {
-                showToast('أنت غير مشترك في هذا الكورس بعد. أرسل طلب اشتراك للإدارة للموافقة عليه');
-                // Auto-open invoice modal to request enrollment
-                selectedCourse = coursesData.find(c => c && c.id === id);
-                if (selectedCourse) {
-                    document.getElementById('invoiceCourseName').textContent = selectedCourse.title;
-                    document.getElementById('invoiceBasePrice').textContent = selectedCourse.price + '.00 جنيهًا';
-                    document.getElementById('invoiceFinalPrice').textContent = selectedCourse.price + ' جنيهًا';
-                    navigateTo('invoice');
-                }
+                startSubscription(id);
             }
         }
         window.enterCourse = enterCourse;
@@ -5527,10 +6173,9 @@ document.getElementById('regPhone').addEventListener('input', function () {
 
                 walletBalance = Number(walletBalance) - price;
                 enrolledCourses = enrolledCourses.concat(selectedCourse.id);
+                startLecturesSync();
                 updateBalanceUI();
                 renderEnrolledCourses();
-                renderLectures();
-                renderMyLectures();
                 closeModal('courseDetailsModal');
 
                 const finished = selectedCourse;
@@ -5653,23 +6298,6 @@ document.getElementById('regPhone').addEventListener('input', function () {
             document.getElementById('termsModal').classList.add('active');
         }
         window.openTermsModal = openTermsModal;
-
-        // Single source of truth for "how to reach support" so every button on the
-        // site gives the same, honest answer instead of some claiming a WhatsApp
-        // chat or an SMS code that don't actually exist yet.
-        // Platform owner: once a real WhatsApp number is available, set it here
-        // (digits only, with country code, e.g. "201012345678") to switch every
-        // "contact support" action straight to a wa.me chat automatically.
-        const SUPPORT_WHATSAPP_NUMBER = '';
-
-        function contactSupport() {
-            if (SUPPORT_WHATSAPP_NUMBER) {
-                window.open(`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`, '_blank', 'noopener,noreferrer');
-                return;
-            }
-            showToast('للتواصل مع فريق الدعم، استخدم وسائل التواصل الموضحة أسفل الصفحة');
-        }
-        window.contactSupport = contactSupport;
 
         function showToast(msg) {
             const toast = document.getElementById('toastBox');

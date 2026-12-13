@@ -92,6 +92,42 @@ describe('index.html stylesheet coverage', () => {
     }
   });
 
+  it('keeps a skeleton visible inside course cover containers while loading', () => {
+    assert.ok(defined.has('course-cover-skeleton'));
+    assert.match(src, /\.course-banner\.is-loading \.course-cover-skeleton/);
+    assert.match(src, /\.course-hero\.is-loading \.course-cover-skeleton/);
+    assert.match(src, /prefers-reduced-motion:\s*reduce/);
+  });
+
+  it('fades the bottom of the home hero image into the page background', () => {
+    assert.match(src, /\.hero-illustration img\s*\{[^}]*-webkit-mask-image:\s*linear-gradient\(to bottom,[^}]*transparent 100%\)/);
+    assert.match(src, /\.hero-illustration img\s*\{[^}]*mask-image:\s*linear-gradient\(to bottom,[^}]*transparent 100%\)/);
+  });
+
+  it('shows an accessible platform loader until initial data is ready', () => {
+    assert.ok(defined.has('platform-loader'));
+    assert.ok(defined.has('platform-loader-hand'));
+    assert.ok(defined.has('platform-loader-finger'));
+    assert.ok(defined.has('platform-loader-palm'));
+    assert.ok(defined.has('platform-loader-thumb'));
+    assert.match(src, /From Uiverse\.io by Pradeepsaranbishnoi/);
+    assert.match(src, /id="platformLoader"[^>]*role="status"[^>]*aria-live="polite"/);
+    assert.match(src, /loader\.hidden = true/);
+  });
+
+  it('uses only the bounded, animated support chat FAB for signed-in students', () => {
+    assert.ok(defined.has('student-support-widget'));
+    assert.match(src, /body\.logged-in \.student-support-widget\s*\{\s*display:\s*block/);
+    assert.match(src, /id="studentSupportPanel"[^>]*aria-label="محادثة الدعم الفني"/);
+    assert.match(src, /id="studentSupportCompose"[^>]*onsubmit="sendStudentSupportMessage\(event\)"/);
+    assert.doesNotMatch(src, /class="fab-support"/);
+    assert.doesNotMatch(src, /function contactSupport\(/);
+    assert.match(src, /animation:\s*studentSupportFabPulse/);
+    assert.match(src, /button\.addEventListener\('pointerdown'/);
+    assert.match(src, /window\.addEventListener\('pointermove'/);
+    assert.match(src, /Math\.max\(0, Math\.min\(maxLeft, left\)\)/);
+  });
+
   it('has a rule for every class used in the markup', () => {
     const missing = [...used].filter((c) => !defined.has(c) && !ALLOWED.has(c)).sort();
     assert.deepStrictEqual(missing, [], `classes without CSS: ${missing.join(', ')}`);

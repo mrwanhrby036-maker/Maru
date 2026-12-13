@@ -154,11 +154,13 @@ const server = http.createServer(async (req, res) => {
 
 loadDotEnv();
 server.listen(PORT, '0.0.0.0', () => {
-  const missing = ['IMGBB_API_KEY', 'GUMLET_PAT'].filter((k) => !process.env[k]);
+  const missing = ['IMGBB_API_KEY', 'GUMLET_PAT', 'FIREBASE_SERVICE_ACCOUNT', 'FIREBASE_DATABASE_URL']
+      .filter((k) => !process.env[k]);
   console.log(`Serving ${ROOT}`);
   console.log(`  http://localhost:${PORT}/index.html    (student)`);
   console.log(`  http://localhost:${PORT}/admin.html    (admin)`);
   console.log(`  http://localhost:${PORT}/api/cover     (imgbb covers)`);
+  console.log(`  http://localhost:${PORT}/api/center-code-login (center-code auth)`);
 
   // Be explicit, because this is the #1 confusing symptom: the local server
   // cannot read Vercel's environment variables, so the admin's "test the

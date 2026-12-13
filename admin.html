@@ -711,7 +711,7 @@
             border-style: solid;
             border-color: var(--accent-mint);
             padding: 0;
-            background: #000;
+            background-color: transparent;
         }
 
         .cover-picker.has-cover .cover-placeholder {
@@ -722,7 +722,8 @@
             display: none;
             width: 100%;
             aspect-ratio: 16 / 9;
-            object-fit: cover;
+            background-color: transparent;
+            object-fit: contain;
         }
 
         .cover-picker.has-cover .cover-preview {
@@ -998,6 +999,152 @@
             font-weight: 800;
         }
 
+        .support-admin-layout {
+            display: grid;
+            grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+            gap: 16px;
+            min-height: 520px;
+        }
+
+        .support-admin-list,
+        .support-admin-conversation {
+            min-width: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .support-admin-list {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .support-admin-chat-button {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            padding: 13px;
+            border: 0;
+            border-bottom: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-white);
+            text-align: right;
+            cursor: pointer;
+        }
+
+        .support-admin-chat-button:hover,
+        .support-admin-chat-button.active { background: rgba(255, 51, 51, 0.1); }
+
+        .support-admin-chat-info { min-width: 0; }
+        .support-admin-chat-info strong,
+        .support-admin-chat-info small {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .support-admin-chat-info small { margin-top: 3px; color: var(--text-muted); }
+        .support-admin-unread {
+            display: inline-flex;
+            min-width: 20px;
+            height: 20px;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+            border-radius: 12px;
+            background: #22c55e;
+            color: #052e16;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .support-admin-chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .support-admin-chat-header small { display: block; color: var(--text-muted); }
+        .support-admin-messages {
+            display: flex;
+            height: min(52vh, 500px);
+            min-height: 260px;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .support-admin-message {
+            max-width: 80%;
+            padding: 10px 13px;
+            border-radius: 13px;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+        .support-admin-message.student { align-self: flex-start; background: rgba(255, 51, 51, 0.16); }
+        .support-admin-message.admin { align-self: flex-end; background: rgba(92, 230, 156, 0.14); }
+        .support-admin-message time { display: block; margin-top: 4px; color: var(--text-muted); font-size: 10px; }
+
+        .support-admin-compose {
+            display: flex;
+            gap: 10px;
+            padding: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+        .support-admin-compose textarea {
+            min-width: 0;
+            flex: 1;
+            resize: vertical;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-input);
+            color: var(--text-white);
+            font: inherit;
+        }
+        .support-admin-actions { position: relative; }
+        .support-admin-actions summary { cursor: pointer; list-style: none; }
+        .support-admin-actions summary::-webkit-details-marker { display: none; }
+        .support-admin-actions-menu {
+            position: absolute;
+            top: 32px;
+            left: 0;
+            z-index: 5;
+            display: grid;
+            min-width: 170px;
+            gap: 5px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-card);
+            box-shadow: var(--shadow-lg);
+        }
+        .support-admin-actions-menu button {
+            padding: 8px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text-white);
+            text-align: right;
+            font: inherit;
+            cursor: pointer;
+        }
+        .support-admin-actions-menu button:hover { background: var(--bg-input); }
+        .support-admin-actions-menu button.delete { color: #f87171; }
+        .support-admin-empty { padding: 24px; color: var(--text-muted); text-align: center; }
+
+        @media (max-width: 760px) {
+            .support-admin-layout { grid-template-columns: 1fr; }
+            .support-admin-list { max-height: 240px; }
+            .support-admin-messages { height: 42vh; min-height: 220px; }
+        }
+
         .toast {
             position: fixed;
             bottom: 24px;
@@ -1117,6 +1264,21 @@
                         <span>الطلبة وتفاصيلهم <span class="en-label">(Students)</span></span>
                     </div>
                     <span class="nav-badge" id="studentsCountBadge">5</span>
+                </li>
+
+                <li class="nav-item" data-tab="support" onclick="switchAdminTab('support', this)">
+                    <div class="nav-item-left">
+                        <i class="fa-solid fa-headset"></i>
+                        <span>الدعم الفني <span class="en-label">(Chats)</span></span>
+                    </div>
+                    <span class="nav-badge" id="supportChatsCountBadge">0</span>
+                </li>
+
+                <li class="nav-item" data-tab="center-codes" onclick="switchAdminTab('center-codes', this)">
+                    <div class="nav-item-left">
+                        <i class="fa-solid fa-ticket"></i>
+                        <span>أكواد السنتر <span class="en-label">(Center Codes)</span></span>
+                    </div>
                 </li>
 
                 <li class="nav-item" data-tab="admins" onclick="switchAdminTab('admins', this)">
@@ -1430,6 +1592,73 @@
                         </div>
                     </div>
                 </section>
+
+                <section id="tab-support" class="tab-view">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">الدعم الفني</h1>
+                            <p class="page-subtitle">محادثات مباشرة مع الطلاب — القائمة مرتبة حسب آخر رسالة.</p>
+                        </div>
+                    </div>
+                    <div class="support-admin-layout">
+                        <aside class="support-admin-list" id="supportAdminList" aria-label="قائمة محادثات الدعم">
+                            <div class="support-admin-empty">لا توجد محادثات حتى الآن.</div>
+                        </aside>
+                        <section class="support-admin-conversation" id="supportAdminConversation" aria-live="polite">
+                            <div class="support-admin-empty">اختر محادثة من القائمة لعرض الرسائل.</div>
+                        </section>
+                    </div>
+                </section>
+
+                <section id="tab-center-codes" class="tab-view">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">أكواد السنتر</h1>
+                            <p class="page-subtitle">أنشئ أكواد دخول دائمة للطلاب. كل كود مرتبط بهوية طالب ثابتة ويعمل على أي جهاز.</p>
+                        </div>
+                    </div>
+                    <div class="panel-card" style="margin-bottom:20px;">
+                        <div class="panel-header">
+                            <h3 class="panel-title"><i class="fa-solid fa-ticket" style="color:var(--primary-blue);"></i> إضافة أو تعديل كود</h3>
+                        </div>
+                        <form id="centerCodeForm" onsubmit="saveCenterCode(event)">
+                            <input type="hidden" id="editingCenterCode">
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label class="form-label" for="centerCodeInput">كود السنتر (8 إلى 32 حرفًا/رقمًا)</label>
+                                    <div style="display:flex; gap:8px;">
+                                        <input type="text" class="form-control no-icon" id="centerCodeInput" minlength="8" maxlength="32" pattern="[A-Za-z0-9-]{8,32}" autocomplete="off" required>
+                                        <button type="button" class="btn-outline" onclick="generateCenterCode()">توليد</button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="centerCodeStudentName">اسم الطالب</label>
+                                    <input type="text" class="form-control no-icon" id="centerCodeStudentName" minlength="3" maxlength="100" required>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:10px;">
+                                <button type="submit" class="btn-primary" id="saveCenterCodeButton">إضافة الكود</button>
+                                <button type="button" class="btn-outline" id="cancelCenterCodeEdit" onclick="cancelCenterCodeEdit()" hidden>إلغاء التعديل</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="panel-card">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>كود السنتر</th>
+                                        <th>اسم الطالب</th>
+                                        <th>الحالة</th>
+                                        <th>تاريخ الإنشاء</th>
+                                        <th>الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="centerCodesTableBody"><tr><td colspan="5" style="text-align:center;">لا توجد أكواد بعد.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
             </main>
         </div>
     </div>
@@ -1614,6 +1843,15 @@
         let coursesCache = {};
         let currentStudentUid = null;
         let currentLoggedUid = null;
+        let supportChatsCache = {};
+        let selectedSupportChat = null;
+        let supportChatsListenerRef = null;
+        let supportChatsListener = null;
+        let centerCodesCache = {};
+
+        document.getElementById('centerCodeInput')?.addEventListener('input', (event) => {
+            event.currentTarget.value = event.currentTarget.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        });
 
         function switchAdminTab(tabName, el) {
             document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
@@ -1621,6 +1859,7 @@
             document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
             document.getElementById(`tab-${tabName}`).classList.add('active');
             document.getElementById('adminSidebar').classList.remove('open');
+            if (tabName === 'support') renderAdminSupportChats();
         }
 
         function toggleTheme() {
@@ -1698,6 +1937,11 @@
 
             if (adminShell) adminShell.classList.remove('active');
             if (loginScreen) loginScreen.style.display = 'flex';
+            if (supportChatsListenerRef && supportChatsListener) {
+                supportChatsListenerRef.off('value', supportChatsListener);
+                supportChatsListenerRef = null;
+                supportChatsListener = null;
+            }
             showToast('تم تسجيل الخروج من لوحة الإدارة');
         }
 
@@ -2145,8 +2389,7 @@
                 if (assetId) record.gumletAssetId = assetId;
 
                 await firebase.database().ref('videos').push().set(record);
-                // Mirror the new lesson into the public index so guests can see
-                // it inside its course before signing up.
+                // Mirror the lesson into its course-scoped index for enrolled students.
                 // syncLessonIndex() reads videosCache (kept live by renderAll's
                 // on('value') listener); nothing to mutate here.
                 await syncLessonIndex();
@@ -2172,14 +2415,10 @@
         }
 
         // ------------------------------------------------------------------
-        // Public lesson index.
+        // Course-scoped lesson index.
         //
-        // `videos` is readable only to signed-in users, but a guest must be able
-        // to see what a course contains before creating an account. So every
-        // video is mirrored into `lessonIndex/<course>` with ONLY the fields
-        // that are safe to show publicly: title, duration, access, order.
-        // No video URL, no Gumlet id, no description. database.rules.json
-        // enforces that shape, so nothing else can be parked there.
+        // Students can read only the index for a course they are enrolled in.
+        // Video URLs remain in the separately protected videos node.
         // ------------------------------------------------------------------
         function lessonIndexKeyForCourse(courseTitle) {
             const text = String(courseTitle || '').trim().toLowerCase();
@@ -2187,12 +2426,15 @@
             return text.replace(/[.#$\[\]/]/g, '').replace(/\s+/g, '-') || 'عام';
         }
 
-        // New lessons store their course's database key, so the public index
-        // can be grouped by course key; older lessons only carry the title and
-        // keep using the title slug (index.html accepts both).
+        // New lessons store their course key. Backfill that key on older
+        // records by matching the saved course title before indexing them.
         function lessonIndexKeyForVideo(video) {
             const key = String((video && video.courseKey) || '').trim();
             if (key) return key.replace(/[.#$\[\]/]/g, '');
+            const title = String((video && video.course) || '').trim().toLowerCase();
+            const match = Object.entries(coursesCache).find(([, course]) =>
+                String((course && course.title) || '').trim().toLowerCase() === title);
+            if (match) return match[0];
             return lessonIndexKeyForCourse(video && video.course);
         }
 
@@ -2203,8 +2445,13 @@
             videos.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
             const next = {};
+            const courseKeyUpdates = {};
             videos.forEach((video) => {
                 const courseKey = lessonIndexKeyForVideo(video);
+                if (!coursesCache[courseKey]) return;
+                if (!video.courseKey) {
+                    courseKeyUpdates[`videos/${video._key}/courseKey`] = courseKey;
+                }
                 if (!next[courseKey]) next[courseKey] = {};
                 const key = video._key || String(video.createdAt || Date.now());
                 next[courseKey][key] = {
@@ -2216,8 +2463,10 @@
             });
 
             try {
-                // One atomic write: replace the whole public index so deleted
-                // videos disappear from it too (a merge would leave orphans).
+                if (Object.keys(courseKeyUpdates).length) {
+                    await firebase.database().ref().update(courseKeyUpdates);
+                }
+                // Replace the index so deleted lessons disappear as well.
                 await firebase.database().ref('lessonIndex').set(next);
             } catch (err) {
                 console.error('Lesson index sync failed:', err);
@@ -2619,10 +2868,381 @@
             }, 3000);
         }
 
+        function adminSupportChatEntries() {
+            return Object.entries(supportChatsCache).flatMap(([studentUid, chats]) =>
+                Object.entries(chats || {}).map(([chatId, chat]) => ({
+                    ...chat,
+                    studentUid,
+                    chatId
+                }))
+            ).sort((a, b) => (b.last_message_at || b.updated_at || 0) - (a.last_message_at || a.updated_at || 0));
+        }
+
+        function supportChatUnreadCount(chat) {
+            return Object.values(chat.messages || {}).filter((message) =>
+                message.sender_role === 'student' && message.is_read !== true
+            ).length;
+        }
+
+        function renderAdminSupportChats() {
+            const list = document.getElementById('supportAdminList');
+            if (!list) return;
+            const chats = adminSupportChatEntries();
+            const unreadTotal = chats.reduce((total, chat) => total + supportChatUnreadCount(chat), 0);
+            const badge = document.getElementById('supportChatsCountBadge');
+            if (badge) badge.textContent = unreadTotal;
+            if (!chats.length) {
+                list.innerHTML = '<div class="support-admin-empty">لا توجد محادثات حتى الآن.</div>';
+            } else {
+                list.innerHTML = chats.map((chat) => {
+                    const student = studentsCache[chat.studentUid] || {};
+                    const name = student.profile?.name || 'طالب';
+                    const unread = supportChatUnreadCount(chat);
+                    return `<button type="button" class="support-admin-chat-button${selectedSupportChat && selectedSupportChat.studentUid === chat.studentUid && selectedSupportChat.chatId === chat.chatId ? ' active' : ''}" data-support-student="${escapeHtml(chat.studentUid)}" data-support-chat="${escapeHtml(chat.chatId)}">
+                        <span class="support-admin-chat-info">
+                            <strong>${escapeHtml(name)}</strong>
+                            <small>${escapeHtml(chat.last_message_text || (chat.status === 'closed' ? 'محادثة مغلقة' : 'محادثة جديدة'))}</small>
+                        </span>
+                        ${unread ? `<span class="support-admin-unread" aria-label="${unread} رسائل غير مقروءة">${unread}</span>` : ''}
+                    </button>`;
+                }).join('');
+                list.querySelectorAll('[data-support-chat]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        selectedSupportChat = {
+                            studentUid: button.dataset.supportStudent,
+                            chatId: button.dataset.supportChat
+                        };
+                        renderAdminSupportChats();
+                    });
+                });
+            }
+            renderAdminSupportConversation();
+        }
+
+        function renderAdminSupportConversation() {
+            const container = document.getElementById('supportAdminConversation');
+            if (!container) return;
+            const selected = selectedSupportChat
+                ? supportChatsCache[selectedSupportChat.studentUid]?.[selectedSupportChat.chatId]
+                : null;
+            if (!selected || !selectedSupportChat) {
+                container.innerHTML = '<div class="support-admin-empty">اختر محادثة من القائمة لعرض الرسائل.</div>';
+                return;
+            }
+
+            const student = studentsCache[selectedSupportChat.studentUid] || {};
+            const isOpen = selected.status === 'open';
+            const messages = Object.values(selected.messages || {})
+                .sort((a, b) => (a.created_at || 0) - (b.created_at || 0));
+            const messagesHtml = messages.map((message) => {
+                const time = message.created_at
+                    ? new Date(message.created_at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })
+                    : '';
+                return `<div class="support-admin-message ${message.sender_role === 'student' ? 'student' : 'admin'}">
+                    ${escapeHtml(message.message_text || '')}
+                    <time>${escapeHtml(time)}</time>
+                </div>`;
+            }).join('');
+
+            container.innerHTML = `<header class="support-admin-chat-header">
+                <div>
+                    <strong>${escapeHtml(student.profile?.name || 'طالب')}</strong>
+                    <small>${isOpen ? 'محادثة مفتوحة' : 'محادثة مغلقة'} · ${escapeHtml(student.profile?.phone || '')}</small>
+                </div>
+                <div style="display:flex; align-items:center; gap:9px;">
+                    <details class="support-admin-actions">
+                        <summary class="btn-outline" aria-label="خيارات المحادثة"><i class="fa-solid fa-ellipsis-vertical"></i></summary>
+                        <div class="support-admin-actions-menu">
+                            <button type="button" data-support-action="details">عرض تفاصيل الطالب</button>
+                            <button type="button" class="delete" data-support-action="delete">حذف المحادثة</button>
+                        </div>
+                    </details>
+                    ${isOpen ? '<button type="button" class="btn-delete" data-support-action="close">إغلاق المحادثة</button>' : '<span class="status-badge status-pending">مغلقة</span>'}
+                </div>
+            </header>
+            <div class="support-admin-messages" id="supportAdminMessages">${messagesHtml || '<p class="support-admin-empty">لا توجد رسائل بعد.</p>'}</div>
+            ${isOpen ? `<form class="support-admin-compose" id="supportAdminCompose">
+                <textarea id="supportAdminInput" rows="2" maxlength="2000" placeholder="اكتب ردًا للطالب..." required></textarea>
+                <button type="submit" class="btn-primary">إرسال</button>
+            </form>` : ''}`;
+
+            container.querySelector('[data-support-action="details"]')?.addEventListener('click', () => {
+                document.querySelector('.support-admin-actions[open]')?.removeAttribute('open');
+                openStudentDetails(selectedSupportChat.studentUid);
+            });
+            container.querySelector('[data-support-action="delete"]')?.addEventListener('click', () => {
+                deleteAdminSupportChat(selectedSupportChat.studentUid, selectedSupportChat.chatId);
+            });
+            container.querySelector('[data-support-action="close"]')?.addEventListener('click', () => {
+                closeAdminSupportChat(selectedSupportChat.studentUid, selectedSupportChat.chatId);
+            });
+            container.querySelector('#supportAdminCompose')?.addEventListener('submit', sendAdminSupportMessage);
+            const messagesElement = container.querySelector('#supportAdminMessages');
+            if (messagesElement) messagesElement.scrollTop = messagesElement.scrollHeight;
+
+            if (document.getElementById('tab-support')?.classList.contains('active')) {
+                markAdminSupportMessagesRead(selectedSupportChat.studentUid, selectedSupportChat.chatId, selected);
+            }
+        }
+
+        function markAdminSupportMessagesRead(studentUid, chatId, chat) {
+            Object.entries(chat.messages || {}).forEach(([messageId, message]) => {
+                if (message.sender_role !== 'student' || message.is_read === true) return;
+                firebase.database().ref(`supportChats/${studentUid}/${chatId}/messages/${messageId}/is_read`)
+                    .set(true)
+                    .catch((err) => console.error('Could not mark support message as read:', err));
+            });
+        }
+
+        async function sendAdminSupportMessage(event) {
+            event.preventDefault();
+            if (!selectedSupportChat || !currentLoggedUid) return;
+            const { studentUid, chatId } = selectedSupportChat;
+            const chat = supportChatsCache[studentUid]?.[chatId];
+            const input = document.getElementById('supportAdminInput');
+            const messageText = input?.value.trim();
+            if (!chat || chat.status !== 'open' || !messageText) return;
+            if (messageText.length > 2000) {
+                showToast('الرسالة أطول من الحد المسموح');
+                return;
+            }
+
+            const messageRef = firebase.database().ref(`supportChats/${studentUid}/${chatId}/messages`).push();
+            const messageId = messageRef.key;
+            if (!messageId) {
+                showToast('تعذر إرسال الرسالة');
+                return;
+            }
+            const now = Date.now();
+            const changes = {
+                [`messages/${messageId}`]: {
+                    id: messageId,
+                    chat_id: chatId,
+                    sender_id: currentLoggedUid,
+                    sender_role: 'admin',
+                    message_text: messageText,
+                    is_read: false,
+                    created_at: now
+                },
+                updated_at: now,
+                last_message_text: messageText,
+                last_message_at: now,
+                last_sender_id: currentLoggedUid,
+                last_sender_role: 'admin'
+            };
+            if (!chat.admin_id) changes.admin_id = currentLoggedUid;
+            try {
+                await firebase.database().ref(`supportChats/${studentUid}/${chatId}`).update(changes);
+            } catch (err) {
+                console.error('Could not send admin support message:', err);
+                showToast('تعذر إرسال الرسالة');
+            }
+        }
+
+        async function closeAdminSupportChat(studentUid, chatId) {
+            if (!confirm('إغلاق هذه المحادثة؟ لن يستطيع الطالب إرسال رسائل جديدة فيها.')) return;
+            try {
+                await firebase.database().ref(`supportChats/${studentUid}/${chatId}`).update({
+                    status: 'closed',
+                    updated_at: Date.now()
+                });
+                showToast('تم إغلاق المحادثة');
+            } catch (err) {
+                console.error('Could not close support chat:', err);
+                showToast('تعذر إغلاق المحادثة');
+            }
+        }
+
+        async function deleteAdminSupportChat(studentUid, chatId) {
+            if (!confirm('حذف المحادثة ورسائلها نهائيًا؟')) return;
+            try {
+                await firebase.database().ref(`supportChats/${studentUid}/${chatId}`).remove();
+                if (selectedSupportChat?.studentUid === studentUid && selectedSupportChat?.chatId === chatId) {
+                    selectedSupportChat = null;
+                }
+                showToast('تم حذف المحادثة');
+            } catch (err) {
+                console.error('Could not delete support chat:', err);
+                showToast('تعذر حذف المحادثة');
+            }
+        }
+
+        function startAdminSupportSync() {
+            if (supportChatsListenerRef && supportChatsListener) {
+                supportChatsListenerRef.off('value', supportChatsListener);
+            }
+            supportChatsListenerRef = firebase.database().ref('supportChats');
+            supportChatsListener = (snapshot) => {
+                supportChatsCache = snapshot.val() || {};
+                if (selectedSupportChat && !supportChatsCache[selectedSupportChat.studentUid]?.[selectedSupportChat.chatId]) {
+                    selectedSupportChat = null;
+                }
+                renderAdminSupportChats();
+            };
+            supportChatsListenerRef.on('value', supportChatsListener, (err) => {
+                console.error('Admin support chat sync failed:', err);
+                showToast('تعذر تحميل محادثات الدعم الفني');
+            });
+        }
+
+        function randomCenterCode() {
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const bytes = new Uint8Array(10);
+            crypto.getRandomValues(bytes);
+            return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+        }
+
+        function randomCenterStudentUid() {
+            const bytes = new Uint8Array(16);
+            crypto.getRandomValues(bytes);
+            const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+            return `center_${hex}`;
+        }
+
+        function generateCenterCode() {
+            document.getElementById('centerCodeInput').value = randomCenterCode();
+        }
+
+        function cancelCenterCodeEdit() {
+            document.getElementById('centerCodeForm').reset();
+            document.getElementById('editingCenterCode').value = '';
+            document.getElementById('saveCenterCodeButton').textContent = 'إضافة الكود';
+            document.getElementById('cancelCenterCodeEdit').hidden = true;
+        }
+
+        function editCenterCode(code) {
+            const record = centerCodesCache[code];
+            if (!record) return;
+            document.getElementById('editingCenterCode').value = code;
+            document.getElementById('centerCodeInput').value = record.centerCode || code;
+            document.getElementById('centerCodeStudentName').value = record.studentName || '';
+            document.getElementById('saveCenterCodeButton').textContent = 'حفظ التعديلات';
+            document.getElementById('cancelCenterCodeEdit').hidden = false;
+            document.getElementById('centerCodeInput').focus();
+        }
+
+        function renderCenterCodes() {
+            const tbody = document.getElementById('centerCodesTableBody');
+            if (!tbody) return;
+            const records = Object.entries(centerCodesCache)
+                .map(([code, record]) => ({ code, ...record }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            if (!records.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:22px;">لا توجد أكواد بعد.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = records.map((record) => `<tr>
+                <td dir="ltr" style="font-family:monospace; font-weight:900;">${escapeHtml(record.centerCode || record.code)}</td>
+                <td>${escapeHtml(record.studentName || '—')}</td>
+                <td>${record.isUsed ? '<span class="status-badge status-active">استُخدم سابقًا · صالح للدخول</span>' : '<span class="status-badge status-pending">لم يُستخدم بعد</span>'}</td>
+                <td>${record.createdAt ? new Date(record.createdAt).toLocaleDateString('ar-EG') : '—'}</td>
+                <td><div class="action-btns">
+                    <button type="button" class="btn-sm btn-view" data-center-code-edit="${escapeHtml(record.code)}"><i class="fa-solid fa-pen"></i> تعديل</button>
+                    <button type="button" class="btn-sm btn-delete" data-center-code-delete="${escapeHtml(record.code)}"><i class="fa-solid fa-trash"></i> حذف</button>
+                </div></td>
+            </tr>`).join('');
+            tbody.querySelectorAll('[data-center-code-edit]').forEach((button) => {
+                button.addEventListener('click', () => editCenterCode(button.dataset.centerCodeEdit));
+            });
+            tbody.querySelectorAll('[data-center-code-delete]').forEach((button) => {
+                button.addEventListener('click', () => deleteCenterCode(button.dataset.centerCodeDelete));
+            });
+        }
+
+        async function saveCenterCode(event) {
+            event.preventDefault();
+            const code = document.getElementById('centerCodeInput').value.trim().toUpperCase();
+            const studentName = document.getElementById('centerCodeStudentName').value.trim();
+            const oldCode = document.getElementById('editingCenterCode').value;
+            if (!/^[A-Z0-9-]{8,32}$/.test(code)) {
+                showToast('الكود يجب أن يتكون من 8 إلى 32 حرفًا أو رقمًا');
+                return;
+            }
+            if (studentName.length < 3 || studentName.length > 100) {
+                showToast('اكتب اسم الطالب (من 3 إلى 100 حرف)');
+                return;
+            }
+
+            try {
+                if (oldCode) {
+                    const existing = centerCodesCache[oldCode];
+                    if (!existing) throw new Error('لم يتم العثور على الكود المراد تعديله');
+                    const updated = {
+                        ...existing,
+                        id: code,
+                        centerCode: code,
+                        studentName,
+                        updatedAt: Date.now()
+                    };
+                    if (code === oldCode) {
+                        await firebase.database().ref(`centerCodes/${oldCode}`).set(updated);
+                    } else {
+                        const destination = firebase.database().ref(`centerCodes/${code}`);
+                        const reservation = await destination.transaction((current) =>
+                            current === null ? updated : undefined
+                        );
+                        if (!reservation.committed) {
+                            showToast('هذا الكود مستخدم بالفعل، اختر كودًا آخر');
+                            return;
+                        }
+                        try {
+                            await firebase.database().ref(`centerCodes/${oldCode}`).remove();
+                        } catch (error) {
+                            await destination.remove().catch((cleanupError) => {
+                                console.error('Center code move cleanup failed:', cleanupError);
+                            });
+                            throw error;
+                        }
+                    }
+                    showToast('تم تحديث كود السنتر');
+                } else {
+                    const record = {
+                        id: code,
+                        centerCode: code,
+                        studentName,
+                        studentUid: randomCenterStudentUid(),
+                        isUsed: false,
+                        createdBy: currentLoggedUid,
+                        createdAt: Date.now()
+                    };
+                    const result = await firebase.database().ref(`centerCodes/${code}`).transaction((current) =>
+                        current === null ? record : undefined
+                    );
+                    if (!result.committed) {
+                        showToast('هذا الكود موجود بالفعل');
+                        return;
+                    }
+                    showToast('تمت إضافة كود السنتر');
+                }
+                cancelCenterCodeEdit();
+            } catch (error) {
+                console.error('Center code save failed:', error);
+                showToast('تعذر حفظ كود السنتر');
+            }
+        }
+
+        async function deleteCenterCode(code) {
+            if (!confirm(`حذف كود السنتر ${code}؟ لن يستطيع الطالب استخدامه لتسجيل الدخول بعد ذلك.`)) return;
+            try {
+                await firebase.database().ref(`centerCodes/${code}`).remove();
+                if (document.getElementById('editingCenterCode').value === code) cancelCenterCodeEdit();
+                showToast('تم حذف كود السنتر');
+            } catch (error) {
+                console.error('Center code deletion failed:', error);
+                showToast('تعذر حذف كود السنتر');
+            }
+        }
+
         function renderAll() {
+    startAdminSupportSync();
+    firebase.database().ref('centerCodes').on('value', snap => {
+        centerCodesCache = snap.val() || {};
+        renderCenterCodes();
+    });
     firebase.database().ref('students').on('value', snap => {
         studentsCache = snap.val() || {};
         renderStudents();
+        renderAdminSupportChats();
         refreshAdminStudentOptions();
     });
     firebase.database().ref('admins').on('value', snap => {
@@ -2634,13 +3254,14 @@
         const v = snap.val() || {};
         videosCache = Object.entries(v).map(([k, val]) => ({ ...val, _key: k }));
         renderVideos();
-        // Keep the public lesson index in step with the videos node, whatever
+        // Keep the private lesson index in step with the videos node, whatever
         // changed it (upload, delete, edits from another tab).
         syncLessonIndex();
     });
     firebase.database().ref('courses').on('value', snap => {
         coursesCache = snap.val() || {};
         renderCoursesAdmin();
+        syncLessonIndex();
     });
 }
 
@@ -2692,7 +3313,7 @@
                     <div class="video-item-card" style="display:block; margin-bottom:12px;">
                         <div style="display:flex; align-items:center; gap:12px;">
                             ${/^https:\/\//i.test(course.coverUrl || '')
-                                ? `<img class="video-thumb" src="${escapeHtml(course.coverUrl)}" alt="غلاف ${escapeHtml(course.title || '')}" loading="lazy" style="object-fit:cover;">`
+                                ? `<img class="video-thumb" src="${escapeHtml(course.coverUrl)}" alt="غلاف ${escapeHtml(course.title || '')}" loading="lazy" style="background-color:transparent; background-image:none; object-fit:contain;">`
                                 : `<div class="video-thumb"><i class="fa-solid fa-book-open-reader"></i></div>`}
                             <div style="flex:1; min-width:0;">
                                 <h4 style="font-size:14.5px; font-weight:800; margin-bottom:4px;">${escapeHtml(course.title || 'بدون عنوان')}</h4>
@@ -2867,7 +3488,7 @@
             if (!confirm(`حذف "${name}"؟\nهيتشال معاه ${lessons.length} محاضرة (الفيديوهات على Gumlet مش هتتحذف).`)) return;
             try {
                 // Lessons live inside their course, so they go with it — an
-                // orphaned lesson would leak into the public lesson index.
+                // orphaned lesson would remain in the course lesson index.
                 await Promise.all(lessons.map((video) =>
                     firebase.database().ref(`videos/${video._key}`).remove()
                 ));

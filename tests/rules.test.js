@@ -148,15 +148,30 @@ describe('Security Rules', () => {
     });
   });
 
-  describe('Lesson index - public list of what a course contains', () => {
-    it('lets a signed-out visitor read the lesson index', async () => {
+  describe('Lesson index - course enrollment access', () => {
+    it('denies a signed-out visitor reading lesson metadata', async () => {
       await env.withSecurityRulesDisabled(async (owner) => {
         await owner.database().ref('lessonIndex/course-1/l1').set({ title: 'المحاضرة الأولى', duration: '45 دقيقة', index: 1 });
       });
 
       const anon = env.unauthenticatedContext();
-      const snap = await anon.database().ref('lessonIndex').once('value');
-      assert.deepStrictEqual(snap.val()['course-1'].l1.title, 'المحاضرة الأولى');
+      await assertFails(anon.database().ref('lessonIndex').once('value'));
+    });
+
+    it('lets a student read only the lesson index for an existing enrolled course', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
+        await owner.database().ref('courses/course-2').set({ title: 'الكيمياء', price: 100 });
+        await owner.database().ref('students/student-1/enrolledCourses/course-1').set({ courseId: 'course-1' });
+        await owner.database().ref('lessonIndex/course-1/l1').set({ title: 'المحاضرة الأولى', duration: '45 دقيقة', index: 1 });
+        await owner.database().ref('lessonIndex/course-2/l2').set({ title: 'المحاضرة الثانية', duration: '45 دقيقة', index: 1 });
+      });
+
+      const student = withAdmin('student-1').database();
+      const own = await assertSucceeds(student.ref('lessonIndex/course-1').once('value'));
+      assert.strictEqual(own.val().l1.title, 'المحاضرة الأولى');
+      await assertFails(student.ref('lessonIndex/course-2').once('value'));
+      await assertFails(student.ref('lessonIndex').once('value'));
     });
 
     it('allows an admin to atomically replace the full lesson index', async () => {
@@ -220,17 +235,44 @@ describe('Security Rules', () => {
     });
   });
 
+  describe('Videos - playback URLs require course enrollment', () => {
+    it('lets a student read only videos for an enrolled course', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
+        await owner.database().ref('courses/course-2').set({ title: 'الكيمياء', price: 100 });
+        await owner.database().ref('students/student-1/enrolledCourses/course-1').set({ courseId: 'course-1' });
+        await owner.database().ref('videos/video-1').set({
+          title: 'محاضرة الفيزياء',
+          courseKey: 'course-1',
+          gumletUrl: 'https://play.gumlet.io/embed/physics',
+        });
+        await owner.database().ref('videos/video-2').set({
+          title: 'محاضرة الكيمياء',
+          courseKey: 'course-2',
+          gumletUrl: 'https://play.gumlet.io/embed/chemistry',
+        });
+      });
+
+      const student = withAdmin('student-1').database();
+      const ownVideo = await assertSucceeds(student.ref('videos/video-1').once('value'));
+      assert.strictEqual(ownVideo.val().gumletUrl, 'https://play.gumlet.io/embed/physics');
+      await assertFails(student.ref('videos/video-2').once('value'));
+      await assertFails(student.ref('videos').once('value'));
+    });
+  });
+
   describe('Videos - admin can upload', () => {
     it('should allow admin video upload', async () => {
       const admin = withAdmin();
 
       await env.withSecurityRulesDisabled(async (owner) => {
         await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
       });
 
       const result = admin.database()
         .ref(`videos/${ADMIN_UID}`)
-        .set({ title: 'Test' });
+        .set({ title: 'Test', courseKey: 'course-1' });
       await assertSucceeds(result);
     });
   });
@@ -243,6 +285,187 @@ describe('Security Rules', () => {
         .ref(`videos/student-uid5`)
         .set({ grade: '10', course: 'math' });
       await assertFails(result);
+    });
+
+  });
+
+  it('rejects a video without a course key', async () => {
+    const admin = withAdmin();
+    await env.withSecurityRulesDisabled(async (owner) => {
+      await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+    });
+
+    await assertFails(admin.database().ref('videos/no-course').set({ title: 'Lesson without course' }));
+  });
+
+  describe('Support chats', () => {
+    const chatRecord = (studentUid, chatId, status = 'open') => ({
+      id: chatId,
+      student_id: studentUid,
+      admin_id: '',
+      status,
+      created_at: 1700000000000,
+      updated_at: 1700000000000,
+      last_message_text: '',
+      last_message_at: 1700000000000,
+      last_sender_id: '',
+      last_sender_role: ''
+    });
+
+    async function seedSupportChat(studentUid, chatId, status = 'open', messages = {}) {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+        await owner.database().ref(`supportChats/${studentUid}/${chatId}`).set({
+          ...chatRecord(studentUid, chatId, status),
+          messages
+        });
+      });
+    }
+
+    it('lets a student create a private chat and send its first message', async () => {
+      const studentUid = 'support-student';
+      const chatId = 'chat-1';
+      const student = withAdmin(studentUid).database();
+      await assertSucceeds(student.ref(`supportChats/${studentUid}/${chatId}`).update(chatRecord(studentUid, chatId)));
+      await assertSucceeds(student.ref(`supportChats/${studentUid}/${chatId}/messages/message-1`).set({
+        id: 'message-1',
+        chat_id: chatId,
+        sender_id: studentUid,
+        sender_role: 'student',
+        message_text: 'محتاج مساعدة',
+        is_read: false,
+        created_at: 1700000000001
+      }));
+      const forgedChat = {
+        ...chatRecord(studentUid, 'chat-with-forged-message'),
+        messages: {
+          forged: {
+            id: 'forged',
+            chat_id: 'chat-with-forged-message',
+            sender_id: 'admin-uid-1',
+            sender_role: 'admin',
+            message_text: 'مزيف',
+            is_read: false,
+            created_at: 1700000000001
+          }
+        }
+      };
+      await assertFails(student.ref(`supportChats/${studentUid}/chat-with-forged-message`).update(forgedChat));
+      await assertFails(student.ref('supportChats').once('value'));
+      await assertFails(student.ref('supportChats/another-student').once('value'));
+    });
+
+    it('prevents students from closing a chat or sending after admin closure', async () => {
+      const studentUid = 'support-student';
+      const chatId = 'chat-2';
+      const student = withAdmin(studentUid).database();
+      const admin = withAdmin(ADMIN_UID).database();
+      await seedSupportChat(studentUid, chatId);
+
+      await assertFails(student.ref(`supportChats/${studentUid}/${chatId}/status`).set('closed'));
+      await assertSucceeds(admin.ref(`supportChats/${studentUid}/${chatId}`).update({
+        status: 'closed',
+        updated_at: 1700000000002
+      }));
+      await assertFails(student.ref(`supportChats/${studentUid}/${chatId}/messages/message-2`).set({
+        id: 'message-2',
+        chat_id: chatId,
+        sender_id: studentUid,
+        sender_role: 'student',
+        message_text: 'رسالة بعد الإغلاق',
+        is_read: false,
+        created_at: 1700000000003
+      }));
+    });
+
+    it('allows each recipient to mark the other side messages read', async () => {
+      const studentUid = 'support-student';
+      const chatId = 'chat-3';
+      const adminMessage = {
+        id: 'admin-message',
+        chat_id: chatId,
+        sender_id: ADMIN_UID,
+        sender_role: 'admin',
+        message_text: 'أهلًا',
+        is_read: false,
+        created_at: 1700000000001
+      };
+      const studentMessage = {
+        id: 'student-message',
+        chat_id: chatId,
+        sender_id: studentUid,
+        sender_role: 'student',
+        message_text: 'شكرًا',
+        is_read: false,
+        created_at: 1700000000002
+      };
+      await seedSupportChat(studentUid, chatId, 'open', {
+        'admin-message': adminMessage,
+        'student-message': studentMessage
+      });
+      const student = withAdmin(studentUid).database();
+      const admin = withAdmin(ADMIN_UID).database();
+
+      await assertSucceeds(student.ref(`supportChats/${studentUid}/${chatId}/messages/admin-message/is_read`).set(true));
+      await assertSucceeds(admin.ref(`supportChats/${studentUid}/${chatId}/messages/student-message/is_read`).set(true));
+      await assertFails(student.ref(`supportChats/${studentUid}/${chatId}/messages/student-message/is_read`).set(true));
+    });
+  });
+
+  describe('Center codes', () => {
+    it('allows admins to manage valid codes but keeps code records private from students', async () => {
+      const adminUid = 'code-admin';
+      const code = 'ABCD2345EF';
+      const record = {
+        id: code,
+        centerCode: code,
+        studentName: 'أحمد علي',
+        studentUid: `center_${'a'.repeat(32)}`,
+        isUsed: false,
+        createdBy: adminUid,
+        createdAt: 1700000000000,
+      };
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${adminUid}`).set(true);
+      });
+
+      const admin = withAdmin(adminUid).database();
+      await assertSucceeds(admin.ref(`centerCodes/${code}`).set(record));
+      await assertSucceeds(admin.ref(`centerCodes/${code}/studentName`).set('أحمد محمد'));
+
+      const student = withAdmin('normal-student').database();
+      await assertFails(student.ref('centerCodes').once('value'));
+      await assertFails(student.ref(`centerCodes/${code}`).once('value'));
+      await assertFails(student.ref(`centerCodes/${code}`).set({
+        ...record,
+        studentName: 'اسم آخر',
+      }));
+    });
+
+    it('rejects malformed or mismatched code records', async () => {
+      const admin = withAdmin();
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+
+      await assertFails(admin.ref('centerCodes/short').set({
+        id: 'short',
+        centerCode: 'short',
+        studentName: 'طالب',
+        studentUid: `center_${'a'.repeat(32)}`,
+        isUsed: false,
+        createdBy: ADMIN_UID,
+        createdAt: 1700000000000,
+      }));
+      await assertFails(admin.ref('centerCodes/ABCD2345EF').set({
+        id: 'DIFFERENT',
+        centerCode: 'ABCD2345EF',
+        studentName: 'أحمد علي',
+        studentUid: `center_${'a'.repeat(32)}`,
+        isUsed: false,
+        createdBy: ADMIN_UID,
+        createdAt: 1700000000000,
+      }));
     });
   });
 });

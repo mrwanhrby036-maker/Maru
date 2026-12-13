@@ -10,6 +10,7 @@
 | `admin.html` | لوحة تحكم الإدارة — المحاضرات، الكورسات، الطلاب، المحافظ، الأدمن |
 | `api/gumlet.js` | دالة Vercel: إنشاء تذاكر رفع Gumlet (التوكن server-side فقط) |
 | `api/cover.js` | دالة Vercel: رفع صور غلاف المحاضرات على imgbb (المفتاح server-side فقط) |
+| `api/center-code-login.js` | دالة Vercel: التحقق من كود السنتر وإصدار Firebase Custom Token |
 | `database.rules.json` | قواعد أمان Firebase Realtime Database |
 | `manifest.json` | إعدادات PWA |
 | `tests/` + `scripts/test-all.sh` | اختبارات قواعد Firebase + اختبارات واجهة Playwright |
@@ -36,6 +37,15 @@
   - `IMGBB_API_KEY` — مفتاح API من [imgbb.com](https://imgbb.com) (من صفحة **API** في حسابك)، محفوظ كـ sensitive.
 - الدالة بترفض الطلبات من أصل (origin) تاني، وبترفض أي ملف مش صورة أو أكبر من 4MB قبل ما تبعته لـ imgbb، وبتختار رسائل الأخطاء كنص مفهوم بدل `[object Object]`.
 - **بديل بدون مفتاح:** ممكن تحط رابط صورة مباشر (https) في نفس الحقل بعد ما ترفعها بنفسك على imgbb أو أي استضافة صور — الصفحة بتقرأ `coverUrl` زي ما هو. ولو المفتاح مش متظبط، رسالة الخطأ في اللوحة بتفتح imgbb.com مباشرة وتقترح اللصق.
+
+## تسجيل الدخول بكود السنتر
+
+- الأدمن ينشئ الأكواد من تبويب **أكواد السنتر**. كل سجل يُحفظ في `centerCodes/{CODE}` ويرتبط بـ `studentUid` ثابت؛ تعديل الكود يحافظ على هوية الطالب. الأكواد قابلة لإعادة الاستخدام وعلى أي جهاز، و`isUsed` يوضح إن كان قد استُخدم سابقًا فقط، ولا يمنع تسجيل الدخول مرة أخرى.
+- الطالب يبدّل إلى **الدخول بكود السنتر**. الصفحة ترسل الكود إلى `/api/center-code-login`، والخادم يتحقق منه باستخدام Firebase Admin ثم يصدر Custom Token؛ المتصفح لا يقرأ `centerCodes` مباشرة ولا يحصل على أي بيانات اعتماد إدارية.
+- أضف في إعدادات Vercel، كمتغيرات **Sensitive**، `FIREBASE_SERVICE_ACCOUNT` (محتوى JSON لحساب خدمة من نفس مشروع Firebase) و`FIREBASE_DATABASE_URL` (عنوان Realtime Database نفسه المستخدم في إعداد Firebase بالواجهة). لا تضع JSON أو المفتاح الخاص في ملفات المشروع أو المتصفح. بعد إضافة المتغيرات، أعد النشر.
+- انشر `database.rules.json` إلى Realtime Database. قواعد `centerCodes` تسمح القراءة والكتابة للأدمن فقط؛ التحقق الذي يحتاجه الطالب يتم على الخادم. حذف كود يمنع تسجيلات الدخول الجديدة به، لكنه لا يلغي جلسة طالب مفتوحة مسبقًا.
+- استخدم زر **توليد** لإنشاء الأكواد العشوائية الموصى بها؛ الأكواد اليدوية يجب أن تكون من 8 إلى 32 حرفًا/رقمًا/شرطة. الكود نفسه كلمة مرور دائمة، لذا شاركه مع الطالب فقط.
+- محليًا، استخدم `FIREBASE_SERVICE_ACCOUNT` و`FIREBASE_DATABASE_URL` في البيئة أو `.env` غير المضاف إلى Git، ثم شغّل الخادم المحلي. نقطة API متاحة على `/api/center-code-login`.
 
 ## الكورسات والدروس (شكل الصفحة الرئيسية)
 
@@ -90,11 +100,11 @@ npm run dev        # خادم محلي على http://localhost:8080
 ```
 
 `scripts/dev-server.js` بيخدم الصفحات الثابتة **و** دوال `api/` على نفس المسارات اللي على Vercel
-(`/api/cover`, `/api/gumlet`) — عشان أزرار الرفع تتجرب محليًا بدل ما ترجع 404.
+(`/api/cover`, `/api/gumlet`, `/api/center-code-login`) — عشان وظائف الرفع والدخول تتجرب محليًا بدل ما ترجع 404.
 المفاتيح بتتقرأ من البيئة أو من ملف `.env` محلي (مش بيتعمله commit):
 
 ```bash
-IMGBB_API_KEY=... GUMLET_PAT=... npm run dev
+IMGBB_API_KEY=... GUMLET_PAT=... FIREBASE_SERVICE_ACCOUNT='{"project_id":"...","client_email":"...","private_key":"..."}' FIREBASE_DATABASE_URL=... npm run dev
 ```
 
 `python3 -m http.server` لسه بيشتغل للصفحات بس، لكنه مش هيعرف ينفّذ `api/`.
