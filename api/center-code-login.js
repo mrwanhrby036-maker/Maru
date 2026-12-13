@@ -36,6 +36,22 @@ function sameOrigin(req) {
   }
 }
 
+// Environment variables often lose the PEM line breaks when pasted into the
+// Vercel dashboard (they become spaces or literal "\n"). Rebuild the PEM from
+// its Base64 body so the key parses regardless of how the lines were mangled.
+function normalizePrivateKey(value) {
+  const key = String(value || '')
+    .replace(/\\r\\n|\\n/g, '\n')
+    .replace(/\r\n?/g, '\n')
+    .trim();
+  const match = key.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/);
+  if (!match) return key;
+  const body = match[2].replace(/\s+/g, '');
+  if (!body) return key;
+  const lines = body.match(/.{1,64}/g) || [body];
+  return `-----BEGIN ${match[1]}-----\n${lines.join('\n')}\n-----END ${match[1]}-----`;
+}
+
 function serviceAccountFromEnv(env) {
   const raw = typeof env.FIREBASE_SERVICE_ACCOUNT === 'string'
     ? env.FIREBASE_SERVICE_ACCOUNT.trim()
@@ -45,7 +61,16 @@ function serviceAccountFromEnv(env) {
   if (!serviceAccount.project_id || !serviceAccount.client_email || !serviceAccount.private_key) {
     throw new Error('FIREBASE_SERVICE_ACCOUNT is incomplete');
   }
-  serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+  serviceAccount.private_key = normalizePrivateKey(serviceAccount.private_key);
+  try {
+    require('crypto').createPrivateKey(serviceAccount.private_key);
+  } catch (error) {
+    throw new Error(
+      `FIREBASE_SERVICE_ACCOUNT.private_key is not a valid PEM key (${error.message}). ` +
+      'Re-download the service account JSON from Firebase and paste it as one line: ' +
+      'node -e "console.log(JSON.stringify(require(\'./serviceAccountKey.json\')))"'
+    );
+  }
   return serviceAccount;
 }
 
@@ -213,4 +238,5 @@ module.exports = async function handler(req, res) {
 
 module.exports.createHandler = createHandler;
 module.exports.normalizeCode = normalizeCode;
+module.exports.normalizePrivateKey = normalizePrivateKey;
 module.exports.isValidCodeRecord = isValidCodeRecord;

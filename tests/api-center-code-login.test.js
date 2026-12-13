@@ -1,8 +1,11 @@
 const assert = require('assert');
-const { createHandler, normalizeCode, isValidCodeRecord } = require('../api/center-code-login');
+const { createHandler, normalizeCode, normalizePrivateKey, isValidCodeRecord } = require('../api/center-code-login');
 
 const STUDENT_UID = `center_${'a'.repeat(32)}`;
 const CENTER_CODE = 'ABCD2345EF';
+const TEST_PRIVATE_KEY = require('crypto')
+  .generateKeyPairSync('rsa', { modulusLength: 2048 })
+  .privateKey.export({ type: 'pkcs8', format: 'pem' });
 
 function createHarness(seed = {}) {
   const records = new Map(Object.entries(seed));
@@ -46,7 +49,7 @@ function createHarness(seed = {}) {
     FIREBASE_SERVICE_ACCOUNT: JSON.stringify({
       project_id: 'center-code-test',
       client_email: 'server@example.test',
-      private_key: 'private-key',
+      private_key: TEST_PRIVATE_KEY,
     }),
     FIREBASE_DATABASE_URL: 'https://center-code-test-default-rtdb.example.test',
   };
@@ -92,6 +95,17 @@ describe('center code login endpoint', () => {
       isValidCodeRecord({ ...validCodeRecord(), studentName: 'أح' }, CENTER_CODE),
       false
     );
+  });
+
+  it('repairs PEM keys whose line breaks were lost in env vars', () => {
+    const singleLine = TEST_PRIVATE_KEY.trim().replace(/\n/g, ' ');
+    const literalEscapes = TEST_PRIVATE_KEY.trim().replace(/\n/g, '\\n');
+
+    for (const mangled of [singleLine, literalEscapes]) {
+      const repaired = normalizePrivateKey(mangled);
+      assert.match(repaired, /^-----BEGIN PRIVATE KEY-----\n/);
+      assert.doesNotThrow(() => require('crypto').createPrivateKey(repaired));
+    }
   });
 
   it('accepts records created without the optional audit fields', () => {
