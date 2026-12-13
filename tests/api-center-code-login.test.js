@@ -23,6 +23,12 @@ function createHarness(seed = {}) {
       return {
         ref(path) {
           return {
+            async get() {
+              return snapshot(records.get(path) ?? null);
+            },
+            async update(values) {
+              records.set(path, { ...(records.get(path) || {}), ...values });
+            },
             async transaction(updateFn) {
               const current = records.get(path) ?? null;
               const next = updateFn(current);

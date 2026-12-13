@@ -162,34 +162,20 @@ function createHandler({ adminSdk, env = process.env }) {
       const app = getFirebaseApp();
       const database = getDatabase(adminSdk, app);
       const codeRef = database.ref(`centerCodes/${code}`);
-      const now = Date.now();
-      let diagnosticsLogged = false;
-      let rejection = null;
-      const claim = await codeRef.transaction((current) => {
-        if (!diagnosticsLogged) {
-          diagnosticsLogged = true;
-          console.log(
-            `[center-code-login] Loaded centerCodes/${code}:`,
-            JSON.stringify(current),
-            `(createdAt type: ${typeof (current && current.createdAt)}, isUsed type: ${typeof (current && current.isUsed)}, createdBy type: ${typeof (current && current.createdBy)})`
-          );
-        }
-        const issues = codeRecordIssues(current, code);
-        if (issues.length) {
-          rejection = {
-            issues,
-            keys: current && typeof current === 'object' ? Object.keys(current) : null,
-          };
-          console.log(`[center-code-login] Rejecting centerCodes/${code}:`, issues);
-          return;
-        }
-        return { ...current, isUsed: true, lastUsedAt: now };
-      }, undefined, false);
+      // A transaction must not be used for the lookup: its update function is
+      // first invoked with the local cache (null on a cold instance), and
+      // returning undefined there aborts before the server value is ever read.
+      const codeSnapshot = await codeRef.get();
+      const record = codeSnapshot.val();
+      const issues = codeRecordIssues(record, code);
+      console.log(
+        `[center-code-login] Loaded centerCodes/${code}:`,
+        JSON.stringify(record),
+        `(createdAt type: ${typeof (record && record.createdAt)}, isUsed type: ${typeof (record && record.isUsed)}, createdBy type: ${typeof (record && record.createdBy)})`
+      );
 
-      if (!claim.committed || !claim.snapshot.exists()) {
-        console.log(
-          `[center-code-login] Transaction not committed for code "${code}" (committed=${claim.committed}, exists=${claim.snapshot.exists()})`
-        );
+      if (issues.length) {
+        console.log(`[center-code-login] Rejecting centerCodes/${code}:`, issues);
         // Temporary diagnostics: which database is connected and whether the
         // code exists under a differently-cased key.
         let databaseHost = null;
@@ -208,11 +194,19 @@ function createHandler({ adminSdk, env = process.env }) {
         }
         return json(res, 401, {
           error: 'كود السنتر غير صحيح أو غير متاح',
-          detail: { ...(rejection || {}), databaseHost, lookup },
+          detail: {
+            issues,
+            keys: record && typeof record === 'object' ? Object.keys(record) : null,
+            databaseHost,
+            lookup,
+          },
         });
       }
 
-      const record = claim.snapshot.val();
+      await codeRef.update({ isUsed: true, lastUsedAt: Date.now() }).catch((updateError) => {
+        console.error('Center code audit update failed:', updateError && updateError.message);
+      });
+
       const uid = record.studentUid;
       const profileRef = database.ref(`students/${uid}/profile`);
       const profileResult = await profileRef.transaction((current) => {
