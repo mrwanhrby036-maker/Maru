@@ -164,6 +164,7 @@ function createHandler({ adminSdk, env = process.env }) {
       const codeRef = database.ref(`centerCodes/${code}`);
       const now = Date.now();
       let diagnosticsLogged = false;
+      let rejection = null;
       const claim = await codeRef.transaction((current) => {
         if (!diagnosticsLogged) {
           diagnosticsLogged = true;
@@ -175,6 +176,10 @@ function createHandler({ adminSdk, env = process.env }) {
         }
         const issues = codeRecordIssues(current, code);
         if (issues.length) {
+          rejection = {
+            issues,
+            keys: current && typeof current === 'object' ? Object.keys(current) : null,
+          };
           console.log(`[center-code-login] Rejecting centerCodes/${code}:`, issues);
           return;
         }
@@ -185,7 +190,10 @@ function createHandler({ adminSdk, env = process.env }) {
         console.log(
           `[center-code-login] Transaction not committed for code "${code}" (committed=${claim.committed}, exists=${claim.snapshot.exists()})`
         );
-        return json(res, 401, { error: 'كود السنتر غير صحيح أو غير متاح' });
+        return json(res, 401, {
+          error: 'كود السنتر غير صحيح أو غير متاح',
+          detail: rejection || 'transaction callback did not run',
+        });
       }
 
       const record = claim.snapshot.val();

@@ -153,7 +153,8 @@ describe('center code login endpoint', () => {
       res
     );
     assert.strictEqual(res.statusCode, 401);
-    assert.deepStrictEqual(res.body, { error: 'كود السنتر غير صحيح أو غير متاح' });
+    assert.strictEqual(res.body.error, 'كود السنتر غير صحيح أو غير متاح');
+    assert.deepStrictEqual(res.body.detail.issues, ['record is missing or not an object']);
     assert.strictEqual(harness.issuedTokens.length, 0);
   });
 
