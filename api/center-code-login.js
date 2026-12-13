@@ -176,31 +176,7 @@ function createHandler({ adminSdk, env = process.env }) {
 
       if (issues.length) {
         console.log(`[center-code-login] Rejecting centerCodes/${code}:`, issues);
-        // Temporary diagnostics: which database is connected and whether the
-        // code exists under a differently-cased key.
-        let databaseHost = null;
-        let lookup = null;
-        try {
-          databaseHost = new URL(env.FIREBASE_DATABASE_URL).host;
-          const indexSnapshot = await database.ref('centerCodes').get();
-          const entries = indexSnapshot.val() || {};
-          const keys = Object.keys(entries);
-          lookup = {
-            count: keys.length,
-            caseInsensitiveMatch: keys.find((key) => key.trim().toUpperCase() === code) || null,
-          };
-        } catch (lookupError) {
-          lookup = { error: lookupError && lookupError.message };
-        }
-        return json(res, 401, {
-          error: 'كود السنتر غير صحيح أو غير متاح',
-          detail: {
-            issues,
-            keys: record && typeof record === 'object' ? Object.keys(record) : null,
-            databaseHost,
-            lookup,
-          },
-        });
+        return json(res, 401, { error: 'كود السنتر غير صحيح أو غير متاح' });
       }
 
       await codeRef.update({ isUsed: true, lastUsedAt: Date.now() }).catch((updateError) => {
@@ -234,11 +210,7 @@ function createHandler({ adminSdk, env = process.env }) {
       });
     } catch (error) {
       console.error('Center code sign-in failed:', error && (error.stack || error));
-      const detail = error && (error.message || String(error));
-      return json(res, 500, {
-        error: 'تعذر تسجيل الدخول الآن، حاول مرة أخرى لاحقًا',
-        detail,
-      });
+      return json(res, 500, { error: 'تعذر تسجيل الدخول الآن، حاول مرة أخرى لاحقًا' });
     }
   };
 }

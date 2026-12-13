@@ -5567,7 +5567,6 @@ async function handleCenterCodeLogin(event) {
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.token) {
-            console.error('center-code-login response:', response.status, result);
             throw new Error(result.error || 'تعذر تسجيل الدخول بهذا الكود');
         }
 
