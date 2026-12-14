@@ -81,11 +81,16 @@ describe('enrolled course lesson access', () => {
     assert.doesNotMatch(script, /phoneInput\.includes\('@'\)/);
   });
 
-  it('uses a numeric keypad and filters non-digits from the login phone field', () => {
-    assert.match(source, /<input type="number"[^>]*id="loginPhone"[^>]*inputmode="numeric"[^>]*pattern="\[0-9\]\*"[^>]*step="1"/);
-    assert.match(script, /loginPhoneField\.addEventListener\('beforeinput'[\s\S]*?event\.preventDefault\(\)/);
-    assert.match(script, /loginPhoneField\.addEventListener\('input'[\s\S]*?value\.replace\(\/\[\^0-9\]\/g, ''\)/);
-    assert.match(source, /#loginPhone::-webkit-inner-spin-button/);
+  it('normalizes Arabic and Persian digits in phone login while preserving leading zeros', () => {
+    assert.match(source, /<input type="tel"[^>]*id="loginPhone"[^>]*inputmode="numeric"[^>]*pattern="\[0-9\]\*"[^>]*maxlength="15"/);
+    const normalizerSource = script.match(/function normalizePhoneDigits\(value\) \{[\s\S]*?\n\}/)?.[0];
+    assert.ok(normalizerSource, 'phone digit normalizer must exist');
+    const normalizePhoneDigits = new Function(`${normalizerSource}; return normalizePhoneDigits;`)();
+    assert.strictEqual(normalizePhoneDigits('٠١٠١٢٣٤٥٦٧٨'), '01012345678');
+    assert.strictEqual(normalizePhoneDigits('۰۱۰۱۲۳۴۵۶۷۸'), '01012345678');
+    assert.match(script, /loginPhoneField\.addEventListener\('input'[\s\S]*?normalizePhoneDigits\(loginPhoneField\.value\)/);
+    assert.match(script, /const digitsOnly = normalizePhoneDigits\(phoneInput\)/);
+    assert.match(script, /const digitsOnlyPhone = normalizePhoneDigits\(phoneInput\)/);
   });
 
   it('keeps the initial loader until both catalogue and auth state are ready', () => {

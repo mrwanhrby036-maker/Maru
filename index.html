@@ -3654,7 +3654,7 @@
                         <label for="loginPhone" class="sr-only">رقم الهاتف</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-phone field-icon"></i>
-                            <input type="number" class="form-control" id="loginPhone" data-field="phone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel" inputmode="numeric" pattern="[0-9]*" min="0" step="1" required>
+                            <input type="tel" class="form-control" id="loginPhone" data-field="phone" placeholder="رقم الهاتف (مثال: 01012345678)" autocomplete="tel" inputmode="numeric" pattern="[0-9]*" maxlength="15" required>
                         </div>
                     </div>
 
@@ -5464,21 +5464,22 @@
         window.togglePasswordVisibility = togglePasswordVisibility;
 
         // Auth Handlers with Realtime Database Sync
+function normalizePhoneDigits(value) {
+    return String(value ?? '')
+        .replace(/[٠-٩۰-۹]/g, (digit) => String.fromCharCode(48 + (digit.charCodeAt(0) & 0x0f)))
+        .replace(/[^0-9]/g, '');
+}
+
 const loginPhoneField = document.getElementById('loginPhone');
 if (loginPhoneField) {
-    loginPhoneField.addEventListener('beforeinput', (event) => {
-        if (event.inputType === 'insertText' && event.data && /[^0-9]/.test(event.data)) {
-            event.preventDefault();
-        }
-    });
     loginPhoneField.addEventListener('input', () => {
-        const digitsOnly = loginPhoneField.value.replace(/[^0-9]/g, '');
-        if (loginPhoneField.value !== digitsOnly) loginPhoneField.value = digitsOnly;
+        const normalizedPhone = normalizePhoneDigits(loginPhoneField.value);
+        if (loginPhoneField.value !== normalizedPhone) loginPhoneField.value = normalizedPhone;
     });
 }
 
 function phoneToPseudoEmail(rawPhone) {
-    const digitsOnly = rawPhone.replace(/[^0-9]/g, '');
+    const digitsOnly = normalizePhoneDigits(rawPhone);
     return `${digitsOnly}@aburadi-students.local`;
 }
 
@@ -5496,7 +5497,7 @@ async function handleLogin(e) {
         showToast('يرجى إدخال رقم الهاتف');
         return;
     }
-    const digitsOnly = phoneInput.replace(/[^0-9]/g, '');
+    const digitsOnly = normalizePhoneDigits(phoneInput);
     if (digitsOnly.length < 10 || digitsOnly.length > 15) {
         showToast('رقم الهاتف غير صالح');
         return;
@@ -5793,7 +5794,7 @@ async function handleRegister(e) {
     const religionSubject = document.getElementById('regReligionSubject').value;
     const gender = document.getElementById('regGender').value;
 
-    const digitsOnlyPhone = phoneInput.replace(/[^0-9]/g, '');
+    const digitsOnlyPhone = normalizePhoneDigits(phoneInput);
     if (!/^[0-9]{10,15}$/.test(digitsOnlyPhone)) {
         showToast('رقم الهاتف غير صالح');
         return;
