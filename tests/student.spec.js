@@ -51,6 +51,7 @@ test('رحلة الطالب الكاملة - Full student journey', async ({ pag
   await page.click('.wallet-pill');
   await page.waitForSelector('[data-testid="chargeAmount"]');
   await page.fill('[data-testid="chargeAmount"]', '150');
+  await page.fill('#chargeTransferPhone', '01012345678');
   await page.click('#chargeModal button:has-text("Charge")');
   await page.waitForSelector('[data-testid="dashboardBalance"]');
 

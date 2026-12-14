@@ -4,8 +4,8 @@
  * Regression covered: confirmSubscription() used to write a
  * `purchaseRequests` row and tell the student "بانتظار اعتماد الإدارة", but
  * nothing in admin.html ever read or approved those rows — enrolling was a
- * dead end. The flow now debits the wallet and enrolls the student in one
- * atomic multi-path write.
+ * dead end. Production now uses a trusted server transaction, while emulator
+ * tests use the same atomic whole-student transaction against the test DB.
  *
  * These tests run the real confirmSubscription out of index.html against a
  * stubbed Firebase, so they cannot drift from the shipped code.
@@ -20,7 +20,7 @@ const path = require('path');
 const INDEX_PATH = path.join(__dirname, '..', 'index.html');
 
 function moduleSource() {
-  const html = fs.readFileSync(INDEX_PATH, 'utf8');
+  const html = fs.readFileSync(INDEX_PATH, 'utf8').replace(/\r\n/g, '\n');
   const m = html.match(/<script[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(m, 'index.html must contain a module script');
   return m[1];
@@ -47,11 +47,12 @@ function buildHarness() {
     const dbWrites = [];
     let updateCalls = 0;
 
-    const window = {};
+    const window = { __USE_EMULATOR__: true };
     let currentUser = { uid: 'student-1' };
     let walletBalance = 500;
     let enrolledCourses = [];
     let selectedCourse = { id: 'course-a', title: 'الفيزياء', price: 150 };
+    let studentRecord = { profile: { active: true }, wallet: 500, enrolledCourses: {} };
     let resetButtonCalls = 0;
     let loadingCalls = 0;
 
@@ -73,12 +74,18 @@ function buildHarness() {
     function updateBalanceUI() {}
     function setButtonLoading() { loadingCalls++; }
     function resetButtonLoading() { resetButtonCalls++; }
-    function update(refObj, updates) {
-      updateCalls++;
-      Object.entries(updates).forEach(([k, v]) => dbWrites.push({ path: k, value: v }));
-      return Promise.resolve();
-    }
     function ref(_db, p) { return p; }
+    function snapshot(value) {
+      return { child(path) { return { val: () => path.split('/').reduce((node, key) => node && node[key], value) }; } };
+    }
+    async function runTransaction(path, updateFn) {
+      updateCalls++;
+      const next = updateFn(studentRecord);
+      if (next === undefined) return { committed: false, snapshot: snapshot(studentRecord) };
+      studentRecord = next;
+      dbWrites.push({ path, value: next });
+      return { committed: true, snapshot: snapshot(studentRecord) };
+    }
     const db = {};
 
     ${confirmSubscription}
@@ -89,9 +96,9 @@ function buildHarness() {
       confirmSubscription,
       elements,
       state() {
-        return { walletBalance, enrolledCourses, selectedCourse, updateCalls, resetButtonCalls, loadingCalls };
+        return { walletBalance, enrolledCourses, selectedCourse, studentRecord, updateCalls, resetButtonCalls, loadingCalls };
       },
-      setWallet(v) { walletBalance = v; },
+      setWallet(v) { walletBalance = v; studentRecord.wallet = v; },
       setCourse(c) { selectedCourse = c; },
     };
   `;
@@ -114,21 +121,19 @@ describe('student subscription (pay from wallet)', () => {
 
   beforeEach(() => { h = load(); });
 
-  it('enrolls the student and debits the wallet in one atomic update', async () => {
+  it('enrolls the student and debits the wallet in one atomic transaction', async () => {
     await h.confirmSubscription();
     const s = h.state();
 
-    assert.strictEqual(s.updateCalls, 1, 'must be a single multi-path update, not two writes');
-
-    const wallet = h.dbWrites.find((w) => w.path.endsWith('/wallet'));
-    assert.ok(wallet, 'wallet must be debited');
-    assert.strictEqual(wallet.value, 350, '500 - 150 = 350');
-
-    const enrollment = h.dbWrites.find((w) => w.path.includes('/enrolledCourses/'));
-    assert.ok(enrollment, 'enrollment must be written');
-    assert.strictEqual(enrollment.value.courseId, 'course-a');
-    assert.ok(enrollment.value.paidAt, 'enrollment must carry paidAt (required by the rules)');
-    assert.strictEqual(enrollment.value.price, 150);
+    assert.strictEqual(s.updateCalls, 1, 'must use a single transaction');
+    assert.strictEqual(h.dbWrites.length, 1);
+    assert.strictEqual(h.dbWrites[0].path, 'students/student-1');
+    assert.strictEqual(s.studentRecord.wallet, 350, '500 - 150 = 350');
+    const enrollment = s.studentRecord.enrolledCourses['course-a'];
+    assert.ok(enrollment, 'enrollment must be committed with the wallet debit');
+    assert.strictEqual(enrollment.courseId, 'course-a');
+    assert.ok(enrollment.paidAt);
+    assert.strictEqual(enrollment.price, 150);
 
     assert.strictEqual(s.walletBalance, 350);
     assert.deepStrictEqual(s.enrolledCourses, ['course-a']);
@@ -140,7 +145,7 @@ describe('student subscription (pay from wallet)', () => {
     await h.confirmSubscription();
 
     assert.strictEqual(h.dbWrites.length, 0, 'a student who cannot pay must not be charged or enrolled');
-    assert.ok(h.toasts.some((t) => /رصيدك/.test(t)), h.toasts.join(' | '));
+    assert.ok(h.toasts.some((t) => /رصيد/.test(t)), h.toasts.join(' | '));
   });
 
   it('refuses until the terms checkbox is ticked', async () => {

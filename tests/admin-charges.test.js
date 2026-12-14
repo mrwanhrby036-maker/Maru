@@ -16,7 +16,7 @@ const path = require('path');
 const ADMIN_PATH = path.join(__dirname, '..', 'admin.html');
 
 function adminSource() {
-  const html = fs.readFileSync(ADMIN_PATH, 'utf8');
+  const html = fs.readFileSync(ADMIN_PATH, 'utf8').replace(/\r\n/g, '\n');
   const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
   assert.ok(scripts.length > 0, 'admin.html must have inline scripts');
   // The admin app logic lives in the FIRST inline block (the second one only
@@ -58,6 +58,7 @@ function load(sandbox = {}) {
     let failNext = false;
 
     let studentsCache = ${JSON.stringify(sandbox.studentsCache || {})};
+    let pendingWalletChargesCache = {};
     // Silence the expected console.error from the failure-path tests.
     const console = { error() {} };
 
@@ -69,6 +70,28 @@ function load(sandbox = {}) {
         return {
           ref(p = '') {
             return {
+              transaction(updateFn) {
+                if (failNext) return Promise.reject(new Error('boom'));
+                const match = /^students\\/([^/]+)$/.exec(p);
+                const current = match && studentsCache[match[1]];
+                const next = updateFn(current);
+                const snapshot = {
+                  val: () => next === undefined ? current : next,
+                  child(path) {
+                    return { val: () => path.split('/').reduce((value, key) => value && value[key], next === undefined ? current : next) };
+                  },
+                };
+                if (next === undefined) return Promise.resolve({ committed: false, snapshot });
+                if (match) studentsCache[match[1]] = next;
+                writes.push({ path: p, value: next, transaction: true });
+                return Promise.resolve({ committed: true, snapshot });
+              },
+              async update(values) {
+                if (failNext) throw new Error('boom');
+                writes.push({ path: p, value: values });
+                const match = /^students\\/([^/]+)\\/purchaseRequests\\/([^/]+)$/.exec(p);
+                if (match) Object.assign(studentsCache[match[1]].purchaseRequests[match[2]], values);
+              },
               set(v) {
                 if (failNext) return Promise.reject(new Error('boom'));
                 writes.push({ path: p, value: v });
@@ -138,18 +161,15 @@ describe('admin wallet charges', () => {
     assert.strictEqual(items[0].amount, 50);
   });
 
-  it('credits the wallet and deletes the request', async () => {
+  it('credits the wallet and removes its request in one student transaction', async () => {
     const a = load({ studentsCache: CACHE });
     await a.approveWalletCharge('uid-1', 'req-a');
 
-    assert.deepStrictEqual(a.writes, [{
-      path: '',
-      value: {
-        'students/uid-1/wallet': 300, // 100 + 200
-        'students/uid-1/purchaseRequests/req-a': null,
-      },
-    }]);
-    assert.deepStrictEqual(a.removes, []);
+    const transaction = a.writes.find((write) => write.transaction && write.path === 'students/uid-1');
+    assert.ok(transaction);
+    assert.strictEqual(transaction.value.wallet, 300);
+    assert.strictEqual(transaction.value.purchaseRequests['req-a'], undefined);
+    assert.deepStrictEqual(a.removes, ['pendingWalletCharges/uid-1/req-a']);
     assert.ok(a.toasts.some((t) => /تم شحن 200/.test(t)), a.toasts.join('|'));
   });
 
@@ -174,8 +194,10 @@ describe('admin wallet charges', () => {
     const a = load({ studentsCache: CACHE });
     await a.rejectWalletCharge('uid-1', 'req-a');
 
-    assert.deepStrictEqual(a.writes, [], 'rejecting must not move money');
-    assert.deepStrictEqual(a.removes, ['students/uid-1/purchaseRequests/req-a']);
+    assert.ok(!a.writes.some((write) => write.transaction && write.path.endsWith('/wallet')), 'rejecting must not move money');
+    assert.ok(a.writes.some((write) => write.path === '' &&
+      write.value['students/uid-1/purchaseRequests/req-a'] === null));
+    assert.deepStrictEqual(a.removes, []);
   });
 
   it('does nothing when the admin dismisses the reject confirm', async () => {

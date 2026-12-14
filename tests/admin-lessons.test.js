@@ -184,17 +184,18 @@ describe('admin.html: a lesson is created inside its course', () => {
     assert.match(sb.toasts.join(' '), /اختر ملف فيديو/);
   });
 
-  it('counts a course\'s lessons by course title, like the student page does', () => {
+  it('counts a course\'s lessons by exact course key, regardless of repeated titles', () => {
     const sb = buildSandbox({
       courses: COURSES,
       openKey: '-courseA',
       videos: [
-        { _key: 'v1', title: 'محاضرة 1', course: COURSES['-courseA'].title, duration: '60 دقيقة' },
-        { _key: 'v2', title: 'محاضرة 2', course: 'تاريخ الصف الثالث الثانوي', duration: '50 دقيقة' },
+        { _key: 'v1', title: 'محاضرة 1', courseKey: '-courseA', course: COURSES['-courseA'].title, duration: '60 دقيقة' },
+        { _key: 'v2', title: 'محاضرة 2', courseKey: '-courseB', course: COURSES['-courseA'].title, duration: '50 دقيقة' },
+        { _key: 'v3', title: 'محاضرة قديمة', course: COURSES['-courseA'].title, duration: '40 دقيقة' },
       ],
     });
 
-    const lessons = sb.lessonsOfCourse(COURSES['-courseA']);
+    const lessons = sb.lessonsOfCourse(COURSES['-courseA'], '-courseA');
     assert.deepStrictEqual(lessons.map((v) => v._key), ['v1']);
   });
 });

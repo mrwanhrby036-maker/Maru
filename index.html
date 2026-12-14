@@ -2500,6 +2500,32 @@
             border: 0;
         }
 
+        .lecture-watermark {
+            position: absolute;
+            z-index: 2;
+            top: 16%;
+            left: 8%;
+            max-width: 84%;
+            overflow: hidden;
+            color: rgba(255, 255, 255, 0.76);
+            text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
+            font-size: clamp(11px, 1.8vw, 17px);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            pointer-events: none;
+            user-select: none;
+            white-space: nowrap;
+            animation: studentWatermarkFloat 19s ease-in-out infinite alternate;
+        }
+
+        @keyframes studentWatermarkFloat {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(40vw, 15vh); }
+            50% { transform: translate(12vw, 48vh); }
+            75% { transform: translate(53vw, 30vh); }
+            100% { transform: translate(4vw, 8vh); }
+        }
+
         .lecture-count-pill {
             display: inline-flex;
             align-items: center;
@@ -4332,6 +4358,7 @@
                         title="مشغل المحاضرات"
                         allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                         referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                <div id="lectureWatermark" class="lecture-watermark" aria-hidden="true"></div>
             </div>
             <p style="font-size:12.5px; color:var(--text-muted); margin-top:12px; line-height:1.7;">
                 <i class="fa-solid fa-cloud"></i> الفيديو بيُبث مباشرة من Gumlet — لو لسه بيظهر «جاري المعالجة» استنى دقيقتين وجرب تاني.
@@ -4364,6 +4391,23 @@
             <div class="form-group">
                 <label for="chargeAmountInput" class="sr-only">المبلغ بالجنيه</label>
                 <input type="number" id="chargeAmountInput" data-testid="chargeAmount" class="form-control" style="padding-right:16px;" placeholder="أدخل المبلغ بالجنيه (مثال: 200)" value="200" min="1" inputmode="numeric">
+            </div>
+            <div class="form-group">
+                <label for="chargeTransferPhone">رقم الهاتف أو المحفظة المحول منها</label>
+                <input type="tel" id="chargeTransferPhone" class="form-control" maxlength="30" required placeholder="رقم الهاتف الذي تم التحويل منه">
+            </div>
+            <div class="form-group">
+                <label for="chargePaymentMethod">طريقة التحويل</label>
+                <select id="chargePaymentMethod" class="form-control" required>
+                    <option value="vodafone_cash">فودافون كاش</option>
+                    <option value="instapay">إنستاباي</option>
+                    <option value="other">أخرى</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="chargeReceiptFile">صورة إيصال التحويل (اختياري)</label>
+                <input type="file" id="chargeReceiptFile" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif">
+                <small style="color:var(--text-muted);">حد أقصى 4 ميجابايت.</small>
             </div>
             <button class="btn-solid-blue" style="width:100%;" onclick="addWalletBalance()"><span class="en-label">Charge</span> · شحن الرصيد الآن (فوري / كود)</button>
         </div>
@@ -4446,7 +4490,7 @@
     <!-- ================= JAVASCRIPT LOGIC WITH FIREBASE ================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, get, update, onValue, push, onDisconnect, serverTimestamp, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getDatabase, ref, set, get, update, onValue, push, onDisconnect, serverTimestamp, connectDatabaseEmulator, query, orderByKey, limitToLast, endAt, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithCustomToken, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         // Your web app's Firebase configuration
@@ -4504,10 +4548,111 @@
         let studentProfile = {};
         let studentSupportUid = null;
         let studentSupportChats = {};
+        let studentSupportMessagesCache = {};
         let stopStudentSupportListener = null;
+        let stopStudentSupportMessagesListener = null;
+        let activeStudentSupportMessageChat = null;
+        let studentSupportMessageLimit = 30;
+        let lastStudentAdminUnreadCount = 0;
+        let studentHasOlderSupportMessages = false;
         let studentPresenceRef = null;
         let studentPresenceHeartbeat = null;
         let activeStudentUid = null;
+        let currentSessionToken = null;
+        let stopSessionListener = null;
+        let stopWalletListener = null;
+        let lastObservedWalletBalance = null;
+
+        function createSessionToken() {
+            if (crypto.randomUUID) return crypto.randomUUID();
+            const bytes = new Uint8Array(24);
+            crypto.getRandomValues(bytes);
+            return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+        }
+
+        function sessionStorageKey(uid) {
+            return `aburadi_session_${uid}`;
+        }
+
+        async function claimStudentSession(uid) {
+            currentSessionToken = createSessionToken();
+            localStorage.setItem(sessionStorageKey(uid), currentSessionToken);
+            await set(ref(db, `students/${uid}/profile/currentSessionToken`), currentSessionToken);
+            watchStudentSession(uid, currentSessionToken);
+            return currentSessionToken;
+        }
+
+        async function restoreClaimedSession(uid, profile) {
+            const savedToken = localStorage.getItem(sessionStorageKey(uid));
+            const databaseToken = profile.currentSessionToken || '';
+            if (!savedToken && databaseToken) {
+                await signOut(auth);
+                showToast('انتهت صلاحية جلسة هذا الجهاز، سجّل الدخول مجدداً');
+                return false;
+            }
+            if (savedToken && databaseToken && savedToken !== databaseToken) {
+                localStorage.removeItem(sessionStorageKey(uid));
+                await signOut(auth);
+                showToast('تم تسجيل الدخول لحسابك من جهاز آخر');
+                return false;
+            }
+            const token = savedToken || databaseToken || createSessionToken();
+            if (token !== databaseToken) {
+                await set(ref(db, `students/${uid}/profile/currentSessionToken`), token);
+            }
+            currentSessionToken = token;
+            localStorage.setItem(sessionStorageKey(uid), token);
+            watchStudentSession(uid, token);
+            return true;
+        }
+
+        function watchStudentSession(uid, expectedToken) {
+            if (stopSessionListener) stopSessionListener();
+            stopSessionListener = onValue(ref(db, `students/${uid}/profile/currentSessionToken`), async (snapshot) => {
+                if (currentUser?.uid !== uid || snapshot.val() === expectedToken) return;
+                stopSessionListener?.();
+                stopSessionListener = null;
+                localStorage.removeItem(sessionStorageKey(uid));
+                await signOut(auth).catch((error) => console.error('Session replacement sign-out failed:', error));
+                showToast('تم تسجيل الدخول لحسابك من جهاز آخر');
+            }, (error) => console.error('Student session sync failed:', error));
+        }
+
+        function startWalletSync(uid, initialBalance) {
+            if (stopWalletListener) stopWalletListener();
+            lastObservedWalletBalance = Number(initialBalance) || 0;
+            stopWalletListener = onValue(ref(db, `students/${uid}/wallet`), (snapshot) => {
+                const nextBalance = Number(snapshot.val()) || 0;
+                const previousBalance = lastObservedWalletBalance;
+                lastObservedWalletBalance = nextBalance;
+                walletBalance = nextBalance;
+                updateBalanceUI();
+                if (previousBalance !== null && nextBalance > previousBalance) {
+                    showToast(`تم اعتماد شحن المحفظة ✓ رصيدك الجديد ${nextBalance} جنيه`);
+                    playWalletNotification();
+                }
+            }, (error) => console.error('Wallet sync failed:', error));
+        }
+
+        function playWalletNotification() {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                const context = new AudioContextClass();
+                const oscillator = context.createOscillator();
+                const gain = context.createGain();
+                oscillator.connect(gain);
+                gain.connect(context.destination);
+                oscillator.frequency.value = 880;
+                gain.gain.setValueAtTime(0.08, context.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.25);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.25);
+                oscillator.onended = () => context.close();
+            } catch (error) {
+                console.warn('Wallet notification sound unavailable:', error);
+            }
+        }
 
         function startStudentPresence(studentUid) {
             stopStudentPresence();
@@ -4639,6 +4784,7 @@
                     document.body.classList.remove('logged-in');
                     return;
                 }
+                if (!await restoreClaimedSession(user.uid, profile)) return;
                 studentProfile = profile;
                 loginSuccess(
                     user.uid,
@@ -4676,6 +4822,12 @@
                 // notification instead of hiding logged-in-only controls.
                 if (auth.currentUser) return;
                 stopStudentPresence();
+                if (stopSessionListener) stopSessionListener();
+                if (stopWalletListener) stopWalletListener();
+                stopSessionListener = null;
+                stopWalletListener = null;
+                currentSessionToken = null;
+                lastObservedWalletBalance = null;
                 currentUser = null;
                 restoredUid = null;
                 enrolledCourses = [];
@@ -4948,14 +5100,23 @@
             const messages = Object.entries(chat.messages || {})
                 .map(([id, message]) => ({ id, ...message }))
                 .sort((a, b) => (a.created_at || 0) - (b.created_at || 0));
+            const visibleMessages = messages.slice(-studentSupportMessageLimit);
+            if (studentHasOlderSupportMessages || messages.length > visibleMessages.length) {
+                const olderButton = document.createElement('button');
+                olderButton.type = 'button';
+                olderButton.className = 'btn-outline';
+                olderButton.textContent = 'تحميل الرسائل السابقة';
+                olderButton.addEventListener('click', () => loadOlderStudentSupportMessages(chat));
+                messagesElement.append(olderButton);
+            }
 
-            if (!messages.length) {
+            if (!visibleMessages.length) {
                 const empty = document.createElement('p');
                 empty.textContent = 'اكتب رسالتك لبدء التواصل مع الدعم.';
                 empty.style.color = 'var(--text-muted)';
                 messagesElement.append(empty);
             }
-            messages.forEach((message) => {
+            visibleMessages.forEach((message) => {
                 const row = document.createElement('div');
                 row.className = `student-support-message ${message.sender_role === 'student' ? 'student' : 'admin'}`;
                 const body = document.createElement('span');
@@ -4975,16 +5136,77 @@
             if (!document.getElementById('studentSupportPanel').hidden) {
                 markStudentSupportMessagesRead(chat);
             }
+            syncStudentSupportMessageListener(chat);
         }
 
         function markStudentSupportMessagesRead(chat) {
             if (!studentSupportUid) return;
-            Object.entries(chat.messages || {}).forEach(([messageId, message]) => {
+            Object.entries(studentSupportMessagesCache[chat.id] || {}).forEach(([messageId, message]) => {
                 if (message.sender_role !== 'admin' || message.is_read) return;
-                update(ref(db, `supportChats/${studentSupportUid}/${chat.id}/messages/${messageId}`), {
+                update(ref(db, `supportMessages/${studentSupportUid}/${chat.id}/${messageId}`), {
                     is_read: true
                 }).catch((err) => console.error('Could not mark support message as read:', err));
             });
+        }
+
+        function syncStudentSupportMessageListener(chat) {
+            if (!studentSupportUid || !chat) return;
+            const chatKey = `${studentSupportUid}/${chat.id}`;
+            if (activeStudentSupportMessageChat === chatKey && stopStudentSupportMessagesListener) return;
+            if (stopStudentSupportMessagesListener) stopStudentSupportMessagesListener();
+            activeStudentSupportMessageChat = chatKey;
+            const latestMessages = query(
+                ref(db, `supportMessages/${studentSupportUid}/${chat.id}`),
+                orderByKey(),
+                limitToLast(31)
+            );
+            stopStudentSupportMessagesListener = onValue(latestMessages, (snapshot) => {
+                const current = studentSupportChats[chat.id];
+                if (!current) return;
+                studentHasOlderSupportMessages = snapshot.size > 30;
+                studentSupportMessagesCache[chat.id] = {
+                    ...(studentSupportMessagesCache[chat.id] || {}),
+                    ...(snapshot.val() || {}),
+                };
+                current.messages = { ...(current.messages || {}), ...studentSupportMessagesCache[chat.id] };
+                const unread = Object.values(current.messages).filter((message) =>
+                    message.sender_role === 'admin' && message.is_read !== true
+                ).length;
+                if (unread > lastStudentAdminUnreadCount) showToast('وصل رد جديد من فريق الدعم الفني');
+                lastStudentAdminUnreadCount = unread;
+                renderStudentSupport();
+            }, (error) => {
+                console.error('Student support message sync failed:', error);
+                showToast('تعذر تحميل رسائل الدعم الفني');
+            });
+        }
+
+        async function loadOlderStudentSupportMessages(chat) {
+            if (!studentSupportUid || !chat) return;
+            const entries = Object.entries(chat.messages || {})
+                .sort((a, b) => (a[1].created_at || 0) - (b[1].created_at || 0));
+            const first = entries[Math.max(0, entries.length - studentSupportMessageLimit)]?.[0];
+            if (!first) return;
+            try {
+                const previousMessages = query(
+                    ref(db, `supportMessages/${studentSupportUid}/${chat.id}`),
+                    orderByKey(),
+                    endAt(first),
+                    limitToLast(studentSupportMessageLimit + 1)
+                );
+                const snapshot = await get(previousMessages);
+                studentHasOlderSupportMessages = snapshot.size > 1;
+                studentSupportMessagesCache[chat.id] = {
+                    ...(snapshot.val() || {}),
+                    ...(studentSupportMessagesCache[chat.id] || {}),
+                };
+                chat.messages = { ...(chat.messages || {}), ...studentSupportMessagesCache[chat.id] };
+                studentSupportMessageLimit += 30;
+                renderStudentSupport();
+            } catch (error) {
+                console.error('Loading older student support messages failed:', error);
+                showToast('تعذر تحميل الرسائل السابقة');
+            }
         }
 
         function startStudentSupportSync(uid) {
@@ -4993,6 +5215,14 @@
             studentSupportUid = uid;
             stopStudentSupportListener = onValue(ref(db, `supportChats/${uid}`), (snapshot) => {
                 studentSupportChats = snapshot.val() || {};
+                Object.entries(studentSupportChats).forEach(([chatId, chat]) => {
+                    chat.messages = {
+                        ...(chat.messages || {}),
+                        ...(studentSupportMessagesCache[chatId] || {}),
+                    };
+                });
+                const activeChat = currentStudentSupportChat();
+                if (activeChat) syncStudentSupportMessageListener(activeChat);
                 renderStudentSupport();
             }, (err) => {
                 console.error('Student support chat sync failed:', err);
@@ -5002,9 +5232,16 @@
 
         function stopStudentSupportSync() {
             if (stopStudentSupportListener) stopStudentSupportListener();
+            if (stopStudentSupportMessagesListener) stopStudentSupportMessagesListener();
             stopStudentSupportListener = null;
+            stopStudentSupportMessagesListener = null;
+            activeStudentSupportMessageChat = null;
+            studentSupportMessageLimit = 30;
+            studentHasOlderSupportMessages = false;
+            lastStudentAdminUnreadCount = 0;
             studentSupportUid = null;
             studentSupportChats = {};
+            studentSupportMessagesCache = {};
             const panel = document.getElementById('studentSupportPanel');
             if (panel) panel.hidden = true;
         }
@@ -5135,7 +5372,8 @@
                     last_message_text: '',
                     last_message_at: now,
                     last_sender_id: '',
-                    last_sender_role: ''
+                    last_sender_role: '',
+                    unreadStudentCount: 0
                 });
             } catch (err) {
                 console.error('Could not start support chat:', err);
@@ -5155,16 +5393,17 @@
                 return;
             }
 
-            const messageRef = push(ref(db, `supportChats/${studentSupportUid}/${chat.id}/messages`));
+            const messageRef = push(ref(db, `supportMessages/${studentSupportUid}/${chat.id}`));
             const messageId = messageRef.key;
             if (!messageId) {
                 showToast('تعذر إرسال الرسالة');
                 return;
             }
             const now = Date.now();
+            const messagePath = `supportMessages/${studentSupportUid}/${chat.id}/${messageId}`;
             const chatPath = `supportChats/${studentSupportUid}/${chat.id}`;
             const updates = {
-                [`${chatPath}/messages/${messageId}`]: {
+                [messagePath]: {
                     id: messageId,
                     chat_id: chat.id,
                     sender_id: studentSupportUid,
@@ -5181,6 +5420,8 @@
             };
             try {
                 await update(ref(db), updates);
+                await runTransaction(ref(db, `${chatPath}/unreadStudentCount`), (count) => (Number(count) || 0) + 1);
+                studentSupportMessageLimit = 30;
                 input.value = '';
             } catch (err) {
                 console.error('Could not send support message:', err);
@@ -5241,7 +5482,7 @@
         function renderCourses(list) {
             const grid = document.getElementById('coursesGrid');
             if (!grid) return;
-            list = (list || []).map(presentCourse).filter(Boolean);
+            list = (list || []).filter((course) => course && course.archived !== true).map(presentCourse).filter(Boolean);
             grid.innerHTML = '';
 
             if (!list || list.length === 0) {
@@ -5412,6 +5653,10 @@
             const iframe = document.getElementById('lecturePlayerFrame');
             if (!modal || !iframe) return;
             document.getElementById('lecturePlayerTitle').textContent = title || 'المحاضرة';
+            const watermark = document.getElementById('lectureWatermark');
+            if (watermark) {
+                watermark.textContent = `${studentProfile.name || currentUser?.name || ''} · ${studentProfile.phone || currentUser?.phone || ''}`;
+            }
             iframe.src = url;
             modal.classList.add('active');
         }
@@ -5579,6 +5824,7 @@ async function handleLogin(e) {
     try {
         const credential = await signInWithEmailAndPassword(auth, email, passwordInput);
         const studentUid = credential.user.uid;
+        restoredUid = studentUid;
 
         const [profileSnap, walletSnap, enrolledSnap, notesSnap] = await Promise.all([
             get(ref(db, `students/${studentUid}/profile`)),
@@ -5604,7 +5850,12 @@ async function handleLogin(e) {
             showToast('حسابك قيد المراجعة من الإدارة، حاول لاحقاً');
             return;
         }
-        restoredUid = studentUid; // login flow handled the session; don't re-restore
+        try {
+            await claimStudentSession(studentUid);
+        } catch (sessionError) {
+            await signOut(auth).catch((signOutError) => console.error('Unable to close rejected session:', signOutError));
+            throw sessionError;
+        }
         studentProfile = profile;
         loginSuccess(
             studentUid,
@@ -5624,7 +5875,9 @@ async function handleLogin(e) {
         console.error('Login failed:', error.code);
         const dash = document.querySelector('[data-testid="dashboard"]');
         if (dash) dash.classList.add('inactive');
-        showToast('رقم الهاتف أو كلمة المرور غير صحيحة');
+        showToast(error.code === 'PERMISSION_DENIED'
+            ? 'تعذر بدء جلسة آمنة، تواصل مع إدارة المنصة'
+            : 'رقم الهاتف أو كلمة المرور غير صحيحة');
     } finally {
         resetButtonLoading(submitBtn);
     }
@@ -5695,6 +5948,7 @@ async function handleCenterCodeLogin(event) {
 
         const profile = profileSnap.val();
         studentProfile = profile;
+        await claimStudentSession(studentUid);
         loginSuccess(
             studentUid,
             result.student?.name || profile.name,
@@ -5961,6 +6215,7 @@ window.handleRegister = handleRegister;
             startStudentPresence(studentUid);
             startStudentSupportSync(studentUid);
             walletBalance = balance;
+            startWalletSync(studentUid, balance);
             enrolledCourses = isCenterCodeStudent()
                 ? coursesData.map((course) => String(course.id))
                 : enrolled;
@@ -6013,6 +6268,12 @@ window.handleRegister = handleRegister;
         }
 
         function logoutUser() {
+            if (currentUser) localStorage.removeItem(sessionStorageKey(currentUser.uid));
+            if (stopSessionListener) stopSessionListener();
+            if (stopWalletListener) stopWalletListener();
+            stopSessionListener = null;
+            stopWalletListener = null;
+            currentSessionToken = null;
             stopStudentPresence();
             signOut(auth).catch(console.error);
             currentUser = null;
@@ -6231,7 +6492,10 @@ window.handleRegister = handleRegister;
                 return;
             }
             selectedCourse = coursesData.find(c => c && c.id === id);
-            if (!selectedCourse) return;
+            if (!selectedCourse || selectedCourse.archived === true) {
+                showToast('هذا الكورس مؤرشف وغير متاح للاشتراك حالياً');
+                return;
+            }
             document.getElementById('invoiceCourseName').textContent = selectedCourse.title;
             document.getElementById('invoiceBasePrice').textContent = `${selectedCourse.price}.00 جنيهًا`;
             document.getElementById('invoiceFinalPrice').textContent = `${selectedCourse.price} جنيهًا`;
@@ -6259,31 +6523,58 @@ window.handleRegister = handleRegister;
                 showToast('سعر الكورس غير صحيح — راجع الإدارة');
                 return;
             }
-            if (Number(walletBalance) < price) {
-                showToast(`رصيدك ${walletBalance} جنيه والكورس بـ ${price} جنيه — اشحن محفظتك الأول من زر المحفظة`);
-                return;
-            }
-
             const btn = document.querySelector('#view-invoice button.btn-solid-blue');
             setButtonLoading(btn, 'جاري الدفع والاشتراك...');
             try {
-                // One atomic multi-path write: the student is either enrolled
-                // AND debited, or neither — never charged without access.
-                // The shape below is enforced by database.rules.json: the
-                // enrollment must carry the course's current price, the
-                // student's balance must cover it, and the wallet may only
-                // ever decrease (never below zero).
-                const updates = {};
-                updates[`students/${currentUser.uid}/enrolledCourses/${selectedCourse.id}`] = {
-                    courseId: selectedCourse.id,
-                    title: selectedCourse.title || '',
-                    price,
-                    paidAt: Date.now(),
-                };
-                updates[`students/${currentUser.uid}/wallet`] = Number(walletBalance) - price;
-                await update(ref(db), updates);
-
-                walletBalance = Number(walletBalance) - price;
+                let newBalance;
+                if (window.__USE_EMULATOR__) {
+                    let reason = '';
+                    const transaction = await runTransaction(ref(db, `students/${currentUser.uid}`), (student) => {
+                        if (!student || !student.profile || student.profile.active === false || student.profile.blocked === true) {
+                            reason = 'الحساب غير مفعل أو محظور';
+                            return;
+                        }
+                        if (student.enrolledCourses && student.enrolledCourses[selectedCourse.id]) {
+                            reason = 'أنت مشترك بالفعل في هذا الكورس';
+                            return;
+                        }
+                        const balance = Number(student.wallet) || 0;
+                        if (balance < price) {
+                            reason = 'رصيد المحفظة غير كافٍ';
+                            return;
+                        }
+                        return {
+                            ...student,
+                            wallet: balance - price,
+                            enrolledCourses: {
+                                ...(student.enrolledCourses || {}),
+                                [selectedCourse.id]: {
+                                    courseId: selectedCourse.id,
+                                    title: selectedCourse.title || '',
+                                    price,
+                                    paidAt: Date.now(),
+                                },
+                            },
+                        };
+                    }, { applyLocally: false });
+                    if (!transaction.committed) throw new Error(reason || 'تعذر إتمام الاشتراك');
+                    newBalance = Number(transaction.snapshot.child('wallet').val()) || 0;
+                } else {
+                    const token = await auth.currentUser.getIdToken();
+                    const response = await fetch('/api/subscribe-course', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({ courseId: selectedCourse.id }),
+                        cache: 'no-store',
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(result.error || 'تعذر إتمام الاشتراك');
+                    newBalance = Number(result.balance) || 0;
+                }
+                walletBalance = newBalance;
                 enrolledCourses = enrolledCourses.concat(selectedCourse.id);
                 startLecturesSync();
                 updateBalanceUI();
@@ -6295,11 +6586,8 @@ window.handleRegister = handleRegister;
                 showToast(`تم الاشتراك في «${finished.title}» ✓ اتخصم ${price} جنيه من محفظتك`);
                 navigateTo('my-courses');
             } catch (error) {
-                console.error('Subscription failed:', error && error.code);
-                const denied = error && (error.code === 'PERMISSION_DENIED' || error.code === 'PERMISSION_DENIED:.write');
-                showToast(denied
-                    ? 'تعذر إتمام الدفع — اتأكد إن رصيدك يكفي الكورس، أو تواصل مع الدعم'
-                    : 'تعذر إتمام الاشتراك، حاول مرة أخرى');
+                console.error('Subscription failed:', error);
+                showToast(error.message || 'تعذر إتمام الاشتراك، حاول مرة أخرى');
             } finally {
                 resetButtonLoading(btn);
             }
@@ -6320,28 +6608,74 @@ window.handleRegister = handleRegister;
         window.openChargeModal = openChargeModal;
 
         async function addWalletBalance() {
-            const amt = parseInt(document.getElementById('chargeAmountInput').value) || 0;
-            if (amt <= 0 || !currentUser) return;
+            const amount = Number(document.getElementById('chargeAmountInput').value);
+            const transferPhone = document.getElementById('chargeTransferPhone').value.trim();
+            const paymentMethod = document.getElementById('chargePaymentMethod').value;
+            const receiptFile = document.getElementById('chargeReceiptFile').files?.[0] || null;
+            if (!Number.isInteger(amount) || amount <= 0 || amount > 100000 || !currentUser) {
+                showToast('أدخل مبلغاً صحيحاً بين 1 و100000 جنيه');
+                return;
+            }
+            if (transferPhone.length < 6 || transferPhone.length > 30) {
+                showToast('أدخل رقم الهاتف أو المحفظة المحول منها بشكل صحيح');
+                return;
+            }
+            if (receiptFile && (!/^image\/(jpeg|png|webp|gif)$/.test(receiptFile.type) || receiptFile.size > 4 * 1024 * 1024)) {
+                showToast('صورة الإيصال يجب أن تكون JPG أو PNG أو WEBP أو GIF وأقل من 4 ميجابايت');
+                return;
+            }
             try {
                 if (window.__USE_EMULATOR__) {
                     // Dev/test mode: credit the wallet immediately so the full
                     // charging journey can be exercised end to end.
-                    const snap = await get(ref(db, `students/${currentUser.uid}/wallet`));
-                    walletBalance = (snap.exists() ? snap.val() : 0) + amt;
-                    await set(ref(db, `students/${currentUser.uid}/wallet`), walletBalance);
+                            const result = await runTransaction(ref(db, `students/${currentUser.uid}/wallet`),
+                        (current) => (Number(current) || 0) + amount);
+                    if (!result.committed) throw new Error('تعذر شحن المحفظة');
+                    walletBalance = Number(result.snapshot.val()) || 0;
                     updateBalanceUI();
-                    showToast(`تم شحن ${amt} جنيه بنجاح ✓`);
+                    showToast(`تم شحن ${amount} جنيه بنجاح ✓`);
                     closeModal('chargeModal');
                 } else {
-                    // Production: send a purchase request for admin approval
-                    // instead of a direct wallet write.
-                    await push(ref(db, `students/${currentUser.uid}/purchaseRequests`), {
+                    let receiptUrl = '';
+                    if (receiptFile) {
+                        const formData = new FormData();
+                        formData.append('file', receiptFile);
+                        const uploadResponse = await fetch('/api/cover', {
+                            method: 'POST',
+                            body: formData,
+                            cache: 'no-store',
+                        });
+                        const uploadResult = await uploadResponse.json().catch(() => ({}));
+                        if (!uploadResponse.ok || !uploadResult.url) {
+                            throw new Error(uploadResult.error || 'تعذر رفع صورة الإيصال');
+                        }
+                        receiptUrl = uploadResult.url;
+                    }
+                    const requestRef = push(ref(db, `students/${currentUser.uid}/purchaseRequests`));
+                    if (!requestRef.key) throw new Error('تعذر إنشاء طلب الشحن');
+                    const requestedAt = Date.now();
+                    const request = {
+                        requestId: requestRef.key,
                         courseId: null,
-                        price: amt,
-                        requestedAt: Date.now(),
-                        type: 'wallet_charge'
-                    });
-                    showToast(`تم إرسال طلب شحن ${amt} جنيه، بانتظار اعتماد الإدارة`);
+                        price: amount,
+                        requestedAt,
+                        type: 'wallet_charge',
+                        transferPhone,
+                        paymentMethod,
+                        studentName: String(studentProfile.name || currentUser.name || ''),
+                    };
+                    if (receiptUrl) request.receiptUrl = receiptUrl;
+                    const indexEntry = { ...request };
+                    delete indexEntry.courseId;
+                    const updates = {
+                        [`students/${currentUser.uid}/purchaseRequests/${requestRef.key}`]: request,
+                        [`pendingWalletCharges/${currentUser.uid}/${requestRef.key}`]: indexEntry,
+                    };
+                    await update(ref(db), updates);
+                    showToast(`تم إرسال طلب شحن ${amount} جنيه، بانتظار اعتماد الإدارة`);
+                    closeModal('chargeModal');
+                    document.getElementById('chargeTransferPhone').value = '';
+                    document.getElementById('chargeReceiptFile').value = '';
                 }
             } catch (err) {
                 console.error('Wallet charge request failed:', err);

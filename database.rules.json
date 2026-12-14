@@ -33,6 +33,10 @@
           "active": {
             ".validate": "newData.isBoolean()"
           },
+          "currentSessionToken": {
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true))",
+            ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 128"
+          },
           "blocked": {
             ".validate": "newData.isBoolean()"
           },
@@ -52,16 +56,19 @@
         },
         "enrolledCourses": {
           "$course_id": {
-            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true && !data.exists()))",
+            ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
             ".validate": "newData.hasChildren(['courseId', 'price', 'paidAt']) && newData.child('courseId').val() === $course_id && root.child('courses').child($course_id).exists() && newData.child('price').val() === root.child('courses').child($course_id).child('price').val() && root.child('students').child($student_uid).child('wallet').val() >= root.child('courses').child($course_id).child('price').val()"
           }
         },
         "purchaseRequests": {
           "$request_id": {
             ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true && !data.exists()))",
-            ".validate": "newData.hasChildren(['price', 'requestedAt'])",
+            ".validate": "newData.hasChildren(['price', 'requestedAt']) && (newData.child('type').val() !== 'wallet_charge' || newData.hasChildren(['transferPhone', 'paymentMethod']))",
             "courseId": {
               ".validate": "newData.val() === null || newData.isString()"
+            },
+            "requestId": {
+              ".validate": "!newData.exists() || (newData.isString() && newData.val() === $request_id)"
             },
             "price": {
               ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100000"
@@ -71,6 +78,21 @@
             },
             "type": {
               ".validate": "!newData.exists() || newData.val() === 'wallet_charge'"
+            },
+            "transferPhone": {
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().length >= 6 && newData.val().length <= 30)"
+            },
+            "paymentMethod": {
+              ".validate": "!newData.exists() || newData.val() === 'vodafone_cash' || newData.val() === 'instapay' || newData.val() === 'other'"
+            },
+            "receiptUrl": {
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^https:\\/\\/.{1,500}$/))"
+            },
+            "studentName": {
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100)"
+            },
+            "status": {
+              ".validate": "!newData.exists() || newData.val() === 'processing' || newData.val() === 'credited'"
             },
             "$other": {
               ".validate": false
@@ -94,8 +116,6 @@
         }
       }
     },
-    // Lesson metadata and playback URLs are readable only by an enrolled
-    // student, one course/video at a time. Parent reads are admin-only.
     "lessonIndex": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
       ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
@@ -135,6 +155,12 @@
         },
         "price": {
           ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100000"
+        },
+        "archived": {
+          ".validate": "!newData.exists() || newData.isBoolean()"
+        },
+        "archivedAt": {
+          ".validate": "!newData.exists() || newData.isNumber()"
         },
         "grade": {
           ".validate": "!newData.exists() || newData.isString()"
@@ -192,6 +218,10 @@
             ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true && newData.val() === 'student' && (!data.parent().exists() || data.parent().child('status').val() === 'open')))",
             ".validate": "newData.val() === '' || newData.val() === 'student' || newData.val() === 'admin'"
           },
+          "unreadStudentCount": {
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true && data.parent().child('status').val() === 'open'))",
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
           "messages": {
             "$message_id": {
               ".read": "auth != null && ((auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true) || (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true'))",
@@ -230,6 +260,29 @@
         }
       }
     },
+    "supportMessages": {
+      "$student_uid": {
+        "$chat_id": {
+          ".read": "auth != null && ((auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true) || (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true'))",
+          ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
+          "$message_id": {
+            ".write": "auth != null && !data.exists() && root.child('supportChats').child($student_uid).child($chat_id).child('status').val() === 'open' && newData.hasChildren(['id', 'chat_id', 'sender_id', 'sender_role', 'message_text', 'is_read', 'created_at']) && newData.child('id').val() === $message_id && newData.child('chat_id').val() === $chat_id && newData.child('is_read').val() === false && ((auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true && newData.child('sender_id').val() === $student_uid && newData.child('sender_role').val() === 'student') || ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') && newData.child('sender_id').val() === auth.uid && newData.child('sender_role').val() === 'admin'))",
+            ".validate": "newData.hasChildren(['id', 'chat_id', 'sender_id', 'sender_role', 'message_text', 'is_read', 'created_at'])",
+            "id": { ".validate": "newData.isString() && newData.val() === $message_id" },
+            "chat_id": { ".validate": "newData.isString() && newData.val() === $chat_id" },
+            "sender_id": { ".validate": "newData.isString() && newData.val().length > 0" },
+            "sender_role": { ".validate": "newData.val() === 'student' || newData.val() === 'admin'" },
+            "message_text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000" },
+            "is_read": {
+              ".write": "auth != null && data.val() === false && newData.val() === true && ((auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true && data.parent().child('sender_role').val() === 'admin') || ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') && data.parent().child('sender_role').val() === 'student'))",
+              ".validate": "newData.isBoolean()"
+            },
+            "created_at": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
     "centerCodes": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
       ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
@@ -245,6 +298,24 @@
         "lastUsedAt": { ".validate": "!newData.exists() || newData.isNumber()" },
         "updatedAt": { ".validate": "!newData.exists() || newData.isNumber()" },
         "$other": { ".validate": false }
+      }
+    },
+    "pendingWalletCharges": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
+      "$student_uid": {
+        "$request_id": {
+          ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true') || (auth.uid === $student_uid && root.child('students').child($student_uid).child('profile').child('blocked').val() !== true && !data.exists()))",
+          ".validate": "newData.hasChildren(['requestId', 'type', 'price', 'requestedAt', 'transferPhone', 'paymentMethod', 'studentName']) && newData.child('requestId').val() === $request_id && newData.child('type').val() === 'wallet_charge' && newData.child('price').isNumber() && newData.child('price').val() > 0 && newData.child('price').val() <= 100000 && newData.child('requestedAt').isNumber() && newData.child('transferPhone').isString() && newData.child('transferPhone').val().length >= 6 && newData.child('transferPhone').val().length <= 30 && (newData.child('paymentMethod').val() === 'vodafone_cash' || newData.child('paymentMethod').val() === 'instapay' || newData.child('paymentMethod').val() === 'other') && newData.child('studentName').isString() && newData.child('studentName').val().length <= 100",
+          "receiptUrl": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^https:\\/\\/.{1,500}$/))"
+          },
+          "status": {
+            ".validate": "!newData.exists() || newData.val() === 'processing' || newData.val() === 'credited'"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     }
   }

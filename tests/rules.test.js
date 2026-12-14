@@ -101,6 +101,7 @@ describe('Security Rules', () => {
           wallet: 100,
           purchaseRequests: { request1: { price: 50, requestedAt: 123, type: 'wallet_charge' } },
         });
+
       });
       await assertSucceeds(withAdmin().database().ref().update({
         'students/charge-student/wallet': 150,
@@ -111,6 +112,29 @@ describe('Security Rules', () => {
         assert.strictEqual(snapshot.val().wallet, 150);
         assert.strictEqual(snapshot.child('purchaseRequests/request1').exists(), false);
       });
+    });
+  });
+
+  describe('Course enrollment - trusted server writes only', () => {
+    it('does not let students bypass the subscription endpoint', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
+        await owner.database().ref('students/enrollment-student').set({
+          profile: { name: 'طالب', phone: '1234567890', grade: '1', active: true },
+          wallet: 200,
+        });
+        await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
+      });
+      const enrollment = {
+        courseId: 'course-1',
+        title: 'الفيزياء',
+        price: 100,
+        paidAt: 1700000000000,
+      };
+      await assertFails(withAdmin('enrollment-student').database()
+        .ref('students/enrollment-student/enrolledCourses/course-1').set(enrollment));
+      await assertSucceeds(withAdmin().database()
+        .ref('students/enrollment-student/enrolledCourses/course-1').set(enrollment));
     });
   });
 
@@ -125,6 +149,65 @@ describe('Security Rules', () => {
     });
   });
 
+  describe('Students - single active session token', () => {
+    it('allows a student to claim their own session and rejects another student', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('students/session-student/profile').set({
+          name: 'طالب جلسة', phone: '1234567890', grade: '1', active: true,
+        });
+      });
+      const studentRef = withAdmin('session-student').database()
+        .ref('students/session-student/profile/currentSessionToken');
+      await assertSucceeds(studentRef.set('0123456789abcdef0123456789abcdef'));
+      await assertFails(withAdmin('other-student').database()
+        .ref('students/session-student/profile/currentSessionToken')
+        .set('abcdef0123456789abcdef0123456789'));
+    });
+  });
+
+  describe('Wallet charge request evidence', () => {
+    it('allows a student to atomically add an evidenced charge request and admin index', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('students/charge-owner/profile').set({
+          name: 'طالب شحن', phone: '1234567890', grade: '1', active: true,
+        });
+      });
+      const requestId = 'charge-request-1';
+      await assertSucceeds(withAdmin('charge-owner').database().ref().update({
+        [`students/charge-owner/purchaseRequests/${requestId}`]: {
+          requestId,
+          courseId: null,
+          price: 250,
+          requestedAt: 1700000000000,
+          type: 'wallet_charge',
+          transferPhone: '01012345678',
+          paymentMethod: 'vodafone_cash',
+          studentName: 'طالب شحن',
+        },
+        [`pendingWalletCharges/charge-owner/${requestId}`]: {
+          requestId,
+          price: 250,
+          requestedAt: 1700000000000,
+          type: 'wallet_charge',
+          transferPhone: '01012345678',
+          paymentMethod: 'vodafone_cash',
+          studentName: 'طالب شحن',
+        },
+      }));
+    });
+
+    it('rejects wallet-charge requests without the required transfer phone', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('students/no-evidence/profile').set({
+          name: 'طالب', phone: '1234567890', grade: '1', active: true,
+        });
+      });
+      await assertFails(withAdmin('no-evidence').database()
+        .ref('students/no-evidence/purchaseRequests/no-phone')
+        .set({ price: 50, requestedAt: 1, type: 'wallet_charge', paymentMethod: 'other' }));
+    });
+  });
+
   describe('Students - text notes acceptance', () => {
     it('should accept text notes', async () => {
       const student = withAdmin('student-uid2');
@@ -133,6 +216,46 @@ describe('Security Rules', () => {
         .ref(`students/student-uid2/notes`)
         .set('Hello world');
       await assertSucceeds(result);
+    });
+
+  });
+
+  describe('Support messages - paginated message storage', () => {
+    it('allows only the chat owner or an admin to add properly attributed messages', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('admins/support-admin').set(true);
+        await owner.database().ref('students/support-student/profile').set({
+          name: 'طالب دعم', phone: '1234567890', grade: '1', active: true,
+        });
+        await owner.database().ref('supportChats/support-student/chat-1').set({
+          id: 'chat-1',
+          student_id: 'support-student',
+          admin_id: '',
+          status: 'open',
+          created_at: 1,
+          updated_at: 1,
+          last_message_text: '',
+          last_message_at: 1,
+          last_sender_id: '',
+          last_sender_role: '',
+          unreadStudentCount: 0,
+        });
+      });
+      const studentMessage = {
+        id: 'message-1',
+        chat_id: 'chat-1',
+        sender_id: 'support-student',
+        sender_role: 'student',
+        message_text: 'أحتاج مساعدة',
+        is_read: false,
+        created_at: 2,
+      };
+      await assertSucceeds(withAdmin('support-student').database()
+        .ref('supportMessages/support-student/chat-1/message-1')
+        .set(studentMessage));
+      await assertFails(withAdmin('other-student').database()
+        .ref('supportMessages/support-student/chat-1/message-2')
+        .set({ ...studentMessage, id: 'message-2', sender_id: 'other-student' }));
     });
   });
 

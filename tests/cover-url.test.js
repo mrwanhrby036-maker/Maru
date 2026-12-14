@@ -12,7 +12,7 @@ const path = require('path');
 const INDEX_PATH = path.join(__dirname, '..', 'index.html');
 
 function moduleSource() {
-  const html = fs.readFileSync(INDEX_PATH, 'utf8');
+  const html = fs.readFileSync(INDEX_PATH, 'utf8').replace(/\r\n/g, '\n');
   const m = html.match(/<script[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(m, 'index.html must contain a module script');
   return m[1];
