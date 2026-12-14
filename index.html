@@ -4446,7 +4446,7 @@
     <!-- ================= JAVASCRIPT LOGIC WITH FIREBASE ================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, get, update, onValue, push, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getDatabase, ref, set, get, update, onValue, push, onDisconnect, serverTimestamp, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithCustomToken, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         // Your web app's Firebase configuration
@@ -4505,6 +4505,74 @@
         let studentSupportUid = null;
         let studentSupportChats = {};
         let stopStudentSupportListener = null;
+        let studentPresenceRef = null;
+        let studentPresenceHeartbeat = null;
+        let activeStudentUid = null;
+
+        function startStudentPresence(studentUid) {
+            stopStudentPresence();
+            activeStudentUid = studentUid;
+            studentPresenceRef = ref(db, `presence/${studentUid}`);
+            const onlineValue = {
+                state: 'online',
+                lastSeen: serverTimestamp(),
+                updatedAt: serverTimestamp()
+            };
+            set(studentPresenceRef, onlineValue).catch((error) =>
+                console.error('Failed to mark student online:', error));
+            onDisconnect(studentPresenceRef).set({
+                state: 'offline',
+                lastSeen: serverTimestamp(),
+                updatedAt: serverTimestamp()
+            }).catch((error) =>
+                console.error('Failed to configure student presence disconnect:', error));
+            studentPresenceHeartbeat = setInterval(() => {
+                if (auth.currentUser?.uid !== studentUid) return;
+                set(studentPresenceRef, {
+                    state: 'online',
+                    lastSeen: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                }).catch((error) =>
+                    console.error('Failed to update student presence:', error));
+            }, 60000);
+        }
+
+        function stopStudentPresence() {
+            activeStudentUid = null;
+            if (studentPresenceHeartbeat) {
+                clearInterval(studentPresenceHeartbeat);
+                studentPresenceHeartbeat = null;
+            }
+            if (studentPresenceRef) {
+                onDisconnect(studentPresenceRef).cancel().catch(console.error);
+                set(studentPresenceRef, {
+                    state: 'offline',
+                    lastSeen: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                }).catch((error) =>
+                    console.error('Failed to mark student offline:', error));
+                studentPresenceRef = null;
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!activeStudentUid) return;
+            if (document.hidden) {
+                if (studentPresenceHeartbeat) {
+                    clearInterval(studentPresenceHeartbeat);
+                    studentPresenceHeartbeat = null;
+                }
+                const presenceRef = ref(db, `presence/${activeStudentUid}`);
+                set(presenceRef, {
+                    state: 'offline',
+                    lastSeen: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                }).catch((error) =>
+                    console.error('Failed to mark student offline on tab switch:', error));
+            } else {
+                startStudentPresence(activeStudentUid);
+            }
+        });
 
         function markDataReady() {
             catalogueReady = true;
@@ -4607,6 +4675,7 @@
                 // flow has already set the signed-in UI. Ignore that stale null
                 // notification instead of hiding logged-in-only controls.
                 if (auth.currentUser) return;
+                stopStudentPresence();
                 currentUser = null;
                 restoredUid = null;
                 enrolledCourses = [];
@@ -5889,6 +5958,7 @@ window.handleRegister = handleRegister;
         function loginSuccess(studentUid, name, grade, phone, balance, enrolled, watchPct, examAvg, notes) {
             currentUser = { uid: studentUid, name, grade, phone };
             document.body.classList.add('logged-in');
+            startStudentPresence(studentUid);
             startStudentSupportSync(studentUid);
             walletBalance = balance;
             enrolledCourses = isCenterCodeStudent()
@@ -5943,6 +6013,7 @@ window.handleRegister = handleRegister;
         }
 
         function logoutUser() {
+            stopStudentPresence();
             signOut(auth).catch(console.error);
             currentUser = null;
             document.body.classList.remove('logged-in');

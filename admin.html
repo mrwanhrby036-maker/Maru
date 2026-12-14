@@ -1566,6 +1566,7 @@
                                         <th>رصيد المحفظة</th>
                                         <th>الكورسات</th>
                                         <th>حالة الحساب</th>
+                                        <th>الحالة الآن</th>
                                         <th>الإجراءات</th>
                                     </tr>
                                 </thead>
@@ -1735,6 +1736,10 @@
                     <small>متوسط درجات الاختبارات</small>
                     <strong id="modalStudentExamAvg">88%</strong>
                 </div>
+                <div class="info-tile">
+                    <small>حالة الاتصال</small>
+                    <strong id="modalStudentPresence" data-testid="modalStudentPresence">غير متاح</strong>
+                </div>
             </div>
 
             <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:14px; padding:16px; margin-bottom:20px;">
@@ -1877,6 +1882,7 @@
         let supportChatsListenerRef = null;
         let supportChatsListener = null;
         let centerCodesCache = {};
+        let presenceCache = {};
 
         document.getElementById('centerCodeInput')?.addEventListener('input', (event) => {
             event.currentTarget.value = event.currentTarget.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
@@ -2677,13 +2683,37 @@
             }
         }
 
+        function formatStudentPresence(presence) {
+    if (!presence) return '<span class="status-badge status-pending"><i class="fa-solid fa-circle" style="font-size:8px;"></i> غير متصل</span><small style="display:block;color:var(--text-muted);margin-top:4px;">آخر ظهور غير متاح</small>';
+
+    const lastSeen = Number(presence.lastSeen || presence.updatedAt || 0);
+    const updatedAt = Number(presence.updatedAt || lastSeen || 0);
+    const isFresh = updatedAt > 0 && (Date.now() - updatedAt) < 150000;
+    if (presence.state === 'online' && isFresh) {
+        return '<span class="status-badge status-active"><i class="fa-solid fa-circle" style="font-size:8px;"></i> نشط الآن</span>';
+    }
+
+    if (!lastSeen) return '<span class="status-badge status-pending">غير متصل</span><small style="display:block;color:var(--text-muted);margin-top:4px;">آخر ظهور غير متاح</small>';
+
+    const elapsedMinutes = Math.max(0, Math.floor((Date.now() - lastSeen) / 60000));
+    let relative;
+    if (elapsedMinutes < 1) relative = 'كان نشطاً منذ لحظات';
+    else if (elapsedMinutes < 60) relative = `كان نشطاً منذ ${elapsedMinutes} دقيقة`;
+    else if (elapsedMinutes < 1440) relative = `كان نشطاً منذ ${Math.floor(elapsedMinutes / 60)} ساعة`;
+    else {
+        const date = new Date(lastSeen);
+        relative = `آخر ظهور ${date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' })} الساعة ${date.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}`;
+    }
+    return `<span class="status-badge status-pending">غير متصل</span><small style="display:block;color:var(--text-muted);margin-top:4px;">${escapeHtml(relative)}</small>`;
+}
+
         function renderStudents() {
     const tbody = document.getElementById('studentsTableBody');
     if (!tbody) return;
     renderPendingCharges();
     const entries = Object.entries(studentsCache);
     if (entries.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">لا يوجد طلاب مسجلون بعد.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">لا يوجد طلاب مسجلون بعد.</td></tr>`;
         return;
     }
     tbody.innerHTML = entries.map(([uid, s]) => {
@@ -2700,6 +2730,7 @@
             <td style="color:var(--accent-mint); font-weight:800;">${wallet} جنيه</td>
             <td>${enrolled}</td>
             <td>${isBlocked ? '<span class="status-badge" style="background:rgba(217,56,58,.18);color:#f87171;">محظور</span>' : isActive ? '<span class="status-badge status-active">نشط</span>' : '<span class="status-badge status-pending">قيد المراجعة</span>'}</td>
+            <td>${formatStudentPresence(presenceCache[uid])}</td>
             <td><div class="action-btns">
                 <details onclick="openStudentDetails('${safeUid}')">
                     <summary class="btn-sm btn-view"><i class="fa-solid fa-eye"></i> التفاصيل</summary>
@@ -2740,6 +2771,8 @@
     document.getElementById('modalStudentWallet').textContent = (s.wallet || 0);
     document.getElementById('modalStudentWatchPct').textContent = (p.watchPct || 0) + '%';
     document.getElementById('modalStudentExamAvg').textContent = (p.examAvg || 0) + '%';
+    const presence = formatStudentPresence(presenceCache[uid]);
+    document.getElementById('modalStudentPresence').innerHTML = presence;
     // Resolve course ids to their titles so the admin reads
     // "الفيزياء — الباب الأول" instead of a raw Firebase key.
     const enrolledIds = s.enrolledCourses ? Object.entries(s.enrolledCourses) : [];
@@ -3312,6 +3345,13 @@
         renderStudents();
         renderAdminSupportChats();
         refreshAdminStudentOptions();
+    });
+    firebase.database().ref('presence').on('value', snap => {
+        presenceCache = snap.val() || {};
+        renderStudents();
+        if (currentStudentUid && document.getElementById('studentDetailsModal').classList.contains('active')) {
+            openStudentDetails(currentStudentUid);
+        }
     });
     firebase.database().ref('admins').on('value', snap => {
         adminsCache = snap.val() || {};

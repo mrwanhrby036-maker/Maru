@@ -83,6 +83,17 @@
         }
       }
     },
+    "presence": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
+      "$student_uid": {
+        ".read": "auth != null && (auth.uid === $student_uid || root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'true')",
+        ".write": "auth != null && auth.uid === $student_uid",
+        ".validate": "newData.hasChildren(['state', 'lastSeen', 'updatedAt']) && (newData.child('state').val() === 'online' || newData.child('state').val() === 'offline') && newData.child('lastSeen').isNumber() && newData.child('updatedAt').isNumber()",
+        "$field": {
+          ".validate": true
+        }
+      }
+    },
     // Lesson metadata and playback URLs are readable only by an enrolled
     // student, one course/video at a time. Parent reads are admin-only.
     "lessonIndex": {
