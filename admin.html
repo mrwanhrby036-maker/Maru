@@ -623,6 +623,11 @@
             color: var(--accent-amber);
         }
 
+        .status-blocked {
+            background: rgba(217, 56, 58, 0.16);
+            color: #f87171;
+        }
+
         .action-btns {
             display: flex;
             gap: 8px;
@@ -1737,11 +1742,11 @@
                 </div>
                 <div class="info-tile">
                     <small>نسبة مشاهدة الفيديوهات</small>
-                    <strong id="modalStudentWatchPct" style="color:var(--primary-blue);">92%</strong>
+                    <strong id="modalStudentWatchPct" style="color:var(--primary-blue);">—</strong>
                 </div>
                 <div class="info-tile">
                     <small>متوسط درجات الاختبارات</small>
-                    <strong id="modalStudentExamAvg">88%</strong>
+                    <strong id="modalStudentExamAvg">—</strong>
                 </div>
                 <div class="info-tile">
                     <small>حالة الاتصال</small>
@@ -1764,7 +1769,7 @@
                 <div style="display:flex; gap:8px; align-items:center; background:var(--bg-input); border:1px solid var(--border-color); border-radius:12px; padding:8px 12px;">
                     <label for="walletAdjustInput" style="font-size:12px; color:var(--text-muted); white-space:nowrap;">شحن المحفظة</label>
                     <input type="number" id="walletAdjustInput" class="form-control no-icon" style="width:110px; padding:8px 10px;" placeholder="المبلغ" min="1" step="1" inputmode="numeric">
-                    <button class="btn-mint" onclick="addGiftBalanceToStudent()" style="padding:8px 14px; font-size:13px;">
+                    <button class="btn-mint" id="walletGiftBtn" onclick="addGiftBalanceToStudent()" style="padding:8px 14px; font-size:13px;">
                         <i class="fa-solid fa-plus"></i> إضافة
                     </button>
                 </div>
@@ -1952,6 +1957,12 @@
     }
 
     try {
+        // Make sure the SESSION-persistence switch has resolved before signing
+        // in, otherwise the admin token lands in the shared localStorage and
+        // leaks into the student page.
+        if (typeof adminPersistenceReady !== 'undefined' && adminPersistenceReady) {
+            await adminPersistenceReady;
+        }
         // 1. تسجيل الدخول عبر Firebase Auth
         const userCredential = await firebase.auth().signInWithEmailAndPassword(emailOrUid, password);
         const uid = userCredential.user.uid;
@@ -2007,6 +2018,23 @@
                 supportMessageListener = null;
             }
             activeSupportMessageKey = null;
+            // Detach every listener renderAll() attached (courses, videos,
+            // admins, centerCodes, pendingWalletCharges, presence) and clear the
+            // caches — previously they stayed live after logout and fired
+            // permission-denied toasts while sitting on the login screen.
+            detachAdminLiveListeners();
+            coursesCache = {};
+            videosCache = [];
+            adminsCache = {};
+            centerCodesCache = {};
+            pendingWalletChargesCache = {};
+            studentsCache = {};
+            videosCacheReady = false;
+            coursesCacheReady = false;
+            lastSyncedIndexJson = null;
+            gumletStatusTimers.forEach((timer) => clearInterval(timer));
+            gumletStatusTimers.clear();
+            supportNotificationsInitialized = false;
             showToast('تم تسجيل الخروج من لوحة الإدارة');
         }
 
@@ -2176,7 +2204,7 @@
             try {
                 const form = new FormData();
                 form.append('file', pendingCourseCoverFile, pendingCourseCoverFile.name || 'course-cover.jpg');
-                const res = await fetch('/api/cover', { method: 'POST', body: form });
+                const res = await fetch('/api/cover', { method: 'POST', body: form, signal: apiFetchSignal() });
                 const data = await res.json().catch(() => ({}));
                 const imageUrl = data.url || data.display_url || '';
                 if (!res.ok || !imageUrl) {
@@ -2233,7 +2261,7 @@
             try {
                 const form = new FormData();
                 form.append('file', file, file.name || 'course-cover.jpg');
-                const response = await fetch('/api/cover', { method: 'POST', body: form });
+                const response = await fetch('/api/cover', { method: 'POST', body: form, signal: apiFetchSignal() });
                 const data = await response.json().catch(() => ({}));
                 const imageUrl = data.url || data.display_url || '';
                 if (!response.ok || !imageUrl) {
@@ -2284,6 +2312,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'create-upload', title }),
+                signal: apiFetchSignal(),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.upload_url) {
@@ -2321,6 +2350,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'workspace' }),
+                    signal: apiFetchSignal(),
                 });
                 const data = await res.json().catch(() => ({}));
 
@@ -2384,6 +2414,117 @@
             });
         }
 
+        // ------------------------------------------------------------------
+        // Gumlet processing status.
+        //
+        // A Gumlet upload finishes long before the asset is watchable: the file
+        // then moves upload-pending -> queued -> downloading -> processed ->
+        // ready (or errored). The upload handler used to store nothing about
+        // that, so the admin could not tell a transcoding lesson from a broken
+        // one and students hit a dead player. Every new upload now records
+        // gumletStatus:'processing' and is polled until ready/errored; the
+        // status is shown as a badge next to the lesson with a manual refresh.
+        // ------------------------------------------------------------------
+        const GUMLET_STATUS_LABELS = {
+            processing: 'قيد المعالجة على Gumlet',
+            ready: 'جاهزة ✓',
+            errored: 'فشلت المعالجة',
+        };
+        const GUMLET_POLL_INTERVAL_MS = 20000;
+        const gumletStatusTimers = new Map();
+
+        function gumletStatusBadge(video) {
+            if (!video) return '';
+            if (!video.gumletAssetId && !video.gumletUrl) return '';
+            const status = String(video.gumletStatus || '');
+            if (status === 'ready') {
+                return '<span class="status-badge status-active" style="font-size:10.5px;">جاهزة ✓</span>';
+            }
+            if (status === 'errored') {
+                const reason = video.gumletError ? ' — ' + escapeHtml(String(video.gumletError)) : '';
+                return '<span class="status-badge status-blocked" style="font-size:10.5px;" title="' + reason + '">فشلت المعالجة</span>';
+            }
+            // Legacy records (uploaded before status tracking existed) carry no
+            // status at all — treat them as unknown, not as broken.
+            if (!status) return '';
+            return '<span class="status-badge status-pending" style="font-size:10.5px;">قيد المعالجة</span>';
+        }
+
+        async function fetchGumletAssetStatus(assetId) {
+            const res = await fetch('/api/gumlet', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'asset-status', asset_id: assetId }),
+                cache: 'no-store',
+                signal: apiFetchSignal(),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.error || `تعذر قراءة حالة الفيديو (HTTP ${res.status})`);
+            }
+            return data;
+        }
+
+        async function refreshGumletAssetStatus(key, opts = {}) {
+            const video = (videosCache || []).find((v) => v && v._key === key);
+            const assetId = video && (video.gumletAssetId || '');
+            if (!assetId) { if (opts.manual) showToast('المحاضرة دي مالهاش معرّف Gumlet'); return; }
+            try {
+                const data = await fetchGumletAssetStatus(assetId);
+                const status = String(data.status || '');
+                let next;
+                if (status === 'ready') next = 'ready';
+                else if (status === 'errored' || status === 'deleted') next = 'errored';
+                else next = 'processing';
+                const patch = { gumletStatus: next };
+                if (next === 'errored') {
+                    patch.gumletError = String(data.error_message || data.error_code || 'processing failed').slice(0, 200);
+                } else if (video && video.gumletError) {
+                    patch.gumletError = null;
+                }
+                if (video && (video.gumletStatus !== next || (next === 'errored' && video.gumletError !== patch.gumletError))) {
+                    await firebase.database().ref(`videos/${key}`).update(patch);
+                }
+                if (next !== 'processing') stopGumletStatusWatch(key);
+                if (opts.manual) {
+                    showToast(next === 'ready' ? 'الفيديو جاهز للمشاهدة ✓' : next === 'errored' ? 'فشلت معالجة الفيديو على Gumlet' : 'الفيديو لسه بيتعالج على Gumlet');
+                }
+                if (next === 'errored') {
+                    showToast(`فشلت معالجة المحاضرة «${(video && video.title) || ''}» على Gumlet — جرّب رفعها مرة تانية`);
+                }
+                return next;
+            } catch (err) {
+                console.error('Gumlet status check failed:', err);
+                if (opts.manual) showToast(err && err.message ? err.message : 'تعذر قراءة حالة الفيديو');
+                return null;
+            }
+        }
+
+        function startGumletStatusWatch(key, assetId) {
+            if (!key || !assetId || typeof window === 'undefined') return;
+            stopGumletStatusWatch(key);
+            const startedAt = Date.now();
+            const timer = setInterval(() => {
+                // Stop after 30 minutes — if Gumlet still has not finished by
+                // then, the admin has the manual refresh button.
+                if (Date.now() - startedAt > 30 * 60 * 1000) { stopGumletStatusWatch(key); return; }
+                refreshGumletAssetStatus(key, {});
+            }, GUMLET_POLL_INTERVAL_MS);
+            gumletStatusTimers.set(key, timer);
+            // First check quickly — short videos are often ready in seconds.
+            setTimeout(() => { refreshGumletAssetStatus(key, {}); }, 5000);
+        }
+
+        function stopGumletStatusWatch(key) {
+            const timer = gumletStatusTimers.get(key);
+            if (timer) { clearInterval(timer); gumletStatusTimers.delete(key); }
+        }
+
+        function refreshGumletStatusNow(key) {
+            refreshGumletAssetStatus(key, { manual: true });
+        }
+        window.refreshGumletStatusNow = refreshGumletStatusNow;
+
         function playAdminSupportNotification() {
             try {
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -2414,7 +2555,16 @@
                 showToast('افتح الكورس الأول من قايمة الكورسات وبعدين أضف المحاضرة جواه');
                 return;
             }
-            const courseRecord = coursesCache[lessonModalCourseKey];
+            // Freeze the target course for the whole upload. The sheet can be
+            // closed (or another course opened) while a big file is uploading;
+            // reading lessonModalCourseKey after the await used to save the
+            // lesson with courseKey:null (rejected by the rules after the file
+            // was already on Gumlet) or — worse — into whichever course the
+            // admin happened to open in the meantime.
+            const uploadCourseKey = lessonModalCourseKey;
+            const courseRecord = coursesCache[uploadCourseKey];
+            let uploadAbortedByClose = false;
+            activeLessonUpload = { courseKey: uploadCourseKey, cancel() { uploadAbortedByClose = true; } };
 
             const title = document.getElementById('videoTitleInput').value.trim();
             const grade = courseRecord.grade || '';
@@ -2463,22 +2613,35 @@
                     throw new Error('لم يصل رابط تشغيل من Gumlet');
                 }
 
+                if (uploadAbortedByClose) {
+                    // The admin closed the sheet mid-upload. The file is already
+                    // on Gumlet (assetId) so keep the lesson instead of silently
+                    // throwing it away — but never attach it to another course.
+                    uploadAbortedByClose = false;
+                }
                 const record = {
                     title, grade, course, duration, access,
-                    courseKey: lessonModalCourseKey,
+                    courseKey: uploadCourseKey,
                     gumletUrl,
                     host: 'gumlet',
+                    // Explicit processing state — a lesson must never look
+                    // "ready" just because its database row exists. Polled via
+                    // /api/gumlet (asset-status) until ready/errored.
+                    gumletStatus: 'processing',
                     createdAt: Date.now(),
                 };
                 if (description) record.description = description;
                 if (assetId) record.gumletAssetId = assetId;
 
-                await firebase.database().ref('videos').push().set(record);
+                const newVideoRef = firebase.database().ref('videos').push();
+                await newVideoRef.set(record);
+                const newVideoKey = (newVideoRef && newVideoRef.key) || '';
                 // Mirror the lesson into its course-scoped index for enrolled students.
                 // syncLessonIndex() reads videosCache (kept live by renderAll's
                 // on('value') listener); nothing to mutate here.
                 await syncLessonIndex();
-                showToast(`تمت إضافة المحاضرة جوه كورس «${course}» ✓ (Gumlet بيعالجها — ممكن تاخد دقائق لحد ما تشتغل)`);
+                if (newVideoKey && assetId) startGumletStatusWatch(newVideoKey, assetId);
+                showToast(`تمت إضافة المحاضرة جوه كورس «${course}» ✓ (Gumlet بيعالجها — هتتحول لـ «جاهزة» لوحدها)`);
 
                 // Stay inside the course: clear the form but keep the sheet open
                 // so the admin can add the next lesson without reopening it.
@@ -2495,6 +2658,7 @@
                 showToast(failMsg);
                 hideUploadProgress();
             } finally {
+                activeLessonUpload = null;
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.originalText; }
             }
         }
@@ -2510,32 +2674,85 @@
             return key && !/[.#$\[\]/]/.test(key) ? key : '';
         }
 
-        async function syncLessonIndex() {
+        // ------------------------------------------------------------------
+        // The lesson index is rebuilt from videosCache + coursesCache. Both
+        // caches arrive over separate on('value') listeners, so a rebuild that
+        // runs before BOTH have delivered data would compute an index with one
+        // of them empty and — because the whole node is replaced — wipe every
+        // course's lessons for all students until the second listener fires.
+        // `videosCacheReady` / `coursesCacheReady` block that; `indexSyncInFlight`
+        // and `indexSyncPending` coalesce bursts (a single upload fires both
+        // listeners) so an older snapshot can never overwrite a newer one.
+        // ------------------------------------------------------------------
+        let videosCacheReady = false;
+        let coursesCacheReady = false;
+        let indexSyncInFlight = null;
+        let indexSyncPending = false;
+        let lastSyncedIndexJson = null;
+
+        function buildLessonIndex(videos, courses) {
+            const next = {};
+            (videos || []).forEach((video) => {
+                const courseKey = lessonIndexKeyForVideo(video);
+                if (!courseKey || !courses[courseKey]) return;
+                if (!next[courseKey]) next[courseKey] = {};
+                const key = video._key || String(video.createdAt || Date.now());
+                next[courseKey][key] = {
+                    // Clamp to the exact lengths the database rules allow
+                    // (title <= 200, access <= 60). One oversized field used to
+                    // make the rules reject the ENTIRE index write, silently
+                    // leaving students with a frozen (or empty) index.
+                    title: String(video.title).slice(0, 200),
+                    duration: String(video.duration || '').slice(0, 100),
+                    access: String(video.access || '').slice(0, 60),
+                    index: Number(video.createdAt) || 0,
+                };
+            });
+            return next;
+        }
+
+        async function runLessonIndexSync() {
+            if (!videosCacheReady || !coursesCacheReady) return;
             const videos = Object.values(videosCache || {})
                 .filter((v) => v && typeof v === 'object' && v.title);
             // Newest first inside a course, so the order matches the admin list.
             videos.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-            const next = {};
-            videos.forEach((video) => {
-                const courseKey = lessonIndexKeyForVideo(video);
-                if (!courseKey || !coursesCache[courseKey]) return;
-                if (!next[courseKey]) next[courseKey] = {};
-                const key = video._key || String(video.createdAt || Date.now());
-                next[courseKey][key] = {
-                    title: String(video.title),
-                    duration: String(video.duration || ''),
-                    access: String(video.access || ''),
-                    index: Number(video.createdAt) || 0,
-                };
-            });
-
+            const next = buildLessonIndex(videos, coursesCache || {});
+            const nextJson = JSON.stringify(next);
+            if (nextJson === lastSyncedIndexJson) return; // nothing changed — skip the write
             try {
                 // Replace the index so deleted lessons disappear as well.
                 await firebase.database().ref('lessonIndex').set(next);
+                lastSyncedIndexJson = nextJson;
             } catch (err) {
                 console.error('Lesson index sync failed:', err);
+                throw err; // let publishLessonIndex report the failure to the admin
             }
+        }
+
+        async function syncLessonIndex(force) {
+            if (force) lastSyncedIndexJson = null;
+            if (indexSyncInFlight) {
+                indexSyncPending = true;
+                await indexSyncInFlight;
+                // The queued rerun is chained onto indexSyncInFlight; wait for it too.
+                while (indexSyncInFlight) await indexSyncInFlight;
+                return;
+            }
+            indexSyncInFlight = (async () => {
+                try {
+                    await runLessonIndexSync();
+                } finally {
+                    indexSyncInFlight = null;
+                    if (indexSyncPending) {
+                        indexSyncPending = false;
+                        // Fire-and-forget the queued rerun; errors are already logged
+                        // by runLessonIndexSync and surfaced by its own callers.
+                        syncLessonIndex().catch(() => {});
+                    }
+                }
+            })();
+            return indexSyncInFlight;
         }
 
         // Real end-to-end check of the cover pipeline: POSTs a tiny generated
@@ -2557,7 +2774,7 @@
                 const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
                 const form = new FormData();
                 form.append('file', new Blob([bytes], { type: 'image/png' }), 'cover-test.png');
-                const res = await fetch('/api/cover', { method: 'POST', body: form });
+                const res = await fetch('/api/cover', { method: 'POST', body: form, signal: apiFetchSignal() });
                 const data = await res.json().catch(() => ({}));
                 const url = data.url || data.display_url || '';
                 if (res.ok && url) {
@@ -2585,10 +2802,14 @@
             const original = btn ? btn.innerHTML : '';
             if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التحديث...'; }
             try {
-                await syncLessonIndex();
-                showToast('تم تحديث دروس الكورسات الظاهرة للزوار ✓');
+                if (!videosCacheReady || !coursesCacheReady) {
+                    showToast('لسه بتحميل الكورسات والمحاضرات — جرّب تاني بعد ثواني');
+                    return;
+                }
+                await syncLessonIndex(true);
+                showToast('تم تحديث دروس الكورسات ✓');
             } catch (err) {
-                showToast('تعذر تحديث فهرس الدروس');
+                showToast('تعذر تحديث فهرس الدروس — ' + (err && err.message ? err.message : 'خطأ غير معروف'));
             } finally {
                 if (btn) { btn.disabled = false; btn.innerHTML = original; }
             }
@@ -2597,13 +2818,34 @@
         async function deleteVideo(key) {
             if (!confirm('حذف هذه المحاضرة؟')) return;
             try {
+                const video = (videosCache || []).find((v) => v && v._key === key);
+                const assetId = video && video.gumletAssetId;
+                // Best-effort Gumlet cleanup: without this the original upload
+                // stayed on Gumlet forever (orphaned and still billing) while
+                // being invisible everywhere in the platform. A Gumlet failure
+                // must never block removing the lesson from the database.
+                if (assetId) {
+                    try {
+                        const res = await fetch('/api/gumlet', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'delete-asset', asset_id: assetId }),
+                            cache: 'no-store',
+                            signal: apiFetchSignal(),
+                        });
+                        if (!res.ok) console.warn('Gumlet asset delete failed:', res.status);
+                    } catch (gumletErr) {
+                        console.warn('Gumlet asset delete failed:', gumletErr);
+                    }
+                }
+                stopGumletStatusWatch(key);
                 // The video's database key is its own path; delete it directly.
                 // (Previously this looked up by an 'id' field that is never
                 // stored on upload, so the query returned nothing and delete
                 // silently did nothing.)
                 await firebase.database().ref('videos').child(key).remove();
                 await syncLessonIndex();
-                showToast('تم حذف المحاضرة');
+                showToast(assetId ? 'تم حذف المحاضرة (واتمسح الفيديو من Gumlet كمان)' : 'تم حذف المحاضرة');
             } catch (err) { showToast('تعذر الحذف'); }
         }
 
@@ -2701,6 +2943,13 @@
         }
 
         async function approveWalletCharge(uid, reqId) {
+            // Double-submit guard. Kept on the function object (not a module
+            // variable) so the sliced-function unit harness still sees it.
+            const inFlight = approveWalletCharge._inFlight || (approveWalletCharge._inFlight = new Set());
+            const flightKey = `${uid}/${reqId}`;
+            if (inFlight.has(flightKey)) return;
+            inFlight.add(flightKey);
+            try {
             const student = studentsCache[uid];
             const indexedRequest = typeof pendingWalletChargesCache !== 'undefined' &&
                 pendingWalletChargesCache[uid] && pendingWalletChargesCache[uid][reqId];
@@ -2714,8 +2963,18 @@
             try {
                 const studentRef = firebase.database().ref(`students/${uid}`);
                 const result = await studentRef.transaction((current) => {
-                    const currentRequest = current && current.purchaseRequests && current.purchaseRequests[reqId];
-                    if (!current || !currentRequest || currentRequest.status === 'credited') return;
+                    // The first invocation runs against the local cache, which is
+                    // null when no live listener is attached (this panel only
+                    // reads students with once()). Returning undefined here would
+                    // abort the transaction locally BEFORE the server is asked,
+                    // and the old code then misread that empty snapshot as "already
+                    // credited" and deleted the pending request without adding a
+                    // single pound. Returning null keeps the transaction alive: the
+                    // server detects the hash mismatch and re-runs this callback
+                    // with the real student record.
+                    if (!current) return null;
+                    const currentRequest = current.purchaseRequests && current.purchaseRequests[reqId];
+                    if (!currentRequest || currentRequest.status === 'credited') return;
                     const currentAmount = Number(currentRequest.price);
                     if (!Number.isFinite(currentAmount) || currentAmount <= 0 || currentAmount > 100000) return;
                     const purchaseRequests = { ...(current.purchaseRequests || {}) };
@@ -2726,7 +2985,19 @@
                         purchaseRequests,
                     };
                 });
+                const committedSnapshot = result.snapshot && typeof result.snapshot.val === 'function'
+                    ? result.snapshot.val()
+                    : undefined;
                 if (!result.committed) {
+                    const snapshotValue = result.snapshot && typeof result.snapshot.val === 'function'
+                        ? result.snapshot.val()
+                        : null;
+                    if (!snapshotValue) {
+                        // The student node genuinely does not exist — never delete
+                        // the request silently, the admin must see the problem.
+                        showToast('تعذر اعتماد الطلب: سجل الطالب غير موجود');
+                        return;
+                    }
                     const latestRequest = result.snapshot.child(`purchaseRequests/${reqId}`).val();
                     if (!latestRequest) {
                         await firebase.database().ref(`pendingWalletCharges/${uid}/${reqId}`).remove();
@@ -2734,6 +3005,12 @@
                     } else {
                         showToast('تعذر اعتماد الطلب؛ تحقق من بياناته ثم أعد المحاولة');
                     }
+                    return;
+                }
+                if (committedSnapshot === null) {
+                    // A null-guess transaction against a missing node "commits"
+                    // an empty snapshot — that is NOT a successful credit.
+                    showToast('تعذر اعتماد الطلب: سجل الطالب غير موجود');
                     return;
                 }
                 const updatedStudent = result.snapshot.val();
@@ -2754,6 +3031,9 @@
                 } else {
                     showToast('تعذر اعتماد طلب الشحن، حاول مرة أخرى');
                 }
+            }
+            } finally {
+                inFlight.delete(flightKey);
             }
         }
 
@@ -2963,8 +3243,15 @@
     document.getElementById('modalStudentNationalId').textContent = p.nationalId || '—';
     document.getElementById('modalStudentGrade').textContent = p.grade || '—';
     document.getElementById('modalStudentWallet').textContent = (s.wallet || 0);
-    document.getElementById('modalStudentWatchPct').textContent = (p.watchPct || 0) + '%';
-    document.getElementById('modalStudentExamAvg').textContent = (p.examAvg || 0) + '%';
+    // Real numbers only. watchPct is derived from students/{uid}/watchProgress
+    // when that node was loaded; otherwise "—". examAvg has no source at all
+    // (there is no exam feature), so it always shows "—" rather than a fake 0%.
+    const progressCount = Object.keys((s.watchProgress && typeof s.watchProgress === 'object') ? s.watchProgress : {}).length;
+    const profileWatch = Number(p.watchPct);
+    document.getElementById('modalStudentWatchPct').textContent =
+        progressCount > 0 ? 'شاهد ' + progressCount + ' محاضرة'
+            : (Number.isFinite(profileWatch) && profileWatch > 0 ? Math.round(profileWatch) + '%' : '—');
+    document.getElementById('modalStudentExamAvg').textContent = '—';
     const presence = formatStudentPresence(presenceCache[uid]);
     document.getElementById('modalStudentPresence').innerHTML = presence;
     // Resolve course ids to their titles so the admin reads
@@ -3006,6 +3293,16 @@
     if (!confirm(`${action} ${name}؟ ${shouldBlock ? 'لن يستطيع تسجيل الدخول أو فتح المحاضرات.' : 'سيتمكن من استخدام الحساب مرة أخرى.'}`)) return;
     try {
         await firebase.database().ref(`students/${uid}/profile/blocked`).set(Boolean(shouldBlock));
+        // Blocking must end the account's live session right away; the student
+        // page watches profile/blocked and signs out on true. Clearing the
+        // session token on unblock lets the student claim a fresh session.
+        if (shouldBlock) {
+            try {
+                await firebase.database().ref(`students/${uid}/profile/currentSessionToken`).remove();
+            } catch (sessionErr) {
+                console.warn('Could not clear blocked student session token:', sessionErr);
+            }
+        }
         student.profile.blocked = Boolean(shouldBlock);
         renderStudents();
         if (currentStudentUid === uid && document.getElementById('studentDetailsModal').classList.contains('active')) {
@@ -3037,6 +3334,13 @@
     }
 }
 
+        // Nothing worse than a dead network hanging a button forever: every
+        // API call gets a 45s abort so the UI can show a real error.
+        function apiFetchSignal(ms = 45000) {
+            return (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+                ? AbortSignal.timeout(ms) : undefined;
+        }
+
         async function callAdminApi(path, body) {
             const user = firebase.auth().currentUser;
             if (!user) throw new Error('يجب تسجيل الدخول كأدمن');
@@ -3049,6 +3353,7 @@
                 },
                 body: JSON.stringify(body),
                 cache: 'no-store',
+                signal: apiFetchSignal(),
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
@@ -3101,8 +3406,12 @@
     } catch (err) { showToast('تعذر التفعيل'); }
 }
 
+        let walletGiftInFlight = false;
         async function addGiftBalanceToStudent() {
     if (!currentStudentUid) return;
+    // Double-submit guard: a double click used to run two transactions and
+    // credit the wallet twice.
+    if (walletGiftInFlight) return;
     // The admin types the amount instead of being locked to a fixed 100,
     // so charging a student's wallet matches whatever they actually paid.
     const input = document.getElementById('walletAdjustInput');
@@ -3113,7 +3422,13 @@
     }
     const s = studentsCache[currentStudentUid];
     if (!s) return;
+    const giftBtn = document.getElementById('walletGiftBtn');
+    walletGiftInFlight = true;
+    if (giftBtn) giftBtn.disabled = true;
     try {
+        // The wallet node is a plain number. On a cold cache the first call
+        // receives null: returning a number here makes the server re-run the
+        // callback with the real balance, so the increment is still atomic.
         const result = await firebase.database().ref(`students/${currentStudentUid}/wallet`).transaction(
             (current) => Math.max(0, Number(current) || 0) + amount
         );
@@ -3123,9 +3438,13 @@
         if (input) input.value = '';
         openStudentDetails(currentStudentUid);
         showToast(`تم شحن ${amount} جنيه للمحفظة ✓ الرصيد الحالي ${newBal} جنيه`);
+        renderStudents();
     } catch (err) {
         console.error('Wallet credit failed:', err);
         showToast('تعذر شحن المحفظة، حاول مرة أخرى');
+    } finally {
+        walletGiftInFlight = false;
+        if (giftBtn) giftBtn.disabled = false;
     }
 }
 
@@ -3279,6 +3598,25 @@
                 return;
             }
 
+            // Re-rendering replaces the whole conversation including the
+            // <textarea>, so ANY update anywhere (another student's message, a
+            // presence tick, a student-list refresh) used to wipe whatever the
+            // admin was typing. Keep the draft + focus + selection and restore
+            // them after the DOM is rebuilt.
+            const previousInput = container.querySelector('#supportAdminInput');
+            const draft = previousInput ? previousInput.value : '';
+            const hadFocus = Boolean(previousInput && document.activeElement === previousInput);
+            const selectionStart = previousInput ? previousInput.selectionStart : null;
+            const selectionEnd = previousInput ? previousInput.selectionEnd : null;
+            // The messages pane was scrolled to the bottom by the user? Only
+            // auto-scroll when they were already at the bottom (or there were no
+            // messages rendered yet), so reading older messages is not undone by
+            // every incoming update.
+            const previousMessagesEl = container.querySelector('#supportAdminMessages');
+            const wasAtBottom = previousMessagesEl
+                ? (previousMessagesEl.scrollHeight - previousMessagesEl.scrollTop - previousMessagesEl.clientHeight < 40)
+                : true;
+
             const student = studentsCache[selectedSupportChat.studentUid] || {};
             const isOpen = selected.status === 'open';
             const messages = Object.values(selected.messages || {})
@@ -3330,7 +3668,20 @@
             container.querySelector('#supportAdminCompose')?.addEventListener('submit', sendAdminSupportMessage);
             container.querySelector('#loadOlderSupportMessages')?.addEventListener('click', loadOlderAdminSupportMessages);
             const messagesElement = container.querySelector('#supportAdminMessages');
-            if (messagesElement) messagesElement.scrollTop = messagesElement.scrollHeight;
+            if (messagesElement && wasAtBottom) messagesElement.scrollTop = messagesElement.scrollHeight;
+            // Restore the admin's draft + focus without moving the caret.
+            const restoredInput = container.querySelector('#supportAdminInput');
+            if (restoredInput && draft) {
+                restoredInput.value = draft;
+                if (hadFocus) {
+                    restoredInput.focus();
+                    try {
+                        restoredInput.setSelectionRange(selectionStart, selectionEnd);
+                    } catch (_) { /* not all input types support setSelectionRange */ }
+                }
+            } else if (restoredInput && hadFocus) {
+                restoredInput.focus();
+            }
 
             if (document.getElementById('tab-support')?.classList.contains('active')) {
                 markAdminSupportMessagesRead(selectedSupportChat.studentUid, selectedSupportChat.chatId, selected);
@@ -3345,9 +3696,11 @@
                     .set(true)
                     .catch((err) => console.error('Could not mark support message as read:', err));
             });
-            firebase.database().ref(`supportChats/${studentUid}/${chatId}/unreadStudentCount`)
-                .set(0)
-                .catch((err) => console.error('Could not reset support unread count:', err));
+            if (Number(chat.unreadStudentCount || 0) !== 0) {
+                firebase.database().ref(`supportChats/${studentUid}/${chatId}/unreadStudentCount`)
+                    .set(0)
+                    .catch((err) => console.error('Could not reset support unread count:', err));
+            }
             const legacyMessages = Object.entries(chat.messages || {}).filter(([messageId]) => !newMessages[messageId]);
             legacyMessages.forEach(([messageId, message]) => {
                 if (message.sender_role !== 'student' || message.is_read === true) return;
@@ -3476,7 +3829,12 @@
                     .ref(`supportMessages/${studentUid}/${chatId}`)
                     .orderByKey().endAt(first).limitToLast(supportMessageLimit + 1).once('value');
                 const older = snapshot.val() || {};
-                supportHasOlderMessages = snapshot.numChildren() > 1;
+                const fetchedCount = snapshot.numChildren();
+                // The endAt(first) query includes the message we already have, so
+                // `fetchedCount > limit` (not `> 1`) is what means "there are still
+                // older messages" — the old >1 check kept the button visible for
+                // one extra click after everything was already loaded.
+                supportHasOlderMessages = fetchedCount > supportMessageLimit;
                 supportMessagesCache[studentUid][chatId] = {
                     ...older,
                     ...currentMessages,
@@ -3486,7 +3844,14 @@
                     ...older,
                 };
                 supportMessageLimit += 30;
+                const messagesEl = document.getElementById('supportAdminMessages');
+                const prevHeight = messagesEl ? messagesEl.scrollHeight : 0;
+                const prevTop = messagesEl ? messagesEl.scrollTop : 0;
                 renderAdminSupportConversation();
+                // Loading older messages should keep the viewport where it was,
+                // not jump back to the newest message.
+                const afterEl = document.getElementById('supportAdminMessages');
+                if (afterEl) afterEl.scrollTop = Math.max(0, prevTop + (afterEl.scrollHeight - prevHeight));
             } catch (error) {
                 console.error('Loading older admin support messages failed:', error);
                 showToast('تعذر تحميل الرسائل السابقة');
@@ -3681,35 +4046,67 @@
             }
         }
 
+        // Live listeners attached by renderAll(). Kept so a second renderAll()
+        // (handleAdminLogin AND onAuthStateChanged both call it on one sign-in)
+        // detaches the previous set instead of stacking a duplicate copy of
+        // every listener — the old code registered each listener twice per
+        // login, doubling every re-render and every write.
+        let adminLiveListeners = [];
+
+        function detachAdminLiveListeners() {
+            adminLiveListeners.forEach(({ ref: listenerRef, event, callback }) => {
+                try { listenerRef.off(event, callback); } catch (_) { /* already detached */ }
+            });
+            adminLiveListeners = [];
+            if (typeof presenceSubscriptions !== 'undefined' && presenceSubscriptions.length) {
+                presenceSubscriptions.forEach(({ presenceRef, callback }) => presenceRef.off('value', callback));
+                presenceSubscriptions = [];
+                presenceCache = {};
+            }
+        }
+
+        function attachAdminLiveListener(path, callback, errorCallback) {
+            const listenerRef = firebase.database().ref(path);
+            const wrapped = (snap) => { try { callback(snap); } catch (err) { console.error(`Listener for ${path} failed:`, err); } };
+            if (errorCallback) listenerRef.on('value', wrapped, errorCallback);
+            else listenerRef.on('value', wrapped);
+            adminLiveListeners.push({ ref: listenerRef, event: 'value', callback: wrapped });
+        }
+
         function renderAll() {
+    detachAdminLiveListeners();
     startAdminSupportSync();
-    firebase.database().ref('centerCodes').on('value', snap => {
+    attachAdminLiveListener('centerCodes', snap => {
         centerCodesCache = snap.val() || {};
         renderCenterCodes();
     });
     loadStudentsPage();
-    firebase.database().ref('pendingWalletCharges').on('value', snap => {
+    attachAdminLiveListener('pendingWalletCharges', snap => {
         pendingWalletChargesCache = snap.val() || {};
         renderPendingCharges();
     }, err => {
         console.error('Pending wallet-charge sync failed:', err);
         showToast('تعذر تحميل طلبات الشحن المعلقة');
     });
-    firebase.database().ref('admins').on('value', snap => {
+    attachAdminLiveListener('admins', snap => {
         adminsCache = snap.val() || {};
         renderAdmins();
         refreshAdminStudentOptions();
     });
-    firebase.database().ref('videos').on('value', snap => {
+    attachAdminLiveListener('videos', snap => {
         const v = snap.val() || {};
         videosCache = Object.entries(v).map(([k, val]) => ({ ...val, _key: k }));
+        videosCacheReady = true;
         renderVideos();
         // Keep the private lesson index in step with the videos node, whatever
-        // changed it (upload, delete, edits from another tab).
+        // changed it (upload, delete, edits from another tab). syncLessonIndex
+        // is a no-op until BOTH caches have arrived, so the first listener to
+        // fire can never wipe the index with an empty sibling cache.
         syncLessonIndex();
     });
-    firebase.database().ref('courses').on('value', snap => {
+    attachAdminLiveListener('courses', snap => {
         coursesCache = snap.val() || {};
+        coursesCacheReady = true;
         renderCoursesAdmin();
         syncLessonIndex();
     });
@@ -3747,12 +4144,15 @@
                         <div class="course-lesson-row">
                             <span class="idx">${lessons.length - i}</span>
                             <div class="info">
-                                <strong>${escapeHtml(video.title || 'بدون عنوان')}</strong>
+                                <strong>${escapeHtml(video.title || 'بدون عنوان')} ${gumletStatusBadge(video)}</strong>
                                 <small>
                                     <i class="fa-regular fa-clock"></i> ${escapeHtml(video.duration || '—')}
                                     · ${escapeHtml(video.access || 'للمشتركين فقط')}
                                 </small>
                             </div>
+                            ${(video.gumletStatus && video.gumletStatus !== 'ready') ? `<button class="btn-sm btn-view" onclick="refreshGumletStatusNow('${escapeHtml(video._key)}')" title="تحديث حالة المعالجة على Gumlet">
+                                <i class="fa-solid fa-rotate"></i>
+                            </button>` : ''}
                             <button class="btn-sm btn-delete" onclick="deleteVideo('${escapeHtml(video._key)}')" title="حذف المحاضرة">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
@@ -3784,6 +4184,9 @@
                                 <button class="btn-sm ${course.archived === true ? 'btn-view' : 'btn-delete'}" onclick="toggleCourseArchive('${safeKey}')" title="${course.archived === true ? 'استعادة الكورس' : 'أرشفة الكورس'}">
                                     <i class="fa-solid ${course.archived === true ? 'fa-box-open' : 'fa-box-archive'}"></i>
                                 </button>
+                                <button type="button" class="btn-sm btn-delete" id="courseDeleteBtn-${safeKey}" onclick="deleteCourse('${safeKey}')" title="حذف الكورس نهائيًا" aria-label="حذف الكورس نهائيًا">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
                             </div>
                         </div>
                         <button class="course-lessons-toggle" onclick="toggleAdminCourseLessons('${safeKey}')">
@@ -3799,6 +4202,9 @@
         // outside the render so a live Firebase update doesn't collapse it.
         let openAdminCourseKey = null;
         let lessonModalCourseKey = null;
+        // Set while handleVideoUpload is in flight; lets closeLessonModal warn
+        // the admin instead of silently detaching the upload from its course.
+        let activeLessonUpload = null;
 
         function toggleAdminCourseLessons(key) {
             openAdminCourseKey = openAdminCourseKey === key ? null : key;
@@ -3832,13 +4238,16 @@
                 <div class="course-lesson-row">
                     <span class="idx">${i + 1}</span>
                     <div class="info">
-                        <strong>${escapeHtml(video.title || 'بدون عنوان')}</strong>
+                        <strong>${escapeHtml(video.title || 'بدون عنوان')} ${gumletStatusBadge(video)}</strong>
                         <small>
                             <i class="fa-regular fa-clock"></i> ${escapeHtml(video.duration || '—')}
                             · ${escapeHtml(video.access || 'للمشتركين فقط')}
                             ${/^https:\/\//i.test(video.gumletUrl || '') ? '· <span style="color:var(--accent-mint);">Gumlet ✓</span>' : ''}
                         </small>
                     </div>
+                    ${(video.gumletStatus && video.gumletStatus !== 'ready') ? `<button class="btn-sm btn-view" onclick="refreshGumletStatusNow('${escapeHtml(video._key)}')" title="تحديث حالة المعالجة على Gumlet">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>` : ''}
                     <button class="btn-sm btn-delete" onclick="deleteVideo('${escapeHtml(video._key)}')" title="حذف المحاضرة">
                         <i class="fa-solid fa-trash"></i>
                     </button>
@@ -3865,6 +4274,10 @@
         }
 
         function closeLessonModal() {
+            if (activeLessonUpload) {
+                if (!confirm('فيه فيديو لسه بيترفع — لو قفلت النافذة الرفع هيكمل ويتحفظ في نفس الكورس. تقفل؟')) return;
+                activeLessonUpload.cancel();
+            }
             document.getElementById('lessonModal').classList.remove('active');
             lessonModalCourseKey = null;
             const form = document.getElementById('lessonUploadForm');
@@ -3949,6 +4362,60 @@
                 showToast('تعذر تحديث حالة الكورس');
             }
         }
+        // Permanent course removal. Archiving was the only option before, and
+        // nothing could delete a course at all — so a wrong/duplicate course
+        // (with its lessons and Gumlet assets) stayed forever. This removes
+        // the course, its lessons, and (best-effort) their Gumlet assets in
+        // one atomic database update; student enrollments pointing at the
+        // gone course are ignored by the student page's removed-course path.
+        async function deleteCourse(key) {
+            const course = coursesCache[key];
+            if (!course) { showToast('تعذر العثور على الكورس'); return; }
+            const btn = document.getElementById(`courseDeleteBtn-${key}`);
+            if (btn && btn.disabled) return;
+            const name = course.title || 'هذا الكورس';
+            const lessons = (videosCache || []).filter((v) => v && String(v.courseKey || '') === String(key));
+            const assetIds = lessons.map((v) => v.gumletAssetId).filter(Boolean);
+            if (!confirm(`حذف "${name}" نهائيًا؟ سيتم حذف ${lessons.length} محاضرة${assetIds.length ? ' وفيديوهاتها من Gumlet' : ''}. لا يمكن التراجع.`)) return;
+            if (btn) btn.disabled = true;
+            try {
+                // 1. Best-effort Gumlet cleanup first (a Gumlet hiccup must not
+                //    stop the course from being removed from the platform).
+                await Promise.all(assetIds.map(async (assetId) => {
+                    try {
+                        const res = await fetch('/api/gumlet', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'delete-asset', asset_id: assetId }),
+                            cache: 'no-store',
+                            signal: apiFetchSignal(),
+                        });
+                        if (!res.ok) console.warn('Gumlet asset delete failed:', res.status);
+                    } catch (gumletErr) {
+                        console.warn('Gumlet asset delete failed:', gumletErr);
+                    }
+                }));
+                // 2. One atomic update: remove the course + its lessons.
+                const updates = { [`courses/${key}`]: null };
+                lessons.forEach((v) => {
+                    if (v._key) {
+                        updates[`videos/${v._key}`] = null;
+                        stopGumletStatusWatch(v._key);
+                    }
+                });
+                await firebase.database().ref().update(updates);
+                await syncLessonIndex();
+                showToast(lessons.length
+                    ? `تم حذف الكورس و${lessons.length} محاضرة${assetIds.length ? ' وفيديوهات Gumlet' : ''} ✓`
+                    : 'تم حذف الكورس ✓');
+            } catch (err) {
+                console.error('Course deletion failed:', err);
+                showToast('تعذر حذف الكورس — تحقق من الاتصال وحاول مرة أخرى');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+        window.deleteCourse = deleteCourse;
     </script>
 
     <!-- Firebase SDK v10 Compat (required for firebase.auth, firebase.database) -->
@@ -3970,12 +4437,23 @@
 
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 
+        // Admin and student pages share one origin, so by default they would
+        // also share Firebase Auth's localStorage session: opening the panel
+        // while a student was signed in made the panel's onAuthStateChanged
+        // see the student, fail the admins/ check and sign them out of the
+        // student tab too — and an admin login replaced the student session.
+        // The admin token now lives in this tab's sessionStorage only.
+        const adminPersistenceReady = firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION)
+            .catch((err) => console.warn('Admin session persistence switch failed:', err));
+
         // Connect to emulators if flag is set
         if (window.__USE_EMULATOR__) {
           firebase.auth().useEmulator('http://localhost:9099');
           firebase.database().useEmulator('localhost', 9000);
           // Dev/test: seed demo data and sign the admin in automatically.
-          bootEmulator();
+          // Wait for the persistence switch first — signing in before
+          // setPersistence resolves would write the token to the wrong store.
+          adminPersistenceReady.then(() => bootEmulator());
         }
 
         // Restore an existing admin session on page load/refresh. Admin status is

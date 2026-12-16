@@ -13,7 +13,15 @@ function createHandler({ adminSdk, env = process.env }) {
     try {
       const firebase = getContext();
       if (!await requireAdmin(req, res, firebase)) return;
-      const snapshot = await firebase.database.ref('students').get();
+      // Read ONLY the pending profiles, not the whole students tree. The old
+      // `ref('students').get()` pulled every wallet, note, watch-progress and
+      // enrolment for every student on every click. equalTo(false) hits the
+      // `.indexOn` we keep in database.rules.json for profile/active.
+      const snapshot = await firebase.database
+        .ref('students')
+        .orderByChild('profile/active')
+        .equalTo(false)
+        .get();
       const students = snapshot.val() || {};
       const updates = {};
       for (const [uid, student] of Object.entries(students)) {

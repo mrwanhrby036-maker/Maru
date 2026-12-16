@@ -191,10 +191,15 @@ module.exports = async function handler(req, res) {
     const title = cleanString(filename).replace(/\.[^.]+$/, '').slice(0, 64) || 'lecture-cover';
     form.set('name', title);
 
+    // Abort a hung imgbb call after 20s so the function answers with a readable
+    // 502 instead of sitting until Vercel kills it with a 504.
     const upstream = await fetch(`${IMGBB_UPLOAD_URL}?key=${encodeURIComponent(apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString(),
+      signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(20 * 1000)
+        : undefined,
     });
 
     const data = await upstream.json().catch(() => ({}));

@@ -73,15 +73,25 @@ function load(sandbox = {}) {
               transaction(updateFn) {
                 if (failNext) return Promise.reject(new Error('boom'));
                 const match = /^students\\/([^/]+)$/.exec(p);
-                const current = match && studentsCache[match[1]];
-                const next = updateFn(current);
+                const current = match ? studentsCache[match[1]] : undefined;
+                // Real RTDB runs the update function FIRST against the local
+                // cache, which is null on a cold panel (students are read with
+                // once()). undefined there aborts locally; null is a "guess"
+                // that makes the server re-run with the real record.
+                const first = updateFn(null);
+                if (first === undefined) {
+                  const snapshot = { val: () => null, child: () => ({ val: () => null }) };
+                  return Promise.resolve({ committed: false, snapshot });
+                }
+                const next = first === null ? updateFn(current) : first;
                 const snapshot = {
-                  val: () => next === undefined ? current : next,
+                  val: () => (next === undefined ? current : next),
                   child(path) {
                     return { val: () => path.split('/').reduce((value, key) => value && value[key], next === undefined ? current : next) };
                   },
                 };
                 if (next === undefined) return Promise.resolve({ committed: false, snapshot });
+                if (next === null) return Promise.resolve({ committed: true, snapshot });
                 if (match) studentsCache[match[1]] = next;
                 writes.push({ path: p, value: next, transaction: true });
                 return Promise.resolve({ committed: true, snapshot });
@@ -95,11 +105,6 @@ function load(sandbox = {}) {
               set(v) {
                 if (failNext) return Promise.reject(new Error('boom'));
                 writes.push({ path: p, value: v });
-                return Promise.resolve();
-              },
-              update(values) {
-                if (failNext) return Promise.reject(new Error('boom'));
-                writes.push({ path: p, value: values });
                 return Promise.resolve();
               },
               remove() {
@@ -122,6 +127,7 @@ function load(sandbox = {}) {
       collectPendingCharges, approveWalletCharge, rejectWalletCharge,
       setFail(v) { failNext = v; },
       setCache(c) { studentsCache = c; },
+      setPending(c) { pendingWalletChargesCache = c; },
     };
   `;
 
@@ -180,6 +186,20 @@ describe('admin wallet charges', () => {
 
     assert.deepStrictEqual(a.removes, [], 'must not delete a request whose credit failed');
     assert.ok(a.toasts.some((t) => /تعذر/.test(t)), a.toasts.join('|'));
+  });
+
+  it('never deletes a pending charge when the student record is missing', async () => {
+    // Cold panel + deleted student record: the old code read an empty
+    // transaction snapshot as "already credited" and removed the pending
+    // request without adding any money.
+    const a = load({ studentsCache: {} });
+    a.setCache({});
+    a.setPending({ 'ghost-uid': { 'req-z': { price: 300, requestedAt: 5000, type: 'wallet_charge' } } });
+    await a.approveWalletCharge('ghost-uid', 'req-z');
+
+    assert.deepStrictEqual(a.removes, [], 'a missing student record must never drop the request');
+    assert.ok(!a.writes.some((w) => w.transaction), 'no wallet credit may be attempted');
+    assert.ok(a.toasts.some((t) => /غير موجود/.test(t)), a.toasts.join('|'));
   });
 
   it('rejects an invalid or missing request instead of crediting NaN', async () => {

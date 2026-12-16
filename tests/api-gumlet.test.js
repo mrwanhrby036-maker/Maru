@@ -223,4 +223,87 @@ describe('api/gumlet', () => {
     assert.strictEqual(res.body.workspace_id, 'AAA111');
     assert.strictEqual(res.body.source, 'discovered');
   });
+  it('asset-status returns the Gumlet processing status and playback url', async () => {
+    const handler = freshHandler();
+    let seen = null;
+    global.fetch = async (url, opts) => {
+      seen = { url: String(url), opts };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          status: 'ready',
+          output: { playback_url: 'https://play.gumlet.io/embed/asset-9' },
+        }),
+      };
+    };
+
+    const res = makeRes();
+    await handler(makeReq({ action: 'asset-status', asset_id: 'asset-9' }), res);
+    assert.strictEqual(res.statusCode, 200);
+    assert.ok(seen.url.endsWith('/video/assets/asset-9'), seen.url);
+    assert.strictEqual(seen.opts.headers.Authorization, 'Bearer test-token');
+    assert.strictEqual(res.body.status, 'ready');
+    assert.strictEqual(res.body.playback_url, 'https://play.gumlet.io/embed/asset-9');
+  });
+
+  it('asset-status surfaces Gumlet errored assets with their reason', async () => {
+    const handler = freshHandler();
+    global.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: 'errored', error: { code: 'invalid_file', message: 'Corrupt input' } }),
+    });
+
+    const res = makeRes();
+    await handler(makeReq({ action: 'asset-status', asset_id: 'asset-bad' }), res);
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(res.body.status, 'errored');
+    assert.strictEqual(res.body.error_code, 'invalid_file');
+    assert.match(res.body.error_message, /Corrupt/);
+  });
+
+  it('asset-status rejects a missing or malformed asset id without calling Gumlet', async () => {
+    const handler = freshHandler();
+    global.fetch = async () => { throw new Error('must not be called'); };
+
+    const missing = makeRes();
+    await handler(makeReq({ action: 'asset-status' }), missing);
+    assert.strictEqual(missing.statusCode, 400);
+
+    const bad = makeRes();
+    await handler(makeReq({ action: 'asset-status', asset_id: '../etc/passwd' }), bad);
+    assert.strictEqual(bad.statusCode, 400);
+  });
+
+  it('delete-asset removes the asset on Gumlet and treats a missing one as success', async () => {
+    const handler = freshHandler();
+    const calls = [];
+    global.fetch = async (url, opts) => {
+      calls.push({ url: String(url), method: opts.method });
+      return { ok: true, status: 200, json: async () => ({}) };
+    };
+
+    const res = makeRes();
+    await handler(makeReq({ action: 'delete-asset', asset_id: 'asset-del' }), res);
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(res.body.deleted, true);
+    assert.strictEqual(calls[0].method, 'DELETE');
+    assert.ok(calls[0].url.endsWith('/video/assets/asset-del'));
+
+    global.fetch = async () => ({ ok: false, status: 404, json: async () => ({ error: 'asset_not_found' }) });
+    const again = makeRes();
+    await handler(makeReq({ action: 'delete-asset', asset_id: 'asset-del' }), again);
+    assert.strictEqual(again.statusCode, 200);
+    assert.strictEqual(again.body.deleted, true);
+  });
+
+  it('still rejects genuinely unknown actions', async () => {
+    const handler = freshHandler();
+    const res = makeRes();
+    await handler(makeReq({ action: 'please-delete-everything' }), res);
+    assert.strictEqual(res.statusCode, 400);
+    assert.strictEqual(res.body.error, 'Unknown action');
+  });
 });
+

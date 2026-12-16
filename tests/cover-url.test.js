@@ -174,7 +174,11 @@ describe('course cover loading UI', () => {
 
   it('preloads one validated course cover after the course snapshot arrives', () => {
     assert.match(src, /preload\.rel = 'preload';[\s\S]*?preload\.as = 'image';[\s\S]*?preload\.href = coverUrl;/);
-    assert.ok(src.indexOf('preloadFirstCourseCover(coursesData);') < src.indexOf('renderCourses(coursesData);'));
+    // Rendering now goes through the active grade filter (renderCourses(applyGradeFilter(...))),
+    // so assert the intent: the cover preload happens before the grid repaint.
+    const preloadAt = src.indexOf('preloadFirstCourseCover(coursesData);');
+    const renderAt = src.indexOf('renderCourses(', preloadAt);
+    assert.ok(preloadAt >= 0 && renderAt > preloadAt);
   });
 
   it('keeps the course-page fallback until the eager image loads', () => {

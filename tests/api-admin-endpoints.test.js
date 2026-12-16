@@ -43,21 +43,51 @@ function createHarness(initialData = {}) {
     database() {
       return {
         ref(path = '') {
-          return {
+          const query = { orderBy: null, equalToValue: undefined, hasEqualTo: false };
+          const node = {
+            orderByChild(field) {
+              query.orderBy = field;
+              return node;
+            },
+            equalTo(value) {
+              query.equalToValue = value;
+              query.hasEqualTo = true;
+              return node;
+            },
             async get() {
-              return snapshot(getAt(data, path));
+              const raw = getAt(data, path);
+              if (!query.hasEqualTo) return snapshot(raw);
+              // Simulate the RTDB query: only children whose `orderBy` field
+              // equals the given value are returned.
+              const filtered = {};
+              for (const [key, child] of Object.entries(raw || {})) {
+                if (getAt(child, query.orderBy) === query.equalToValue) filtered[key] = child;
+              }
+              return snapshot(filtered);
             },
             async update(updates) {
               Object.entries(updates).forEach(([key, value]) => setAt(data, key, value));
             },
             async transaction(updateFn) {
+              // Mirror the real RTDB semantics: the update function is invoked
+              // FIRST with the locally cached value, which is null on a cold
+              // instance (no live listener). Returning undefined there aborts
+              // locally without contacting the server; returning null counts as
+              // a "null guess" that makes the server re-run with the real data.
               const current = getAt(data, path);
-              const next = updateFn(current);
-              if (next === undefined) return { committed: false, snapshot: snapshot(current) };
-              setAt(data, path, next);
-              return { committed: true, snapshot: snapshot(next) };
+              const first = updateFn(null);
+              if (first === undefined) return { committed: false, snapshot: snapshot(null) };
+              if (first === null) {
+                const next = updateFn(structuredClone(current));
+                if (next === undefined) return { committed: false, snapshot: snapshot(current) };
+                setAt(data, path, next);
+                return { committed: true, snapshot: snapshot(next) };
+              }
+              setAt(data, path, first);
+              return { committed: true, snapshot: snapshot(first) };
             },
           };
+          return node;
         },
       };
     },

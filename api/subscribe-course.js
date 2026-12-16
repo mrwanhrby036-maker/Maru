@@ -45,7 +45,16 @@ function createHandler({ adminSdk, env = process.env }) {
       const studentRef = firebase.database.ref(`students/${uid}`);
       let failure = '';
       const result = await studentRef.transaction((student) => {
-        if (!student || !student.profile || student.profile.active === false || student.profile.blocked === true) {
+        // Realtime Database runs the update function FIRST with the locally
+        // cached value, which is `null` on a cold serverless instance (no live
+        // listener). Returning `undefined` here would abort the transaction
+        // locally, before the server is ever contacted, so an active student
+        // would get "الحساب غير مفعل أو محظور". Returning `null` keeps the
+        // transaction alive: the server sees the hash mismatch, re-runs the
+        // callback with the real student record, and only then do the checks
+        // below decide whether to enroll or abort.
+        if (student === null) return null;
+        if (!student.profile || student.profile.active === false || student.profile.blocked === true) {
           failure = 'الحساب غير مفعل أو محظور';
           return;
         }
@@ -73,9 +82,14 @@ function createHandler({ adminSdk, env = process.env }) {
         };
       }, undefined, false);
 
-      if (!result.committed) {
-        const status = failure === 'رصيد المحفظة غير كافٍ' ? 409 : 403;
-        return json(res, status, { error: failure || 'تعذر إتمام الاشتراك، أعد المحاولة' });
+      // A null-guess transaction on a genuinely missing node "commits" a no-op
+      // (committed=true, snapshot=null). Treat that exactly like an inactive
+      // account instead of reporting a fake success.
+      const snapshotExists = result.committed && result.snapshot && result.snapshot.val() !== null;
+      if (!result.committed || !snapshotExists) {
+        const effectiveFailure = failure || (result.committed ? 'الحساب غير مفعل أو محظور' : '');
+        const status = effectiveFailure === 'رصيد المحفظة غير كافٍ' ? 409 : 403;
+        return json(res, status, { error: effectiveFailure || 'تعذر إتمام الاشتراك، أعد المحاولة' });
       }
       return json(res, 200, { success: true, balance: Number(result.snapshot.child('wallet').val()) || 0 });
     } catch (error) {

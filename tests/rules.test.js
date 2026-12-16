@@ -1,3 +1,4 @@
+const assert = require('assert');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +15,23 @@ before(async () => {
     database: { rules: fs.readFileSync(RULES_PATH, 'utf8') },
     auth: { measures: [] },
   });
+
+  // RulesTestContext.database() calls useEmulator() every time it is invoked,
+  // and the RTDB SDK 1.x throws "Cannot call useEmulator() after instance has
+  // already been initialized" on the second call. Tests legitimately call
+  // owner.database() several times inside one callback, so memoize the
+  // instance per context (the mock user token still matches the context).
+  const createContext = env.createContext.bind(env);
+  env.createContext = (authToken) => {
+    const context = createContext(authToken);
+    const originalDatabase = context.database.bind(context);
+    let database = null;
+    context.database = (databaseURL) => {
+      if (!database) database = originalDatabase(databaseURL);
+      return database;
+    };
+    return context;
+  };
 });
 
 after(async () => {
@@ -115,6 +133,92 @@ describe('Security Rules', () => {
     });
   });
 
+  describe('Admin wallet-charge approval after course enrollment', () => {
+    it('lets an admin credit a whole student record after the wallet was spent on a course', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        const db = owner.database();
+        await db.ref(`admins/${ADMIN_UID}`).set(true);
+        await db.ref('courses/course-1').set({ title: 'الفيزياء', price: 200 });
+        await db.ref('students/post-purchase').update({
+          profile: { name: 'طالب', phone: '1234567890', grade: '1', active: true },
+          wallet: 0,
+          enrolledCourses: { 'course-1': { courseId: 'course-1', title: 'الفيزياء', price: 200, paidAt: 1 } },
+        });
+      });
+
+      // approveWalletCharge rewrites the entire student node inside a
+      // transaction. Before the fix, enrolledCourses/.validate re-ran on that
+      // rewrite and rejected it because wallet (0) < course price (200).
+      const admin = withAdmin().database();
+      const snapshot = await admin.ref('students/post-purchase').once('value');
+      const current = snapshot.val();
+      await assertSucceeds(admin.ref('students/post-purchase').set({
+        ...current,
+        wallet: current.wallet + 150,
+      }));
+    });
+
+    it('still rejects a brand-new enrollment that was not paid for', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        const db = owner.database();
+        await db.ref(`admins/${ADMIN_UID}`).set(true);
+        await db.ref('courses/course-1').set({ title: 'الفيزياء', price: 200 });
+        await db.ref('students/fresh').update({
+          profile: { name: 'طالب', phone: '1234567890', grade: '1', active: true },
+          wallet: 50,
+        });
+      });
+
+      const admin = withAdmin().database();
+      await assertFails(admin.ref('students/fresh/enrolledCourses/course-1').set({
+        courseId: 'course-1', title: 'الفيزياء', price: 200, paidAt: 1,
+      }));
+    });
+  });
+
+  describe('Wallet charge request index - explicit fields', () => {
+    it('lets a student create the pendingWalletCharges index entry with every required field', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('students/index-owner/profile').set({
+          name: 'طالب شحن', phone: '1234567890', grade: '1', active: true,
+        });
+      });
+      const requestId = 'charge-request-index-1';
+      const charge = {
+        requestId,
+        price: 250,
+        requestedAt: 1700000000000,
+        type: 'wallet_charge',
+        transferPhone: '01012345678',
+        paymentMethod: 'vodafone_cash',
+        studentName: 'طالب شحن',
+      };
+      // Before the fix $other:false matched requestId/price/... because those
+      // children were never declared, so every real request was denied.
+      await assertSucceeds(withAdmin('index-owner').database()
+        .ref(`pendingWalletCharges/index-owner/${requestId}`).set(charge));
+    });
+
+    it('still rejects unexpected fields inside a pending charge', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('students/index-owner-2/profile').set({
+          name: 'طالب شحن', phone: '1234567890', grade: '1', active: true,
+        });
+      });
+      await assertFails(withAdmin('index-owner-2').database()
+        .ref('pendingWalletCharges/index-owner-2/charge-x').set({
+          requestId: 'charge-x',
+          price: 250,
+          requestedAt: 1,
+          type: 'wallet_charge',
+          transferPhone: '01012345678',
+          paymentMethod: 'other',
+          studentName: 'طالب شحن',
+          injected: true,
+        }));
+    });
+  });
+
   describe('Course enrollment - trusted server writes only', () => {
     it('does not let students bypass the subscription endpoint', async () => {
       await env.withSecurityRulesDisabled(async (owner) => {
@@ -163,6 +267,29 @@ describe('Security Rules', () => {
         .ref('students/session-student/profile/currentSessionToken')
         .set('abcdef0123456789abcdef0123456789'));
     });
+
+    it('lets a legacy profile without phone/grade still claim a session token', async () => {
+      // Production regression: old center-code profiles were created without
+      // phone/grade, so the profile-level .validate (which required both)
+      // rejected the session-token write and those students could never sign in.
+      await env.withSecurityRulesDisabled(async (owner) => {
+        await owner.database().ref('students/legacy-session/profile').set({
+          name: 'طالب قديم', active: true, centerCodeId: 'ABCD1234',
+        });
+      });
+      await assertSucceeds(withAdmin('legacy-session').database()
+        .ref('students/legacy-session/profile/currentSessionToken')
+        .set('0123456789abcdef0123456789abcdef'));
+    });
+
+    it('still requires name, phone and grade when creating a new profile', async () => {
+      await assertFails(withAdmin('new-incomplete').database()
+        .ref('students/new-incomplete/profile')
+        .set({ name: 'ناقص', grade: '1', active: false }));
+      await assertSucceeds(withAdmin('new-complete').database()
+        .ref('students/new-complete/profile')
+        .set({ name: 'كامل', phone: '1234567890', grade: '1', active: false }));
+    });
   });
 
   describe('Wallet charge request evidence', () => {
@@ -205,6 +332,60 @@ describe('Security Rules', () => {
       await assertFails(withAdmin('no-evidence').database()
         .ref('students/no-evidence/purchaseRequests/no-phone')
         .set({ price: 50, requestedAt: 1, type: 'wallet_charge', paymentMethod: 'other' }));
+    });
+  });
+
+  describe('Students - watch progress tracking', () => {
+    it('lets an enrolled student record progress for a lesson in their course', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        const db = owner.database();
+        await db.ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
+        await db.ref('students/progress-student/profile').set({
+          name: 'طالب', phone: '1234567890', grade: '1', active: true,
+        });
+        await db.ref('students/progress-student/enrolledCourses/course-1').set({
+          courseId: 'course-1', title: 'الفيزياء', price: 100, paidAt: 1,
+        });
+        await db.ref('videos/lesson-1').set({ title: 'محاضرة 1', courseKey: 'course-1' });
+      });
+
+      await assertSucceeds(withAdmin('progress-student').database()
+        .ref('students/progress-student/watchProgress/lesson-1')
+        .set({ lessonId: 'lesson-1', courseKey: 'course-1', watchedAt: 1700000000000 }));
+    });
+
+    it('rejects progress for a lesson outside the student\'s enrolled courses', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        const db = owner.database();
+        await db.ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
+        await db.ref('students/progress-student/profile').set({
+          name: 'طالب', phone: '1234567890', grade: '1', active: true,
+        });
+        await db.ref('videos/lesson-other').set({ title: 'محاضرة أخرى', courseKey: 'course-1' });
+      });
+
+      await assertFails(withAdmin('progress-student').database()
+        .ref('students/progress-student/watchProgress/lesson-other')
+        .set({ lessonId: 'lesson-other', courseKey: 'course-1', watchedAt: 1700000000000 }));
+    });
+
+    it('rejects progress records that do not match the lesson course', async () => {
+      await env.withSecurityRulesDisabled(async (owner) => {
+        const db = owner.database();
+        await db.ref('courses/course-1').set({ title: 'الفيزياء', price: 100 });
+        await db.ref('courses/course-2').set({ title: 'الكيمياء', price: 100 });
+        await db.ref('students/progress-student2/profile').set({
+          name: 'طالب', phone: '1234567890', grade: '1', active: true,
+        });
+        await db.ref('students/progress-student2/enrolledCourses/course-2').set({
+          courseId: 'course-2', title: 'الكيمياء', price: 100, paidAt: 1,
+        });
+        await db.ref('videos/lesson-1').set({ title: 'محاضرة 1', courseKey: 'course-1' });
+      });
+
+      await assertFails(withAdmin('progress-student2').database()
+        .ref('students/progress-student2/watchProgress/lesson-1')
+        .set({ lessonId: 'lesson-1', courseKey: 'course-1', watchedAt: 1700000000000 }));
     });
   });
 
@@ -676,7 +857,7 @@ describe('Security Rules', () => {
     });
 
     it('rejects malformed or mismatched code records', async () => {
-      const admin = withAdmin();
+      const admin = withAdmin().database();
       await env.withSecurityRulesDisabled(async (owner) => {
         await owner.database().ref(`admins/${ADMIN_UID}`).set(true);
       });

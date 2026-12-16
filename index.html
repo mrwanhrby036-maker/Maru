@@ -4491,7 +4491,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, set, get, update, onValue, push, onDisconnect, serverTimestamp, connectDatabaseEmulator, query, orderByKey, limitToLast, endAt, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithCustomToken, createUserWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithCustomToken, createUserWithEmailAndPassword, signOut, connectAuthEmulator, deleteUser } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         // Your web app's Firebase configuration
         const firebaseConfig = {
@@ -4507,6 +4507,12 @@
         // Initialize Firebase
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
+
+        // Abort a stalled API call after 45s instead of letting a button hang.
+        function apiFetchSignal(ms = 45000) {
+            return (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+                ? AbortSignal.timeout(ms) : undefined;
+        }
         const auth = getAuth(app);
 
         // Connect to the local Firebase emulators when the test/dev flag is
@@ -4554,6 +4560,7 @@
         let activeStudentSupportMessageChat = null;
         let studentSupportMessageLimit = 30;
         let lastStudentAdminUnreadCount = 0;
+        let studentUnreadSeedDone = false;
         let studentHasOlderSupportMessages = false;
         let studentPresenceRef = null;
         let studentPresenceHeartbeat = null;
@@ -4561,6 +4568,8 @@
         let currentSessionToken = null;
         let stopSessionListener = null;
         let stopWalletListener = null;
+        let stopWatchProgressListener = null;
+        let watchProgressCache = {};
         let lastObservedWalletBalance = null;
 
         function createSessionToken() {
@@ -4574,16 +4583,46 @@
             return `aburadi_session_${uid}`;
         }
 
+        // Safari ITP / privacy modes block localStorage outright: the access
+        // itself throws, which used to crash claimStudentSession() half-way
+        // through login. Never let storage be able to brick signing in.
+        function safeStorageGet(key) {
+            try { return localStorage.getItem(key); } catch (_) { return null; }
+        }
+        function safeStorageSet(key, value) {
+            try { localStorage.setItem(key, value); return true; } catch (_) { return false; }
+        }
+        function safeStorageRemove(key) {
+            try { localStorage.removeItem(key); } catch (_) { /* storage unavailable */ }
+        }
+
+        // Stores the single-device session token. A rules/storage failure must
+        // NOT abort the login: the student still gets in, just without the
+        // cross-device kick (the token is a nice-to-have, not a gate).
+        async function persistSessionToken(uid, token) {
+            try {
+                await set(ref(db, `students/${uid}/profile/currentSessionToken`), token);
+                return true;
+            } catch (error) {
+                console.warn('Session token write failed (single-device lock skipped):', error && (error.code || error.message));
+                return false;
+            }
+        }
+
         async function claimStudentSession(uid) {
             currentSessionToken = createSessionToken();
-            localStorage.setItem(sessionStorageKey(uid), currentSessionToken);
-            await set(ref(db, `students/${uid}/profile/currentSessionToken`), currentSessionToken);
-            watchStudentSession(uid, currentSessionToken);
+            safeStorageSet(sessionStorageKey(uid), currentSessionToken);
+            const persisted = await persistSessionToken(uid, currentSessionToken);
+            // Enforce the single-device lock only if OUR token actually reached
+            // the database. When the write was refused, the value there belongs
+            // to nobody/another era and comparing against it would falsely kick
+            // this very device out with "signed in from another device".
+            watchStudentSession(uid, currentSessionToken, persisted);
             return currentSessionToken;
         }
 
         async function restoreClaimedSession(uid, profile) {
-            const savedToken = localStorage.getItem(sessionStorageKey(uid));
+            const savedToken = safeStorageGet(sessionStorageKey(uid));
             const databaseToken = profile.currentSessionToken || '';
             if (!savedToken && databaseToken) {
                 await signOut(auth);
@@ -4591,28 +4630,61 @@
                 return false;
             }
             if (savedToken && databaseToken && savedToken !== databaseToken) {
-                localStorage.removeItem(sessionStorageKey(uid));
+                safeStorageRemove(sessionStorageKey(uid));
                 await signOut(auth);
                 showToast('تم تسجيل الدخول لحسابك من جهاز آخر');
                 return false;
             }
             const token = savedToken || databaseToken || createSessionToken();
+            let enforce = true;
             if (token !== databaseToken) {
-                await set(ref(db, `students/${uid}/profile/currentSessionToken`), token);
+                enforce = await persistSessionToken(uid, token);
             }
             currentSessionToken = token;
-            localStorage.setItem(sessionStorageKey(uid), token);
-            watchStudentSession(uid, token);
+            safeStorageSet(sessionStorageKey(uid), token);
+            watchStudentSession(uid, token, enforce);
             return true;
         }
 
-        function watchStudentSession(uid, expectedToken) {
+        function watchStudentSession(uid, expectedToken, enforce = true) {
             if (stopSessionListener) stopSessionListener();
-            stopSessionListener = onValue(ref(db, `students/${uid}/profile/currentSessionToken`), async (snapshot) => {
-                if (currentUser?.uid !== uid || snapshot.val() === expectedToken) return;
+            stopSessionListener = onValue(ref(db, `students/${uid}/profile`), async (snapshot) => {
+                const profile = snapshot.val() || {};
+                if (currentUser?.uid !== uid) return;
+                // The admin deleted the account: the whole profile is gone. Say so
+                // instead of the misleading "signed in from another device".
+                if (!snapshot.exists()) {
+                    stopSessionListener?.();
+                    stopSessionListener = null;
+                    safeStorageRemove(sessionStorageKey(uid));
+                    if (typeof stopWatchProgressSync === 'function') stopWatchProgressSync();
+                    if (typeof stopLecturesSync === 'function') stopLecturesSync();
+                    await signOut(auth).catch((error) => console.error('Deleted-account sign-out failed:', error));
+                    showToast('تم حذف حسابك — تواصل مع إدارة المنصة');
+                    return;
+                }
+                // An admin block has to take effect immediately — before this the
+                // blocked student kept watching until their next refresh because
+                // nothing listened to profile/blocked.
+                if (profile.blocked === true) {
+                    stopSessionListener?.();
+                    stopSessionListener = null;
+                    safeStorageRemove(sessionStorageKey(uid));
+                    if (typeof stopWatchProgressSync === 'function') stopWatchProgressSync();
+                    if (typeof stopLecturesSync === 'function') stopLecturesSync();
+                    await signOut(auth).catch((error) => console.error('Blocked sign-out failed:', error));
+                    showToast('تم تقييد هذا الحساب — تواصل مع الدعم');
+                    return;
+                }
+                if (profile.currentSessionToken === expectedToken) return;
+                // A missing token is not a takeover (the admin clears it when
+                // blocking, and the blocked check above runs first); and when
+                // this device's own token write was refused we cannot enforce
+                // the lock at all.
+                if (!enforce || !profile.currentSessionToken) return;
                 stopSessionListener?.();
                 stopSessionListener = null;
-                localStorage.removeItem(sessionStorageKey(uid));
+                safeStorageRemove(sessionStorageKey(uid));
                 await signOut(auth).catch((error) => console.error('Session replacement sign-out failed:', error));
                 showToast('تم تسجيل الدخول لحسابك من جهاز آخر');
             }, (error) => console.error('Student session sync failed:', error));
@@ -4719,13 +4791,17 @@
             }
         });
 
-        function markDataReady() {
-            catalogueReady = true;
-            if (!authReady) return;
+        function hidePlatformLoader() {
             const loader = document.getElementById('platformLoader');
             if (!loader) return;
             loader.setAttribute('aria-busy', 'false');
             loader.hidden = true;
+        }
+
+        function markDataReady() {
+            catalogueReady = true;
+            if (!authReady) return;
+            hidePlatformLoader();
         }
 
         function markAuthReady() {
@@ -4733,6 +4809,16 @@
             if (catalogueReady) markDataReady();
         }
         window.markDataReady = markDataReady;
+
+        // RTDB's onValue() never fires its error callback on a plain network
+        // drop — it just retries forever — so a student on a dead connection
+        // stayed stuck behind the loading screen. Never hold the app hostage:
+        // after 8 seconds reveal whatever is on screen and let the data hydrate
+        // in place (the catalogue listener still renders when it eventually
+        // arrives).
+        setTimeout(() => {
+            if (!catalogueReady || !authReady) hidePlatformLoader();
+        }, 8000);
 
         function navigateStudentDestination() {
             if (!catalogueReady) {
@@ -4777,7 +4863,21 @@
                     get(ref(db, `students/${user.uid}/enrolledCourses`)),
                     get(ref(db, `students/${user.uid}/notes`))
                 ]);
-                if (!profileSnap.exists()) return;
+                if (!profileSnap.exists()) {
+                    // A non-student identity (normally an admin account left in
+                    // this browser's shared Auth storage) must not linger as a
+                    // half-signed-in student page. Only sign out when the
+                    // account is provably an admin: a brand-new registration
+                    // briefly has no profile yet and must be left alone.
+                    try {
+                        const adminSnap = await get(ref(db, `admins/${user.uid}`));
+                        if (adminSnap.exists() && (adminSnap.val() === true || adminSnap.val() === 'true')) {
+                            await signOut(auth).catch((err) => console.error('Admin account sign-out from student page failed:', err));
+                            document.body.classList.remove('logged-in');
+                        }
+                    } catch (_) { /* not an admin (or denied by rules): registration in progress */ }
+                    return;
+                }
                 const profile = profileSnap.val();
                 if (profile.blocked === true || profile.active === false) {
                     await signOut(auth).catch((err) => console.error('Blocked session sign-out failed:', err));
@@ -4826,6 +4926,7 @@
                 if (stopWalletListener) stopWalletListener();
                 stopSessionListener = null;
                 stopWalletListener = null;
+                stopWatchProgressSync();
                 currentSessionToken = null;
                 lastObservedWalletBalance = null;
                 currentUser = null;
@@ -4840,6 +4941,22 @@
                 studentProfile = {};
                 stopLecturesSync();
                 closeLecturePlayer();
+                // Full guest UI reset. This branch runs when a session is ended
+                // remotely (another device, an admin block); before this it left
+                // the topbar + motivation banner visible, the sidebar open and
+                // the student parked on a private view with no login button.
+                const guestNavbarEl = document.getElementById('guestNavbar');
+                if (guestNavbarEl) guestNavbarEl.style.display = 'block';
+                const topbarEl = document.getElementById('studentTopbar');
+                if (topbarEl) topbarEl.classList.remove('active');
+                const bannerEl = document.getElementById('motivationBanner');
+                if (bannerEl) bannerEl.classList.remove('active');
+                if (typeof toggleSidebar === 'function') toggleSidebar(false);
+                ['courseDetailsModal', 'chargeModal', 'notesModal', 'lecturePlayerModal'].forEach((id) => {
+                    const modalEl = document.getElementById(id);
+                    if (modalEl) modalEl.classList.remove('active');
+                });
+                navigateTo('home');
                 markAuthReady();
             }
         }, (err) => {
@@ -4884,11 +5001,14 @@
         onValue(coursesRef, (snapshot) => {
             coursesData = normalizeCourses(snapshot.val());
             if (isCenterCodeStudent()) {
-                enrolledCourses = coursesData.map((course) => String(course.id));
+                // Center-code accounts have no enrolledCourses record — their
+                // access is every PUBLISHED course (archived ones are excluded
+                // so archiving actually hides a course from them too).
+                enrolledCourses = coursesData.map((course) => (course && course.archived !== true) ? String(course.id) : null).filter(Boolean);
             }
             if (currentUser) startLecturesSync();
             preloadFirstCourseCover(coursesData);
-            renderCourses(coursesData);
+            renderCourses(applyGradeFilter(coursesData));
             routeAwayFromRemovedCourse();
             markDataReady();
             if (currentUser && pendingStudentRedirect) navigateStudentDestination();
@@ -4914,9 +5034,19 @@
             try {
                 const coursesSnap = await get(coursesRef);
                 coursesData = normalizeCourses(coursesSnap.val());
-                renderCourses(coursesData);
-                routeAwayFromRemovedCourse();
+                // Center-code access is derived from the catalogue, so refresh
+                // it here too: a course published/archived since login must
+                // show up (or disappear) on the minute resync as well.
+                if (isCenterCodeStudent()) {
+                    enrolledCourses = coursesData.map((course) => (course && course.archived !== true) ? String(course.id) : null).filter(Boolean);
+                }
+                // One filtered repaint (previously renderCourses(coursesData)
+                // ran unfiltered and then renderCoursesAfterDataChange() redrew
+                // the same grid a second time — a double innerHTML wipe that
+                // flashed images and collapsed the lessons accordion every
+                // minute even when nothing had changed).
                 renderCoursesAfterDataChange();
+                routeAwayFromRemovedCourse();
                 markDataReady();
                 if (currentUser) {
                     // Private data: safe to re-read only when signed in.
@@ -4983,10 +5113,17 @@
                     walletBalance = Number(walletSnap.val()) || 0;
                     updateBalanceUI();
                 }
-                const next = enrolledSnap.exists()
-                    ? Object.entries(enrolledSnap.val())
-                        .map(([key, v]) => (typeof v === 'string' ? v : (v && v.courseId) || key))
-                    : [];
+                // Center-code accounts have no students/{uid}/enrolledCourses
+                // record: their access is derived from the published catalogue.
+                // Without this branch the every-minute resync() read an empty
+                // node and wiped their enrolment, kicking them out of every
+                // course (and out of an open course page) 60 seconds after login.
+                const next = isCenterCodeStudent()
+                    ? coursesData.map((course) => (course && course.archived !== true) ? String(course.id) : null).filter(Boolean)
+                    : (enrolledSnap.exists()
+                        ? Object.entries(enrolledSnap.val())
+                            .map(([key, v]) => (typeof v === 'string' ? v : (v && v.courseId) || key))
+                        : []);
                 const changed = next.length !== enrolledCourses.length ||
                     next.some((id) => !enrolledCourses.includes(id));
                 enrolledCourses = next;
@@ -5077,7 +5214,7 @@
             return chats.find((chat) => chat.status === 'open') || chats[0] || null;
         }
 
-        function renderStudentSupport() {
+        function renderStudentSupport(options = {}) {
             const messagesElement = document.getElementById('studentSupportMessages');
             const composeElement = document.getElementById('studentSupportCompose');
             const newChatButton = document.getElementById('studentSupportNew');
@@ -5104,7 +5241,7 @@
             if (studentHasOlderSupportMessages || messages.length > visibleMessages.length) {
                 const olderButton = document.createElement('button');
                 olderButton.type = 'button';
-                olderButton.className = 'btn-outline';
+                olderButton.className = 'btn-outline-blue';
                 olderButton.textContent = 'تحميل الرسائل السابقة';
                 olderButton.addEventListener('click', () => loadOlderStudentSupportMessages(chat));
                 messagesElement.append(olderButton);
@@ -5132,7 +5269,7 @@
 
             composeElement.hidden = !isOpen;
             newChatButton.hidden = isOpen;
-            messagesElement.scrollTop = messagesElement.scrollHeight;
+            if (!options.preserveScroll) messagesElement.scrollTop = messagesElement.scrollHeight;
             if (!document.getElementById('studentSupportPanel').hidden) {
                 markStudentSupportMessagesRead(chat);
             }
@@ -5172,7 +5309,13 @@
                 const unread = Object.values(current.messages).filter((message) =>
                     message.sender_role === 'admin' && message.is_read !== true
                 ).length;
-                if (unread > lastStudentAdminUnreadCount) showToast('وصل رد جديد من فريق الدعم الفني');
+                // The first snapshot after login/page load is the baseline; only a
+                // LATER increase is a new reply. Comparing against 0 meant every
+                // refresh re-showed "وصل رد جديد" for an already-seen message.
+                if (studentUnreadSeedDone && unread > lastStudentAdminUnreadCount) {
+                    showToast('وصل رد جديد من فريق الدعم الفني');
+                }
+                studentUnreadSeedDone = true;
                 lastStudentAdminUnreadCount = unread;
                 renderStudentSupport();
             }, (error) => {
@@ -5195,14 +5338,24 @@
                     limitToLast(studentSupportMessageLimit + 1)
                 );
                 const snapshot = await get(previousMessages);
-                studentHasOlderSupportMessages = snapshot.size > 1;
+                const olderMessages = snapshot.val() || {};
+                const fetchedCount = snapshot.size;
+                // The query fetches limit+1 rows: exactly `limit` more messages
+                // must still be left before we can show the button again.
+                studentHasOlderSupportMessages = fetchedCount > studentSupportMessageLimit;
                 studentSupportMessagesCache[chat.id] = {
-                    ...(snapshot.val() || {}),
+                    ...olderMessages,
                     ...(studentSupportMessagesCache[chat.id] || {}),
                 };
                 chat.messages = { ...(chat.messages || {}), ...studentSupportMessagesCache[chat.id] };
                 studentSupportMessageLimit += 30;
-                renderStudentSupport();
+                // Keep the viewport where it was (loading older messages used to
+                // jump the list back to the newest message because render()
+                // always scrolled to the bottom).
+                const messagesEl = document.getElementById('studentSupportMessages');
+                const prevHeight = messagesEl ? messagesEl.scrollHeight : 0;
+                renderStudentSupport({ preserveScroll: true });
+                if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight - prevHeight;
             } catch (error) {
                 console.error('Loading older student support messages failed:', error);
                 showToast('تعذر تحميل الرسائل السابقة');
@@ -5239,6 +5392,7 @@
             studentSupportMessageLimit = 30;
             studentHasOlderSupportMessages = false;
             lastStudentAdminUnreadCount = 0;
+            studentUnreadSeedDone = false;
             studentSupportUid = null;
             studentSupportChats = {};
             studentSupportMessagesCache = {};
@@ -5471,11 +5625,21 @@
         // every-minute resync) never silently drops the student's filter.
         let activeGradeFilter = 'all';
 
+        // The filter tabs send short codes ('3sec' / '2sec' / '1sec') while the
+        // admin panel stores the Arabic label ('الصف الثالث الثانوي'). Compare
+        // through a code→label map so a tab click actually filters; also accept
+        // the code itself for any legacy record that stored it.
+        const GRADE_FILTER_LABELS = {
+            '3sec': ['الصف الثالث الثانوي', 'ثالثة ثانوي', '3 ثانوي', '3sec'],
+            '2sec': ['الصف الثاني الثانوي', 'تانية ثانوي', '2 ثانوي', '2sec'],
+            '1sec': ['الصف الأول الثانوي', 'أولى ثانوي', 'اولى ثانوي', '1 ثانوي', '1sec'],
+        };
+
         function applyGradeFilter(list) {
             if (activeGradeFilter === 'all') return list;
-            // `grade` is the code used by the filter tabs; older records may
-            // only carry the human label, so compare against both.
-            return list.filter((c) => c && (c.grade === activeGradeFilter || c.gradeLabel === activeGradeFilter));
+            const accepted = GRADE_FILTER_LABELS[activeGradeFilter] || [activeGradeFilter];
+            return list.filter((c) => c && accepted.some((label) =>
+                c.grade === label || c.gradeLabel === label));
         }
 
         // Render Courses
@@ -5640,6 +5804,21 @@
                 return `https://play.gumlet.io/embed/${assetId}`;
             }
             return /^https:\/\//i.test(lecture.videoUrl || '') ? lecture.videoUrl : '';
+        }
+
+        // A Gumlet asset is not watchable the moment its row exists: it moves
+        // through upload-pending → queued → processed → ready (or errored). The
+        // admin panel records that lifecycle in gumletStatus; before this the
+        // student page opened a player pointed at a still-transcoding asset and
+        // saw Gumlet's own generic error screen. `ready` (or a legacy record
+        // with no status at all) is playable; `processing` shows a waiting
+        // state; `errored` tells the student the lesson failed and will be
+        // re-uploaded.
+        function lessonPlaybackState(lecture) {
+            const status = String((lecture && lecture.gumletStatus) || '');
+            if (status === 'errored') return 'errored';
+            if (status === 'processing') return 'processing';
+            return lecturePlayerUrl(lecture) ? 'ready' : 'processing';
         }
 
         function courseCoverUrl(course) {
@@ -5924,7 +6103,8 @@ async function handleCenterCodeLogin(event) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ code }),
-            cache: 'no-store'
+            cache: 'no-store',
+            signal: apiFetchSignal()
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.token) {
@@ -6144,8 +6324,10 @@ async function handleRegister(e) {
     const submitBtn = document.getElementById('registerSubmitBtn');
     setButtonLoading(submitBtn, 'جاري إنشاء الحساب...');
 
+    let createdUser = null;
     try {
         const credential = await createUserWithEmailAndPassword(auth, email, passwordInput);
+        createdUser = credential.user;
         const studentUid = credential.user.uid;
 
         // Only include the optional profile fields when they were actually
@@ -6199,10 +6381,25 @@ async function handleRegister(e) {
         }
     } catch (error) {
         console.error('Register failed:', error.code);
-        const message = error.code === 'auth/email-already-in-use'
-            ? 'رقم الهاتف هذا مسجل بالفعل، يرجى تسجيل الدخول'
-            : 'تعذر إنشاء الحساب، يرجى المحاولة مرة أخرى';
-        showToast(message);
+        // The Auth account was created but saving the profile failed. Without
+        // a rollback the student was left signed in with no profile, and the
+        // phone number was permanently "already registered" so retrying did
+        // nothing. Delete the half-made account and let them try again.
+        if (createdUser) {
+            try {
+                await deleteUser(createdUser);
+                showToast('تعذر إتمام التسجيل، يرجى المحاولة مرة أخرى');
+            } catch (cleanupErr) {
+                console.error('Register rollback failed:', cleanupErr && cleanupErr.code);
+                try { await signOut(auth); } catch (_) { /* ignore */ }
+                showToast('تعذر إتمام التسجيل — سجّل الدخول برقمك أو تواصل مع الدعم');
+            }
+        } else {
+            const message = error.code === 'auth/email-already-in-use'
+                ? 'رقم الهاتف هذا مسجل بالفعل، يرجى تسجيل الدخول'
+                : 'تعذر إنشاء الحساب، يرجى المحاولة مرة أخرى';
+            showToast(message);
+        }
     } finally {
         resetButtonLoading(submitBtn);
     }
@@ -6216,8 +6413,9 @@ window.handleRegister = handleRegister;
             startStudentSupportSync(studentUid);
             walletBalance = balance;
             startWalletSync(studentUid, balance);
+            startWatchProgressSync(studentUid);
             enrolledCourses = isCenterCodeStudent()
-                ? coursesData.map((course) => String(course.id))
+                ? coursesData.map((course) => (course && course.archived !== true) ? String(course.id) : null).filter(Boolean)
                 : enrolled;
             startLecturesSync();
 
@@ -6243,36 +6441,75 @@ window.handleRegister = handleRegister;
             navigateStudentDestination();
         }
 
-        // Renders the student's real watch-percentage / exam-average (from their
-        // profile) on the dashboard donuts. Falls back to 0% rather than fake
-        // numbers when the admin hasn't recorded any data for the student yet.
+        // Renders the student's REAL progress on the dashboard donuts.
+        //
+        // watchPct is derived from the lessons actually opened (recorded in
+        // students/{uid}/watchProgress) over the lessons available in the
+        // student's enrolled courses. examAvg has no source: there is no exam
+        // feature in the platform, so the card honestly shows "—" instead of a
+        // made-up 0% that looked like the student scored zero.
+        function computeWatchPct() {
+            let totalLessons = 0;
+            coursesData.forEach((course) => {
+                if (!course || !enrolledCourses.includes(course.id)) return;
+                totalLessons += Object.keys(lessonIndexData[course.id] || {}).length;
+            });
+            if (totalLessons === 0) return null;
+            const watched = Object.keys(watchProgressCache || {})
+                .filter((key) => Boolean(lessonIndexData)
+                    && Object.values(lessonIndexData).some((node) => node && node[key]))
+                .length;
+            return Math.min(100, Math.round((watched / totalLessons) * 100));
+        }
+
         function updateAcademicStatsUI(watchPct, examAvg) {
-            const safeWatchPct = (typeof watchPct === 'number' && watchPct >= 0) ? Math.min(100, Math.round(watchPct)) : 0;
-            const safeExamAvg = (typeof examAvg === 'number' && examAvg >= 0) ? Math.min(100, Math.round(examAvg)) : 0;
+            const computed = computeWatchPct();
+            const safeWatchPct = typeof computed === 'number'
+                ? computed
+                : (typeof watchPct === 'number' && watchPct >= 0 ? Math.min(100, Math.round(watchPct)) : null);
 
             const watchCircle = document.getElementById('watchPctDonut');
-            if (watchCircle) {
-                watchCircle.style.setProperty('--pct', safeWatchPct);
-                watchCircle.setAttribute('data-label', `${safeWatchPct}%`);
-            }
             const watchText = document.getElementById('watchPctText');
-            if (watchText) watchText.textContent = `${safeWatchPct}% من المحاضرات`;
-
-            const examCircle = document.getElementById('examAvgDonut');
-            if (examCircle) {
-                examCircle.style.setProperty('--pct', safeExamAvg);
-                examCircle.setAttribute('data-label', `${safeExamAvg}%`);
+            if (safeWatchPct === null) {
+                if (watchCircle) {
+                    watchCircle.style.setProperty('--pct', 0);
+                    watchCircle.setAttribute('data-label', '—');
+                }
+                if (watchText) watchText.textContent = 'لسه مفيش محاضرات متاحة';
+            } else {
+                if (watchCircle) {
+                    watchCircle.style.setProperty('--pct', safeWatchPct);
+                    watchCircle.setAttribute('data-label', `${safeWatchPct}%`);
+                }
+                if (watchText) watchText.textContent = `${safeWatchPct}% من المحاضرات`;
             }
+
+            // There is no exam feature in the platform — never invent a score.
+            const safeExamAvg = (typeof examAvg === 'number' && examAvg >= 0) ? Math.min(100, Math.round(examAvg)) : null;
+            const examCircle = document.getElementById('examAvgDonut');
             const examText = document.getElementById('examAvgText');
-            if (examText) examText.textContent = `${safeExamAvg}% متوسط درجاتك`;
+            if (safeExamAvg === null) {
+                if (examCircle) {
+                    examCircle.style.setProperty('--pct', 0);
+                    examCircle.setAttribute('data-label', '—');
+                }
+                if (examText) examText.textContent = 'لا توجد اختبارات بعد';
+            } else {
+                if (examCircle) {
+                    examCircle.style.setProperty('--pct', safeExamAvg);
+                    examCircle.setAttribute('data-label', `${safeExamAvg}%`);
+                }
+                if (examText) examText.textContent = `${safeExamAvg}% متوسط درجاتك`;
+            }
         }
 
         function logoutUser() {
-            if (currentUser) localStorage.removeItem(sessionStorageKey(currentUser.uid));
+            if (currentUser) safeStorageRemove(sessionStorageKey(currentUser.uid));
             if (stopSessionListener) stopSessionListener();
             if (stopWalletListener) stopWalletListener();
             stopSessionListener = null;
             stopWalletListener = null;
+            stopWatchProgressSync();
             currentSessionToken = null;
             stopStudentPresence();
             signOut(auth).catch(console.error);
@@ -6409,9 +6646,10 @@ window.handleRegister = handleRegister;
             const actionBtn = document.getElementById('coursePageActionBtn');
             actionBtn.innerHTML = '<i class="fa-solid fa-circle-play"></i> ابدأ من أول محاضرة';
             actionBtn.onclick = () => {
-                const first = lessons.find((l) => lecturePlayerUrl(l));
+                const first = lessons.find((l) => lessonPlaybackState(l) === 'ready');
                 if (first) playLesson(first, presented.title, course.id);
-                else showToast('الفيديوهات لسه بتتجهز على Gumlet — استنى شوية وجرب تاني');
+                else if (lessons.length) showToast('الفيديوهات لسه بتتجهز على Gumlet — استنى شوية وجرب تاني');
+                else showToast('الإدارة لسه مضافتش محاضرات للكورس ده');
             };
 
             const hint = document.getElementById('coursePageHint');
@@ -6423,20 +6661,35 @@ window.handleRegister = handleRegister;
             const list = document.getElementById('coursePageLessons');
             list.innerHTML = '';
             lessons.forEach((lesson, index) => {
+                const state = lessonPlaybackState(lesson);
                 const item = document.createElement('div');
                 item.className = 'lesson-item';
+                if (state === 'processing') item.classList.add('is-processing');
+                if (state === 'errored') item.classList.add('is-errored');
+                const statusNote = state === 'processing'
+                    ? 'قيد المعالجة على Gumlet — هتشتغل لوحدها أول ما تجهز'
+                    : state === 'errored'
+                        ? 'فشلت معالجة الفيديو — جاري إعادة الرفع'
+                        : 'اضغط لعرض تفاصيل الدرس والمشاهدة';
+                const actionHtml = state === 'ready'
+                    ? `<button type="button" class="lesson-action"><i class="fa-solid fa-play"></i> مشاهدة</button>
+                       <p class="lesson-body-note">الفيديو بيُبث مباشرة من Gumlet.</p>`
+                    : state === 'processing'
+                        ? `<button type="button" class="lesson-action" disabled style="opacity:.6; cursor:default;"><i class="fa-solid fa-hourglass-half"></i> قيد المعالجة</button>
+                           <p class="lesson-body-note">الملف اترفع على Gumlet ولسه بيتحول — هتشتغل لوحدها، مفيش حاجة تعملها.</p>`
+                        : `<button type="button" class="lesson-action" disabled style="opacity:.6; cursor:default;"><i class="fa-solid fa-triangle-exclamation"></i> فشلت المعالجة</button>
+                           <p class="lesson-body-note">حصلت مشكلة أثناء معالجة الفيديو على Gumlet — الإدارة هتعيد رفعه قريباً.</p>`;
                 item.innerHTML = `
                     <button type="button" class="lesson-head" aria-expanded="false">
                         <span class="lesson-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                         <span class="lesson-head-main">
                             <span class="lesson-title">${index + 1}. ${escapeHtml(lesson.title || 'محاضرة')}</span>
-                            <span class="lesson-note">اضغط لعرض تفاصيل الدرس والمشاهدة</span>
+                            <span class="lesson-note">${statusNote}</span>
                         </span>
                         <span class="lesson-duration">${escapeHtml(lesson.duration || '')}</span>
                     </button>
                     <div class="lesson-body">
-                        <button type="button" class="lesson-action"><i class="fa-solid fa-play"></i> مشاهدة</button>
-                        <p class="lesson-body-note">الفيديو بيُبث مباشرة من Gumlet — لو ظهر «جاري المعالجة» استنى دقيقة وجرب تاني.</p>
+                        ${actionHtml}
                     </div>
                 `;
 
@@ -6446,10 +6699,13 @@ window.handleRegister = handleRegister;
                     head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                 });
 
-                item.querySelector('.lesson-action').addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    playLesson(lesson, presented.title, course.id);
-                });
+                const actionBtnEl = item.querySelector('.lesson-action');
+                if (actionBtnEl && state === 'ready') {
+                    actionBtnEl.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        playLesson(lesson, presented.title, course.id);
+                    });
+                }
 
                 list.appendChild(item);
             });
@@ -6463,12 +6719,54 @@ window.handleRegister = handleRegister;
                 showToast('الفيديوهات متاحة للمشتركين في الكورس فقط');
                 return;
             }
+            const state = lessonPlaybackState(lesson);
+            if (state === 'errored') {
+                showToast('المحاضرة دي فشلت معالجتها على Gumlet — الإدارة هتعيد رفعها قريباً');
+                return;
+            }
             const url = lecturePlayerUrl(lesson);
-            if (!url) {
+            if (state === 'processing' || !url) {
                 showToast('الفيديو لسه بيتجهز على Gumlet — استنى دقيقة وجرب تاني');
                 return;
             }
             openLecturePlayer(lesson.title || courseTitle || 'المحاضرة', url);
+            recordLessonWatched(lesson, courseId);
+        }
+
+        // ------------------------------------------------------------------
+        // Real watch tracking.
+        //
+        // The dashboard used to show watchPct/examAvg values that nothing in
+        // the app ever wrote — a permanent 0% (or the stale placeholder in the
+        // admin modal). Each played lesson is now recorded under
+        // students/{uid}/watchProgress/{lessonKey}; the percentage is derived
+        // from recorded lessons ÷ total visible lessons.
+        // ------------------------------------------------------------------
+        function recordLessonWatched(lesson, courseId) {
+            if (!currentUser || !lesson) return;
+            const lessonKey = lesson._key || lesson.key || '';
+            if (!lessonKey) return;
+            watchProgressCache[lessonKey] = { lessonId: lessonKey, courseKey: String(courseId || lesson.courseKey || ''), watchedAt: Date.now() };
+            updateAcademicStatsUI(null, null);
+            update(ref(db, `students/${currentUser.uid}/watchProgress/${lessonKey}`), {
+                lessonId: lessonKey,
+                courseKey: String(lesson.courseKey || courseId || ''),
+                watchedAt: Date.now(),
+            }).catch((err) => console.warn('Could not record lesson progress:', err));
+        }
+
+        function startWatchProgressSync(uid) {
+            if (stopWatchProgressListener) stopWatchProgressListener();
+            stopWatchProgressListener = onValue(ref(db, `students/${uid}/watchProgress`), (snapshot) => {
+                watchProgressCache = snapshot.val() && typeof snapshot.val() === 'object' ? snapshot.val() : {};
+                updateAcademicStatsUI(null, null);
+            }, (err) => console.warn('Watch progress sync failed:', err));
+        }
+
+        function stopWatchProgressSync() {
+            if (stopWatchProgressListener) stopWatchProgressListener();
+            stopWatchProgressListener = null;
+            watchProgressCache = {};
         }
 
         function enterCourse(id) {
@@ -6530,7 +6828,12 @@ window.handleRegister = handleRegister;
                 if (window.__USE_EMULATOR__) {
                     let reason = '';
                     const transaction = await runTransaction(ref(db, `students/${currentUser.uid}`), (student) => {
-                        if (!student || !student.profile || student.profile.active === false || student.profile.blocked === true) {
+                        // First call runs against the local cache, which is null
+                        // until a listener has fired. Returning null (instead of
+                        // undefined) keeps the transaction alive so the server
+                        // re-runs this function with the real record.
+                        if (student === null) return null;
+                        if (!student.profile || student.profile.active === false || student.profile.blocked === true) {
                             reason = 'الحساب غير مفعل أو محظور';
                             return;
                         }
@@ -6557,7 +6860,13 @@ window.handleRegister = handleRegister;
                             },
                         };
                     }, { applyLocally: false });
-                    if (!transaction.committed) throw new Error(reason || 'تعذر إتمام الاشتراك');
+                    // A null-guess on a missing node "commits" a no-op snapshot.
+                    const committedRecord = transaction.snapshot && typeof transaction.snapshot.val === 'function'
+                        ? transaction.snapshot.val()
+                        : undefined;
+                    if (!transaction.committed || committedRecord === null) {
+                        throw new Error(reason || 'تعذر إتمام الاشتراك');
+                    }
                     newBalance = Number(transaction.snapshot.child('wallet').val()) || 0;
                 } else {
                     const token = await auth.currentUser.getIdToken();
@@ -6569,6 +6878,7 @@ window.handleRegister = handleRegister;
                         },
                         body: JSON.stringify({ courseId: selectedCourse.id }),
                         cache: 'no-store',
+                        signal: apiFetchSignal(),
                     });
                     const result = await response.json().catch(() => ({}));
                     if (!response.ok) throw new Error(result.error || 'تعذر إتمام الاشتراك');
@@ -6607,7 +6917,12 @@ window.handleRegister = handleRegister;
         }
         window.openChargeModal = openChargeModal;
 
+        let walletChargeInFlight = false;
         async function addWalletBalance() {
+            // Double-submit guard: a slow receipt upload made it easy to press
+            // the button twice and create two identical charge requests (two
+            // rows for the admin to approve).
+            if (walletChargeInFlight) return;
             const amount = Number(document.getElementById('chargeAmountInput').value);
             const transferPhone = document.getElementById('chargeTransferPhone').value.trim();
             const paymentMethod = document.getElementById('chargePaymentMethod').value;
@@ -6624,6 +6939,9 @@ window.handleRegister = handleRegister;
                 showToast('صورة الإيصال يجب أن تكون JPG أو PNG أو WEBP أو GIF وأقل من 4 ميجابايت');
                 return;
             }
+            const chargeBtn = document.querySelector('#chargeModal button.btn-solid-blue');
+            walletChargeInFlight = true;
+            if (chargeBtn) { chargeBtn.disabled = true; chargeBtn.dataset.originalText = chargeBtn.textContent; chargeBtn.textContent = 'جاري إرسال الطلب...'; }
             try {
                 if (window.__USE_EMULATOR__) {
                     // Dev/test mode: credit the wallet immediately so the full
@@ -6644,6 +6962,7 @@ window.handleRegister = handleRegister;
                             method: 'POST',
                             body: formData,
                             cache: 'no-store',
+                            signal: apiFetchSignal(120000),
                         });
                         const uploadResult = await uploadResponse.json().catch(() => ({}));
                         if (!uploadResponse.ok || !uploadResult.url) {
@@ -6679,10 +6998,20 @@ window.handleRegister = handleRegister;
                 }
             } catch (err) {
                 console.error('Wallet charge request failed:', err);
-                showToast('تعذر إرسال طلب الشحن، حاول لاحقاً');
+                showToast(err && err.message ? err.message : 'تعذر إرسال طلب الشحن، حاول لاحقاً');
+            } finally {
+                walletChargeInFlight = false;
+                if (chargeBtn) { chargeBtn.disabled = false; chargeBtn.textContent = chargeBtn.dataset.originalText; }
             }
         }
         window.addWalletBalance = addWalletBalance;
+
+        // The offline fallback used to be ONE shared localStorage key, so a
+        // second student on the same phone/browser saw the first student's
+        // private notes. Key it by uid instead.
+        function notesFallbackKey(uid) {
+            return `abu_radi_notes_${uid}`;
+        }
 
         function openNotesModal() {
             if (!currentUser) {
@@ -6690,15 +7019,16 @@ window.handleRegister = handleRegister;
                 navigateTo('login');
                 return;
             }
+            const fallbackKey = notesFallbackKey(currentUser.uid);
             get(ref(db, `students/${currentUser.uid}/notes`)).then((snapshot) => {
                 if (snapshot.exists()) {
                     document.getElementById('studentNotesArea').value = snapshot.val();
                 } else {
-                    document.getElementById('studentNotesArea').value = localStorage.getItem('abu_radi_notes') || '';
+                    document.getElementById('studentNotesArea').value = localStorage.getItem(fallbackKey) || '';
                 }
                 document.getElementById('notesModal').classList.add('active');
             }).catch(() => {
-                document.getElementById('studentNotesArea').value = localStorage.getItem('abu_radi_notes') || '';
+                document.getElementById('studentNotesArea').value = localStorage.getItem(fallbackKey) || '';
                 document.getElementById('notesModal').classList.add('active');
             });
         }
@@ -6706,9 +7036,9 @@ window.handleRegister = handleRegister;
 
         async function saveStudentNotes() {
             const text = document.getElementById('studentNotesArea').value;
-            localStorage.setItem('abu_radi_notes', text);
             renderStudentNotes(text);
             if (currentUser) {
+                localStorage.setItem(notesFallbackKey(currentUser.uid), text);
                 try {
                     await set(ref(db, `students/${currentUser.uid}/notes`), text);
                 } catch (e) {
@@ -6804,3 +7134,5 @@ window.handleRegister = handleRegister;
         })();
 
     </script>
+    </body>
+</html>

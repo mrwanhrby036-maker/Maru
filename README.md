@@ -15,6 +15,17 @@
 | `manifest.json` | إعدادات PWA |
 | `tests/` + `scripts/test-all.sh` | اختبارات قواعد Firebase + اختبارات واجهة Playwright |
 
+## ملف البيئة (`.env`)
+
+- انسخ `.env.example` إلى `.env` وحط القيم بتاعتك:
+
+```bash
+cp .env.example .env
+```
+
+- `.env` **مش بيتعمله commit** (موجود في `.gitignore`) — `.env.example` هو اللي بيتشارك وفيه أسماء المتغيرات بس من غير أي قيم سرية.
+- المتغيرات: `FIREBASE_SERVICE_ACCOUNT`، `FIREBASE_DATABASE_URL`، `GUMLET_PAT`، (`GUMLET_WORKSPACE_ID` / `GUMLET_WORKSPACE_NAME` اختياري)، `IMGBB_API_KEY`، و`PORT` للسيرفر المحلي.
+
 ## الرفع على Gumlet (Direct Upload)
 
 - الملف بيروح **مباشر من المتصفح إلى Gumlet** (حتى 300MB) — السيرفر بيعمل تذكرة الرفع فقط والتوكن مش بيظهر للمتصفح أبدًا.

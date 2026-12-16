@@ -41,7 +41,13 @@ function createHandler({ adminSdk, env = process.env }) {
         [`pendingWalletCharges/${uid}`]: null,
         [`supportMessages/${uid}`]: null,
       };
-      const centerCodes = await firebase.database.ref('centerCodes').get();
+      // Only the codes that belong to THIS student: a filtered query on
+      // centerCodes instead of downloading every code ever generated.
+      const centerCodes = await firebase.database
+        .ref('centerCodes')
+        .orderByChild('studentUid')
+        .equalTo(uid)
+        .get();
       for (const [code, record] of Object.entries(centerCodes.val() || {})) {
         if (record && record.studentUid === uid) updates[`centerCodes/${code}`] = null;
       }

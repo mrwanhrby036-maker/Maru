@@ -55,6 +55,7 @@ function buildSandbox() {
 
   const codeFns = [
     'escapeHtml',
+    'apiFetchSignal',
     'setCourseCoverStatus',
     'setCourseCoverPreview',
     'clearCourseCover',
